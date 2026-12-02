@@ -247,6 +247,27 @@ def list_releases(cfg):
     return data if isinstance(data, list) else []
 
 
+def _fetch_release(cfg, path):
+    """Une release précise récupérée en direct (dernière publiée, ou par tag). Best-effort : None si absente ou en cas d'erreur.
+    Utile quand une release publiée n'apparaît pas dans la liste /releases (incohérence d'indexation de l'API GitHub)."""
+    try:
+        with _open("%s/repos/%s/%s" % (API, cfg["repo"], path), token=_token()) as r:
+            data = json.loads(_read_limited(r, MAX_API))
+    except (UpdateError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get("tag_name") else None
+
+
+def candidate_releases(cfg, tag=None):
+    """Liste des releases, complétée au besoin par la release ciblée récupérée en direct (le tag demandé, sinon la dernière publiée)
+    quand elle manque dans la liste. Contourne l'omission d'une release publiée par l'endpoint /releases de GitHub."""
+    rels = list_releases(cfg)
+    extra = _fetch_release(cfg, "releases/tags/%s" % urllib.parse.quote(tag, safe="")) if tag else _fetch_release(cfg, "releases/latest")
+    if isinstance(extra, dict) and extra.get("tag_name") not in {r.get("tag_name") for r in rels if isinstance(r, dict)}:
+        rels = rels + [extra]
+    return rels
+
+
 def pick_release(releases, channel, tag=None):
     best = None
     for r in releases:
@@ -281,7 +302,7 @@ def check():
     state = load_json(STATE_FILE, {})
     now = int(time.time())
     try:
-        rel = pick_release(list_releases(cfg), cfg["channel"])
+        rel = pick_release(candidate_releases(cfg), cfg["channel"])
     except UpdateError as e:
         state.update(checked_at=now, error=str(e), repo=cfg["repo"])
         write_file(STATE_FILE, json.dumps(state, ensure_ascii=False) + "\n", 0o600)
@@ -432,7 +453,7 @@ def apply(tag=None, force=False):
     cur = installed_version()
     say("OllamaBuntu : mise à jour en ligne depuis github.com/%s (canal %s)" % (cfg["repo"], cfg["channel"]))
     say("[1/5] Recherche de la version publiée")
-    rel = pick_release(list_releases(cfg), cfg["channel"], tag)
+    rel = pick_release(candidate_releases(cfg, tag), cfg["channel"], tag)
     if not rel:
         raise UpdateError("Version demandée introuvable." if tag else "Aucune version publiée dans ce dépôt.")
     ver = rel["version"]

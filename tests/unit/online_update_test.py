@@ -7,6 +7,7 @@ les routes de la console (réservées aux administrateurs). Nécessite : python3
 """
 import glob, hashlib, http.server, io, json, os, shutil, ssl, subprocess, sys, tarfile, tempfile, threading, time
 import http.client
+import urllib.parse
 
 TMP = tempfile.mkdtemp(prefix="ob-online-")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,11 +62,13 @@ def sign(sums, key=KEY):
 # --- faux GitHub
 ASSETS = {}      # id -> octets
 RELEASES = []    # réponse de /releases
+EXTRA = {}        # releases publiées hors liste, récupérables par /releases/tags/<tag>
+LATEST = [None]  # réponse de /releases/latest
 SEEN_AUTH = []
 _next = [100]
 
 
-def add_release(version, *, prerelease=False, draft=False, bundle=None, key=KEY, tamper=False, drop=None, tag=None):
+def add_release(version, *, prerelease=False, draft=False, bundle=None, key=KEY, tamper=False, drop=None, tag=None, listed=True):
     bundle = bundle if bundle is not None else make_bundle(version)
     name = "ollamabuntu-update-%s.tar.gz" % version
     sums = ("%s  %s\n" % (hashlib.sha256(bundle).hexdigest(), name)).encode()
@@ -79,9 +82,11 @@ def add_release(version, *, prerelease=False, draft=False, bundle=None, key=KEY,
         _next[0] += 1
         ASSETS[_next[0]] = data
         assets.append({"id": _next[0], "name": nm, "size": len(data), "state": "uploaded"})
-    RELEASES.append({"tag_name": tag or "v" + version, "name": "Version " + version, "body": "Notes de " + version, "draft": draft,
-                     "prerelease": prerelease, "html_url": "https://github.com/o/r/releases/tag/v" + version,
-                     "published_at": "2026-11-10T09:00:00Z", "assets": assets})
+    rel = {"tag_name": tag or "v" + version, "name": "Version " + version, "body": "Notes de " + version, "draft": draft,
+           "prerelease": prerelease, "html_url": "https://github.com/o/r/releases/tag/v" + version,
+           "published_at": "2026-11-10T09:00:00Z", "assets": assets}
+    (RELEASES.append(rel) if listed else EXTRA.__setitem__(rel["tag_name"], rel))
+    return rel
 
 
 class Fake(http.server.BaseHTTPRequestHandler):
@@ -92,6 +97,16 @@ class Fake(http.server.BaseHTTPRequestHandler):
         SEEN_AUTH.append(self.headers.get("Authorization"))
         if self.path.startswith("/repos/o/r/releases?"):
             body = json.dumps(RELEASES).encode()
+        elif self.path == "/repos/o/r/releases/latest":
+            if LATEST[0] is None:
+                self.send_error(404); return
+            body = json.dumps(LATEST[0]).encode()
+        elif self.path.startswith("/repos/o/r/releases/tags/"):
+            tag = urllib.parse.unquote(self.path.rsplit("/", 1)[1])
+            rel = next((r for r in RELEASES if r["tag_name"] == tag), None) or EXTRA.get(tag)
+            if rel is None:
+                self.send_error(404); return
+            body = json.dumps(rel).encode()
         elif self.path.startswith("/repos/o/r/releases/assets/"):
             body = ASSETS.get(int(self.path.rsplit("/", 1)[1]))
             if body is None:
@@ -154,6 +169,23 @@ pv = updater.pick_release(RELEASES, "preview")
 check(pv and pv["version"] == "2026.06.01-0900", "canal préversions : la plus récente valide (%s)" % (pv and pv["version"]))
 check(updater.pick_release(RELEASES, "stable", "v2026.06.01-0900")["prerelease"], "une version précise peut être demandée explicitement")
 check(updater.pick_release([], "stable") is None, "aucune release : pas de version")
+
+# ----------------------------- release publiée absente de la liste /releases (incohérence d'indexation GitHub)
+_saved_rel, _saved_as = list(RELEASES), dict(ASSETS)
+RELEASES.clear(); ASSETS.clear(); EXTRA.clear(); LATEST[0] = None
+updater.save_config({"repo": "o/r"})
+add_release("2026.05.01-0800")                                   # ancienne, présente dans la liste
+LATEST[0] = add_release("2026.06.01-0900", listed=False)         # récente, publiée mais hors liste, renvoyée par /releases/latest
+cr = updater.candidate_releases(updater.load_config())
+check(any(r["tag_name"] == "v2026.06.01-0900" for r in cr), "candidate_releases ajoute la dernière publiée même absente de la liste")
+rel = updater.pick_release(cr, "stable")
+check(rel and rel["version"] == "2026.06.01-0900", "/releases/latest rattrape la release omise par la liste (retenu : %s)" % (rel and rel["version"]))
+# une version précise hors liste, récupérée par /releases/tags/<tag>
+add_release("2026.07.01-1000", listed=False)
+crt = updater.candidate_releases(updater.load_config(), "v2026.07.01-1000")
+check(updater.pick_release(crt, "stable", "v2026.07.01-1000")["version"] == "2026.07.01-1000", "une version précise hors liste est récupérée par son tag")
+check("v2026.07.01-1000" not in {r["tag_name"] for r in updater.candidate_releases(updater.load_config())}, "sans tag demandé, seule la dernière publiée complète la liste (pas les autres)")
+RELEASES[:] = _saved_rel; ASSETS.clear(); ASSETS.update(_saved_as); LATEST[0] = None; EXTRA.clear(); SEEN_AUTH.clear()
 
 # ---------------------------------------------------------------- réglages
 check(updater.load_config() == {"repo": "o/r", "channel": "stable", "auto_check": False}, "réglages par défaut : dépôt livré avec l'appliance, canal stable, vérification automatique désactivée")
