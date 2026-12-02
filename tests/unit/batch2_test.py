@@ -55,6 +55,17 @@ server.key_update({"id": key["id"], "enabled": False})
 ok(pub["keys"][0]["expires"] == "", "mise à jour sans « expires » : échéance inchangée")
 ok(raises(server.key_update, {"id": key["id"], "expires": "bientôt"}), "mise à jour avec date invalide refusée")
 
+# --- revoir une clé après sa création
+ok(pub["keys"][0].get("token") == tok and tok.startswith("ob_"), "la clé complète est conservée pour pouvoir la revoir")
+ok("token" not in key and "hash" not in key and key["has_token"] is True, "la clé n'est pas renvoyée en clair dans l'objet, mais marquée comme revisitable")
+server.ROUTER_USAGE = os.path.join(tmp, "usage-none.json")
+view = server.publication_view()
+ok(all("token" not in k and "hash" not in k for k in view["keys"]) and view["keys"][0]["has_token"] is True, "la liste des clés ne contient jamais la clé en clair, seulement l'indicateur")
+ok(server.key_reveal(key["id"]) == tok, "revoir la clé renvoie la clé complète d'origine")
+ok(raises(server.key_reveal, "introuvable"), "revoir une clé inexistante est refusé")
+pub["keys"].append({"id": "old1", "name": "Ancienne", "hash": "0" * 64, "prefix": "ob_vieux", "perms": ["inference"], "models": [], "enabled": True, "created": "2025-01-01"})
+ok(server.key_reveal("old1") is None and server.publication_view()["keys"][-1]["has_token"] is False, "clé d'avant cette version : pas de clé en clair, revoir renvoie None")
+
 # --- expiration des clés : routeur
 ok(not router.key_expired({}) and not router.key_expired({"expires": ""}), "routeur : sans échéance, jamais expirée")
 ok(router.key_expired({"expires": "2020-01-01"}) and not router.key_expired({"expires": "2999-01-01"}), "routeur : échéance passée refusée, future acceptée")

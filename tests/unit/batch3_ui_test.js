@@ -85,8 +85,10 @@ async function fakeFetch(p, o = {}) {
   if (p === '/api/fleet/balance/strategy') return json({ ok: true });
   if (p === '/api/limits') return json({ keys: [] });
   if (p === '/api/publication') return json({ enabled: true, tls: true, port: 11443, auth: true, allow: [], anonymous: { perms: [], models: [] }, urls: ['https://srv:11443'], router: {}, keys: [
-    { id: 'k1', name: 'RH', prefix: 'ob_a', perms: ['inference'], deny: [], models: [], enabled: true, usage: {}, expires: '', days_left: null, max_ctx: 8192, max_output: 1024 }] });
+    { id: 'k1', name: 'RH', prefix: 'ob_a', perms: ['inference'], deny: [], models: [], enabled: true, usage: {}, expires: '', days_left: null, max_ctx: 8192, max_output: 1024, has_token: true },
+    { id: 'k2', name: 'Vieux', prefix: 'ob_v', perms: ['inference'], deny: [], models: [], enabled: true, usage: {}, expires: '', days_left: null, max_ctx: 0, max_output: 0, has_token: false }] });
   if (p === '/api/publication/keys/update' || p === '/api/publication/keys/create') return json({ ok: true, token: 'ob_tok', key: {} });
+  if (p === '/api/publication/keys/reveal') return json({ ok: true, token: 'ob_cle_complete' });
   if (p.startsWith('/api/metrics')) return json({ span: 3600, interval: 10, gpus: {}, series: [] });
   if (p.startsWith('/api/requests')) return json({ requests: [{ ts: now, client: 'DocManagement', model: 'gemma4:12b', path: '/api/chat', status: 200, ms: 900, ttft_ms: 100, in_tok: 5, out_tok: 9, tps: 70, instance: 'local', prompt: state.excerpt ? 'Résume ce contrat' : undefined, retried: ['Srv1 : 500'] },
     { ts: now - 5, client: 'Appli RH', model: 'gemma4:12b', path: '/api/chat', status: 200, ms: 1500, ttft_ms: 300, in_tok: 5, out_tok: 9, tps: 30, instance: 'local', escalated_from: 'p:1b', escalated: 'erreur 500' }], summary: [], prompt_excerpt: !!state.excerpt });
@@ -264,6 +266,16 @@ const $$e_tabs = (win, v) => [...win.document.querySelectorAll('#view-' + v + ' 
   const caps = $$('#modal-extra input'); caps[0].value = '4096'; caps[1].value = '256'; $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/publication/keys/update' && c[2].id === 'k1' && c[2].max_ctx === 4096 && c[2].max_output === 256)), 'plafonds modifiés depuis la liste');
   ok(calls.some((c) => c[1] === '/api/publication/keys/update' && c[2].id === 'k1' && c[2].substitution === '' && c[2].hedge === false), 'plafonds : remplacement de modèle et doublement transmis (par défaut : selon la répartition, sans doublement)');
+  const revealBtns = $$('#pub-keys button').filter((b) => b.textContent === 'Revoir');
+  ok(revealBtns.length === 2, 'chaque clé a un bouton « Revoir »');
+  revealBtns[0].click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/publication/keys/reveal' && c[2].id === 'k1')), 'revoir une clé récente interroge le serveur');
+  ok(await until(() => $('#modal-extra').textContent.includes('ob_cle_complete') && $('#modal-title').textContent.includes('RH')), 'la clé complète est réaffichée');
+  $('#modal-ok').click(); await sleep(50);
+  const before = calls.length;
+  revealBtns[1].click(); await sleep(150);
+  ok(!calls.slice(before).some((c) => c[1] === '/api/publication/keys/reveal') && $('#modal-text').textContent.includes('irrécupérable'), 'clé d\'avant cette version : message d\'indisponibilité, aucun appel au serveur');
+  $('#modal-ok').click(); await sleep(50);
   ok(await go('#fleet/balance', () => $('#bal-affinity').checked), 'parc : affinité de session active par défaut');
   ok($('#bal-issues').textContent.includes('Reprise automatique (24 h) : 3 requête(s) sauvée(s) par un autre serveur, 1 perdue(s) faute de serveur disponible.') && $$('#bal-servers th').map((x) => x.textContent).includes('Échecs (24 h)') && $$('#bal-servers tbody tr')[1].textContent.includes('2'), 'parc : requêtes sauvées par la reprise automatique et échecs par serveur');
   $('#bal-affinity').checked = false; $('#bal-affinity').dispatchEvent(new w.Event('change'));

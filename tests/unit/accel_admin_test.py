@@ -75,10 +75,11 @@ def at(d, h, m=0): return time.mktime((2026, 11, d, h, m, 0, 0, 0, -1))
 LOG[:] = []
 for day in (2, 3, 4, 5, 6, 9, 10, 11, 12):
     LOG.append({"ts": at(day, 8, 20), "model": "gemma4:12b", "status": 200, "instance": "x"}); LOG.append({"ts": at(day, 14, 10), "model": "big:14b", "status": 200, "instance": "x"})
-h = server.hours_update()
+HNOW = at(13, 23, 59)
+h = server.hours_update(HNOW)
 ok(set(h["data"]) == {"gemma4:12b", "big:14b"} and h["last"] == at(12, 14, 10) and oct(os.stat(server.HOURS_FILE).st_mode & 0o777) == "0o600", "compteurs par heure alimentés par le journal (fichier privé)")
 before = json.dumps(server.hours_load())
-server.hours_update(); ok(json.dumps(server.hours_load()) == before, "mise à jour idempotente : une requête n'est comptée qu'une fois")
+server.hours_update(HNOW); ok(json.dumps(server.hours_load()) == before, "mise à jour idempotente : une requête n'est comptée qu'une fois")
 server.accel_set("predict", {"enabled": True}, "admin")
 WARMED.clear()
 PS["models"] = []

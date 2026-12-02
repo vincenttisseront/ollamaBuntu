@@ -844,6 +844,7 @@ async function loadPublication() {
       el('td', {}, k.enabled ? pill('active', 'ok') : pill('désactivée', 'warn'), keyExpiryPill(k)),
       el('td', { class: 'nowrap' }, el('button', { class: 'btn sm', type: 'button', text: k.enabled ? 'Désactiver' : 'Activer', onclick: () => keyToggle(k) }), ' ',
         el('button', { class: 'btn sm', type: 'button', text: 'Échéance', onclick: () => keyExpiry(k) }), ' ', el('button', { class: 'btn sm', type: 'button', text: 'Plafonds', onclick: () => keyCaps(k) }), ' ',
+        el('button', { class: 'btn sm', type: 'button', text: 'Revoir', onclick: () => keyReveal(k) }), ' ',
         el('button', { class: 'btn sm danger', type: 'button', text: 'Supprimer', onclick: () => keyDelete(k) })))))))] :
     [el('p', { class: 'muted small', text: 'Aucune clé. Créez une clé par application : vous pourrez la désactiver sans toucher aux autres.' })]));
   $('#team-list').replaceChildren(...[...new Set(p.keys.map((k) => k.team).filter(Boolean))].sort().map((t) => el('option', { value: t })));
@@ -878,7 +879,7 @@ $('#key-form').addEventListener('submit', async (ev) => {
     await loadPublication();
     const code = el('code', { class: 'token', text: r.token });
     const copied = el('span', { class: 'small okmsg' });
-    await modal({ title: 'Clé « ' + r.key.name + ' » créée', message: 'Copiez-la maintenant : elle ne sera plus jamais affichée (seule son empreinte est conservée).',
+    await modal({ title: 'Clé « ' + r.key.name + ' » créée', message: 'Copiez-la maintenant. Vous pourrez aussi la revoir plus tard avec le bouton « Revoir » de sa ligne.',
       body: el('div', {}, code, el('button', { class: 'btn sm', type: 'button', text: 'Copier', onclick: async () => {
         try { await navigator.clipboard.writeText(r.token); copied.textContent = ' Copiée.'; }
         catch (e) { const rg = document.createRange(); rg.selectNodeContents(code); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); copied.textContent = ' Sélectionnée : Ctrl+C pour copier.'; } } }), copied),
@@ -892,6 +893,22 @@ async function keyToggle(k) {
 async function keyDelete(k) {
   if (!(await ask('Supprimer la clé « ' + k.name + ' » ? Les applications qui l\'utilisent perdront l\'accès définitivement.'))) return;
   try { await api('/api/publication/keys/delete', { json: { id: k.id } }); await loadPublication(); } catch (e) { fail(e.message); }
+}
+async function keyReveal(k) {
+  if (!k.has_token) {
+    await modal({ title: 'Clé « ' + k.name + ' » non disponible', message: 'Cette clé a été créée avant que la console ne les conserve : seule son empreinte existe, la clé complète est irrécupérable. Supprimez-la et créez-en une nouvelle pour pouvoir la revoir ensuite.', ok: 'Fermer', cancel: null });
+    return;
+  }
+  let token;
+  try { token = (await api('/api/publication/keys/reveal', { json: { id: k.id } })).token; } catch (e) { return fail(e.message); }
+  if (!token) return fail('clé indisponible');
+  const code = el('code', { class: 'token', text: token });
+  const copied = el('span', { class: 'small okmsg' });
+  await modal({ title: 'Clé « ' + k.name + ' »', message: 'Voici la clé complète. Elle donne le même accès que lors de sa création : ne la partagez qu\'avec des applications de confiance.',
+    body: el('div', {}, code, el('button', { class: 'btn sm', type: 'button', text: 'Copier', onclick: async () => {
+      try { await navigator.clipboard.writeText(token); copied.textContent = ' Copiée.'; }
+      catch (e) { const rg = document.createRange(); rg.selectNodeContents(code); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); copied.textContent = ' Sélectionnée : Ctrl+C pour copier.'; } } }), copied),
+    ok: 'Fermer', cancel: null });
 }
 
 /* ---------------------------------------------------------------- sécurité */

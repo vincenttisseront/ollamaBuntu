@@ -20,7 +20,7 @@ for day in (2, 3, 4, 5, 6, 9, 10, 11, 12):   # jours ouvrés de novembre 2026 : 
     if day in (2, 3): reqs.append({"ts": at(2026, 11, day, 8, 40), "model": "qwen3:14b", "status": 200})
 reqs += [{"ts": at(2026, 11, 7, 11, 0), "model": "gemma4:12b", "status": 200}, {"ts": at(2026, 11, 3, 8, 20), "model": "gemma4:12b", "status": 500},
          {"ts": at(2026, 11, 4, 8, 20), "model": "gemma4:12b", "status": 200, "cached": True}]
-perf.hours_add(st, reqs)
+perf.hours_add(st, reqs, now=at(2026, 11, 20, 0))
 ok(st["gemma4:12b"]["2026-11-02"][8] == 1 and sum(st["gemma4:12b"]["2026-11-03"]) == 1, "compteurs par modèle, jour et heure locale (les erreurs et les réponses du cache ne comptent pas)")
 ok(all(isinstance(v, list) and len(v) == 24 for d in st.values() for v in d.values()) and not any("prompt" in str(st) for _ in [0]), "seuls des compteurs sont conservés")
 ok(perf.warm_predict(st, lt(2026, 11, 13, 7, 40)) == [], "trop tôt avant l'heure visée : rien")

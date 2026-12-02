@@ -262,7 +262,7 @@ def perf_guard(samples, now, offload, env, drop_pct=50, min_requests=3):
 
 
 # ------------------------------------------------------- préchauffage prédictif ---
-def hours_add(store, reqs, keep_days=28):
+def hours_add(store, reqs, keep_days=28, now=None):
     """Compte les requêtes par modèle, jour et heure locale : {modèle: {'AAAA-MM-JJ': [24 compteurs]}}. Seuls des compteurs sont gardés
     (aucun texte, aucun client). `reqs` : lignes du journal des requêtes ({ts, model, status}). Les jours trop anciens sont retirés."""
     for r in reqs:
@@ -272,7 +272,7 @@ def hours_add(store, reqs, keep_days=28):
         lt = time.localtime(ts)
         day = "%04d-%02d-%02d" % (lt.tm_year, lt.tm_mon, lt.tm_mday)
         store.setdefault(m, {}).setdefault(day, [0] * 24)[lt.tm_hour] += 1
-    cutoff = time.strftime("%Y-%m-%d", time.localtime(time.time() - keep_days * 86400))
+    cutoff = time.strftime("%Y-%m-%d", time.localtime((time.time() if now is None else now) - keep_days * 86400))
     for m in list(store):
         for day in [d for d in store[m] if d < cutoff]:
             del store[m][day]

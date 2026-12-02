@@ -2327,7 +2327,7 @@ def server_addresses():
 def publication_view():
     pub = load_publication()
     usage_by_key = load_json_file(ROUTER_USAGE, {})
-    keys = [{k: v for k, v in key.items() if k != "hash"} | {"usage": usage_by_key.get(key.get("id"), {}), "days_left": expiry_days(key.get("expires"))}
+    keys = [{k: v for k, v in key.items() if k not in ("hash", "token")} | {"usage": usage_by_key.get(key.get("id"), {}), "days_left": expiry_days(key.get("expires")), "has_token": bool(key.get("token"))}
             for key in pub.get("keys", [])]
     scheme = "https" if pub["tls"] else "http"
     urls = ["%s://%s:%d" % (scheme, a, pub["port"]) for a in server_addresses()]
@@ -2411,7 +2411,7 @@ def key_create(data):
         if len(pub["keys"]) >= 100:
             raise ValueError("100 clés au maximum")
         token = "ob_" + secrets.token_urlsafe(32)
-        key = {"id": secrets.token_hex(4), "name": name, "hash": hashlib.sha256(token.encode()).hexdigest(),
+        key = {"id": secrets.token_hex(4), "name": name, "hash": hashlib.sha256(token.encode()).hexdigest(), "token": token,
                "prefix": token[:9], "perms": validate_perms(data.get("perms")), "models": validate_models(data.get("models")),
                "deny": [x for x in KEY_RESTRICTIONS if x in (data.get("deny") or [])],
                "enabled": True, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
@@ -2428,7 +2428,7 @@ def key_create(data):
         key["expires"] = validate_expiry(data.get("expires"))
         pub["keys"].append(key)
         save_publication(pub)   # le routeur relit le fichier : aucune interruption
-    return token, {k: v for k, v in key.items() if k != "hash"}
+    return token, {k: v for k, v in key.items() if k not in ("hash", "token")} | {"has_token": True}
 
 
 def validate_expiry(v):
@@ -2485,6 +2485,17 @@ def validate_limits(data, current=None):
     if "hedge" in data:
         out["hedge"] = bool(data["hedge"])
     return out
+
+
+def key_reveal(kid):
+    """Clé complète conservée en clair, pour la revoir après sa création. None si la clé est antérieure à cette version (seule son empreinte existe)
+    ou vient d'un autre serveur du parc (la clé reste sur la console qui l'a créée)."""
+    with _pub_lock:
+        pub = load_publication()
+    key = next((k for k in pub.get("keys", []) if k["id"] == kid), None)
+    if not key:
+        raise ValueError("clé introuvable")
+    return key.get("token")
 
 
 def key_update(data):
@@ -4435,13 +4446,14 @@ def hours_load():
     return {"last": float(d.get("last") or 0), "data": d.get("data") if isinstance(d.get("data"), dict) else {}}
 
 
-def hours_update():
+def hours_update(now=None):
     """Ajoute les requêtes nouvelles du journal aux compteurs par heure (conservés 28 jours, sans texte ni client)."""
+    ref = time.time() if now is None else now
     d = hours_load()
-    rows = [r for r in read_request_log(max(d["last"], time.time() - 28 * 86400)) if r.get("ts", 0) > d["last"]]
+    rows = [r for r in read_request_log(max(d["last"], ref - 28 * 86400)) if r.get("ts", 0) > d["last"]]
     if not rows:
         return d
-    perf.hours_add(d["data"], rows)
+    perf.hours_add(d["data"], rows, now=ref)
     d["last"] = max(r["ts"] for r in rows)
     atomic_write(HOURS_FILE, json.dumps(d), 0o600)
     return d
@@ -7995,13 +8007,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.action(user, data)
             if path in ("/api/update/online/check", "/api/update/online/config"):
                 return self.online_update(path, user, data)
-            if path in ("/api/publication", "/api/publication/keys/create", "/api/publication/keys/update", "/api/publication/keys/delete"):
+            if path in ("/api/publication", "/api/publication/keys/create", "/api/publication/keys/update", "/api/publication/keys/delete", "/api/publication/keys/reveal"):
                 if path == "/api/publication":
                     set_publication(data); res = {"ok": True}
                 elif path.endswith("/create"):
                     token, key = key_create(data); res = {"ok": True, "key": key, "token": token}
                 elif path.endswith("/update"):
                     key_update(data); res = {"ok": True}
+                elif path.endswith("/reveal"):
+                    res = {"ok": True, "token": key_reveal(str(data.get("id", "")))}
                 else:
                     key_delete(str(data.get("id", ""))); res = {"ok": True}
                 print("publication API Ollama : %s %s (par %s)" % (path, json.dumps(data, ensure_ascii=False)[:200], user), flush=True)

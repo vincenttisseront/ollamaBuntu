@@ -124,6 +124,7 @@
 "Adresses IP": "IP addresses",
 "Adresses du reverse proxy autorisées (séparées par des virgules ; adresse ou réseau, vue par ce serveur)": "Allowed reverse proxy addresses (comma-separated; address or network, as seen by this server)",
 "Adresses e-mail": "E-mail addresses",
+"Affichage d'une clé d'API": "API key viewing",
 "Affichage de la console (contrôleur BMC ou carte virtuelle) : non utilisable pour l'IA.": "Console display (BMC controller or virtual card): not usable for AI.",
 "Afficher en français": "Show in French",
 "Afficher l'état détaillé": "Show detailed status",
@@ -365,6 +366,7 @@
 "Ces réglages sont déjà appliqués.": "These settings are already applied.",
 "Ces réglages sont nécessaires pour utiliser l'appliance.": "These settings are required to use the appliance.",
 "Cette appliance est à jour.": "This appliance is up to date.",
+"Cette clé a été créée avant que la console ne les conserve : seule son empreinte existe, la clé complète est irrécupérable. Supprimez-la et créez-en une nouvelle pour pouvoir la revoir ensuite.": "This key was created before the console kept them: only its fingerprint exists, and the full key cannot be recovered. Delete it and create a new one so it can be reviewed afterwards.",
 "Cette commande doit être lancée en tant que root.": "This command must be run as root.",
 "Cette phrase est nécessaire : sans elle, le disque resterait protégé par la phrase provisoire de l'ISO.": "This passphrase is required: without it, the disk would stay protected by the temporary ISO passphrase.",
 "Changement de son mot de passe": "Password change",
@@ -487,6 +489,7 @@
 "Contrôles du système d'exploitation qui influencent la vitesse et la mémoire. Les corrections sont persistantes.": "Operating system checks that affect speed and memory. Fixes are persistent.",
 "Copier": "Copy",
 "Copiez-la maintenant : elle ne sera plus jamais affichée (seule son empreinte est conservée).": "Copy it now: it will never be shown again (only its fingerprint is kept).",
+"Copiez-la maintenant. Vous pourrez aussi la revoir plus tard avec le bouton « Revoir » de sa ligne.": "Copy it now. You can also review it later with the “Reveal” button on its row.",
 "Copiez-le maintenant : il ne sera plus jamais affiché (seule son empreinte est conservée).": "Copy it now: it will never be shown again (only its fingerprint is kept).",
 "Copié.": "Copied.",
 "Copiée.": "Copied.",
@@ -1486,6 +1489,7 @@
 "Reverse proxy autorisé : 20 adresses au plus.": "Allowed reverse proxy: 20 addresses at most.",
 "Reverse proxy autorisé : indiquez l'adresse de votre reverse proxy (sans cela n'importe qui pourrait forger l'en-tête).": "Allowed reverse proxy: give the address of your reverse proxy (without it anyone could forge the header).",
 "Reverse proxy autorisé : « tout le monde » n'est pas accepté.": "Allowed reverse proxy: “everybody” is not accepted.",
+"Revoir": "Reveal",
 "Rien n'attend : le serveur absorbe toutes les requêtes.": "Nothing is waiting: the server absorbs all requests.",
 "Rien pour le moment.": "Nothing for now.",
 "Rien à mesurer pour le moment (aucune demande récente).": "Nothing to measure for now (no recent request).",
@@ -1811,6 +1815,7 @@
 "Vitesse estimée": "Estimated speed",
 "Vitesse mesurée": "Measured speed",
 "Vitesse par requête": "Speed per request",
+"Voici la clé complète. Elle donne le même accès que lors de sa création : ne la partagez qu'avec des applications de confiance.": "Here is the full key. It grants the same access as when it was created: share it only with trusted applications.",
 "Voir": "View",
 "Voir la version sur GitHub": "View the release on GitHub",
 "Voir le réglage recommandé du contexte et du parallélisme": "See the recommended context and parallelism setting",
@@ -1965,6 +1970,7 @@
 "clé d'API invalide ou révoquée": "invalid or revoked API key",
 "clé d'API requise (en-tête Authorization: Bearer <clé>)": "API key required (Authorization: Bearer <key> header)",
 "clé inconnue dans une règle": "unknown key in a rule",
+"clé indisponible": "key unavailable",
 "clé introuvable": "key not found",
 "clés et échanges transmis en clair": "keys and exchanges sent unencrypted",
 "compte administrateur": "administrator account",
@@ -5160,6 +5166,14 @@
 [
 "En cours : (.+)",
 "Running: {1}"
+],
+[
+"^Clé « (.+) » non disponible$",
+"Key “{1}” unavailable"
+],
+[
+"^Clé « (.+) »$",
+"Key “{1}”"
 ],
 [
 "Pilote NVIDIA (\\S+) chargé\\.",
