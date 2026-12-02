@@ -120,7 +120,7 @@ server.ollama_json = fake_ollama
 server.read_requests = lambda n=5000: [{"ts": now - 2 * day, "model": "actif:7b"}, {"ts": now - 50 * day, "model": "dormant:1b"}]
 server.load_pools = lambda: []
 json.dump({"boot": ["recent:3b"], "times": []}, open(tmp + "/etc/warmup.json", "w")); server.WARMUP_FILE = tmp + "/etc/warmup.json"
-server.reqlog_settings = lambda: {"days": 7, "prompt_excerpt": False, "chars": 120, "mask": True}
+server.reqlog_settings = lambda: {"days": 7, "prompt_excerpt": False, "response_excerpt": False, "chars": 120, "mask": True}
 m = {x["name"]: x for x in server.models_disk(30)["models"]}
 ok(m["vieux:7b"]["unused"] and m["dormant:1b"]["unused"] and m["dormant:1b"]["idle_days"] == 50, "inutilisés : jamais vu dans le journal et installé depuis longtemps, ou sans requête depuis plus de 30 jours")
 ok(not m["actif:7b"]["unused"] and not m["recent:3b"]["unused"] and not m["charge:8b"]["unused"] and m["charge:8b"]["loaded"] and m["recent:3b"]["pinned"], "jamais proposés : modèle utilisé, récent, chargé en mémoire ou préchauffé")

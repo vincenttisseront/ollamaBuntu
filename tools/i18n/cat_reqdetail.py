@@ -24,3 +24,6 @@ P = []
 P += [
 (r"^(\d+) caractères$", "{1} characters"),
 ]
+
+E["Enregistrer aussi un extrait de la réponse du modèle"] = "Also record an excerpt of the model's response"
+E["Réponse du modèle"] = "Model response"

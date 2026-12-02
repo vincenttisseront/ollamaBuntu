@@ -313,7 +313,7 @@ def reqlog_conf():
         chars = max(40, min(int(d.get("chars", 120)), 8000))
     except (TypeError, ValueError):
         chars = 120
-    return {"prompt_excerpt": d.get("prompt_excerpt") is True, "chars": chars, "mask": d.get("mask", True) is not False}
+    return {"prompt_excerpt": d.get("prompt_excerpt") is True, "response_excerpt": d.get("response_excerpt") is True, "chars": chars, "mask": d.get("mask", True) is not False}
 
 
 RAG_CONF = os.path.join(ETC, "rag.json")   # écrit par la console : modèle d'embeddings, nombre d'extraits, score minimal
@@ -417,6 +417,52 @@ def last_user_text(path, d):
             if isinstance(m, str):
                 return m
     return ""
+
+
+def response_text(raw, limit=0):
+    """Texte généré par le modèle, reconstitué depuis la réponse (Ollama chat/generate ou API compatible OpenAI, en flux ou non)."""
+    text = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
+    out, total = [], 0
+    def take(d):
+        msg = d.get("message")
+        if isinstance(msg, dict) and isinstance(msg.get("content"), str):
+            return msg["content"]
+        if isinstance(d.get("response"), str):
+            return d["response"]
+        ch = d.get("choices")
+        if isinstance(ch, list) and ch and isinstance(ch[0], dict):
+            c0 = ch[0]
+            delta = c0.get("delta")
+            if isinstance(delta, dict) and isinstance(delta.get("content"), str):
+                return delta["content"]
+            if isinstance(c0.get("message"), dict) and isinstance(c0["message"].get("content"), str):
+                return c0["message"]["content"]
+            if isinstance(c0.get("text"), str):
+                return c0["text"]
+        return ""
+    for line in text.splitlines():
+        line = line[5:].strip() if line.startswith("data:") else line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(d, dict):
+            piece = take(d)
+            if piece:
+                out.append(piece)
+                total += len(piece)
+                if limit and total >= limit:
+                    break
+    if not out:   # réponse non diffusée en flux : un seul objet JSON
+        try:
+            d = json.loads(text)
+            if isinstance(d, dict):
+                return take(d)
+        except ValueError:
+            pass
+    return "".join(out)
 
 
 def prompt_excerpt(path, body, chars, cats=None, mask=True):
@@ -1065,6 +1111,9 @@ class Router(http.server.BaseHTTPRequestHandler):
         ttft, tail, aborted = ttft0, b"", False
         store = getattr(self, "_cache_store", None)
         collect = bytearray() if store and resp.status == 200 else None
+        rcfg = getattr(self, "_resp_excerpt", None) if self.req_meta is not None and resp.status == 200 and self.command != "HEAD" else None
+        rhead = bytearray() if rcfg else None
+        rcap = min(256 * 1024, max(8192, rcfg[0] * 16)) if rcfg else 0
         ctype = resp.getheader("Content-Type") or ""
         try:
             self.send_response(resp.status)
@@ -1095,6 +1144,8 @@ class Router(http.server.BaseHTTPRequestHandler):
                         collect += chunk
                         if len(collect) > store["limit"]:
                             collect = None   # trop volumineuse pour le cache
+                    if rhead is not None and len(rhead) < rcap:
+                        rhead += chunk   # début de la réponse seulement, pour en tirer un extrait
                     self.wfile.write(chunk)
                     self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
@@ -1110,6 +1161,11 @@ class Router(http.server.BaseHTTPRequestHandler):
                     _perf.update(ctx[0], ctx[1], ttft, elapsed, met.get("out_tok"))
                 if collect is not None and not aborted:
                     self.cache_save(collect, ctype, elapsed, met)
+                if rhead is not None and rhead:
+                    rtext = response_text(bytes(rhead), limit=rcfg[0] * 4)
+                    rex = privacy.excerpt_text(rtext, rcfg[2], rcfg[0], mask=rcfg[1]) if rtext else ""
+                    if rex:
+                        self.req_meta["response"] = rex
                 log_request(dict(self.req_meta, ts=round(self.t0, 3), instance=label, status=resp.status, aborted=aborted,
                                  ms=round(elapsed * 1000), ttft_ms=round(ttft * 1000) if ttft is not None else None,
                                  **({"retried": list(self._retried)} if getattr(self, "_retried", None) else {}), **met))
@@ -1427,7 +1483,10 @@ class Router(http.server.BaseHTTPRequestHandler):
                 origin = origin_label(self.headers.get("X-OB-Origin"))
                 self.req_meta["client"] = ("%s via %s" % (origin, via)) if origin and origin != "local" else "via " + via
                 self.req_meta["via"] = via
+            self._resp_excerpt = None   # réinitialisé à chaque requête (connexion persistante)
             conf = reqlog_conf()
+            if conf["response_excerpt"]:   # capture aussi un extrait de la réponse du modèle (débogage)
+                self._resp_excerpt = (conf["chars"], conf["mask"], privacy.active_cats(privacy_conf()))
             if conf["prompt_excerpt"] and body:   # désactivé par défaut : réglage de la console (Journaux > Requêtes)
                 excerpt = prompt_excerpt(path, body, conf["chars"], privacy.active_cats(privacy_conf()), mask=conf["mask"])
                 if excerpt:

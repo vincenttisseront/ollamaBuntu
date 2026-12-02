@@ -2394,7 +2394,7 @@ $('#bal-test').addEventListener('click', async () => {
 async function loadReqSettings() {
   let s;
   try { s = await api('/api/requests/settings'); } catch (e) { return; }
-  $('#req-excerpt').checked = s.prompt_excerpt; $('#req-chars').value = String(s.chars); $('#req-days').value = String(s.days); $('#req-mask').checked = s.mask !== false;
+  $('#req-excerpt').checked = s.prompt_excerpt; $('#req-chars').value = String(s.chars); $('#req-days').value = String(s.days); $('#req-mask').checked = s.mask !== false; $('#req-response').checked = s.response_excerpt === true;
 }
 async function saveReqSettings(patch) {
   $('#req-settings-msg').className = 'small'; $('#req-settings-msg').textContent = '';
@@ -2408,6 +2408,7 @@ $('#req-excerpt').addEventListener('change', async () => {
 });
 $('#req-chars').addEventListener('change', () => saveReqSettings({ chars: Number($('#req-chars').value) }));
 $('#req-days').addEventListener('change', () => saveReqSettings({ days: Number($('#req-days').value) }));
+$('#req-response').addEventListener('change', () => saveReqSettings({ response_excerpt: $('#req-response').checked }));
 $('#req-mask').addEventListener('change', async () => {
   const box = $('#req-mask');
   if (!box.checked && !(await ask('Enregistrer les demandes sans masquer les données sensibles ? Le contenu brut (clés, e-mails, numéros…) sera stocké en clair sur ce serveur. À réserver au débogage.', { ok: 'Ne pas masquer', danger: true }))) { box.checked = true; return; }
@@ -2863,7 +2864,8 @@ function reqDetail(r) {
     el('div', { class: 'kv small' }, ...meta.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: String(v) })])),
     el('h3', { text: 'Demande' }),
     r.prompt ? el('pre', { class: 'logbox', text: r.prompt })
-      : el('p', { class: 'muted small' }, rq.excerpt ? 'Aucun extrait pour cette requête.' : 'Le contenu des demandes n\'est pas enregistré. ', rq.excerpt ? null : el('a', { href: '#logs/requests', text: 'Activer l\'extrait de la demande' })));
+      : el('p', { class: 'muted small' }, rq.excerpt ? 'Aucun extrait pour cette requête.' : 'Le contenu des demandes n\'est pas enregistré. ', rq.excerpt ? null : el('a', { href: '#logs/requests', text: 'Activer l\'extrait de la demande' })),
+    r.response ? el('div', {}, el('h3', { text: 'Réponse du modèle' }), el('pre', { class: 'logbox', text: r.response })) : null);
   modal({ title: 'Détail de la requête', body, cancel: null, ok: 'Fermer' });
 }
 const rq = { list: [], excerpt: false };

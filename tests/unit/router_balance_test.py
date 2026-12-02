@@ -66,7 +66,7 @@ bad = [x for x in ("FR76", "4970", "abcdefghij", "jean.martin", "exemple.fr") if
 ok(not bad and all(x in r for x in ("[IBAN]", "[numéro]", "[clé]", "[jeton]", "[e-mail]")), "masquage : IBAN, carte, clés, jetons et e-mail remplacés -> « %s »" % r[:110])
 ok(ex("/api/generate", "pas un objet") == "" and router.prompt_excerpt("/api/chat", b"pas du json", 80) == "", "corps invalide : aucun extrait, aucune erreur")
 ok(router.reqlog_conf()["prompt_excerpt"] is False, "extrait désactivé par défaut")
-conf("request-log.json", {"prompt_excerpt": True, "chars": 60}); ok(router.reqlog_conf() == {"prompt_excerpt": True, "chars": 60, "mask": True}, "réglage lu à chaud (activé, 60 caractères, masquage par défaut)")
+conf("request-log.json", {"prompt_excerpt": True, "chars": 60}); ok(router.reqlog_conf() == {"prompt_excerpt": True, "response_excerpt": False, "chars": 60, "mask": True}, "réglage lu à chaud (activé, 60 caractères, masquage par défaut)")
 _s2 = {"prompt": "mail jean.martin@exemple.fr clé sk-abcdefghijklmnop1234"}
 ok("[e-mail]" in ex("/api/generate", _s2) and "[clé]" in ex("/api/generate", _s2), "avec masquage (défaut) : données sensibles remplacées")
 conf("request-log.json", {"prompt_excerpt": True, "chars": 120, "mask": False})
@@ -75,3 +75,13 @@ _raw = router.prompt_excerpt("/api/generate", json.dumps(_s2).encode(), 120, mas
 ok("jean.martin@exemple.fr" in _raw and "sk-abcdefghijklmnop1234" in _raw, "sans masquage : contenu brut conservé")
 conf("request-log.json", {"prompt_excerpt": "oui", "chars": 99999}); c = router.reqlog_conf(); ok(c["prompt_excerpt"] is False and c["chars"] == 8000, "valeurs hors norme : ni activation par erreur (« oui » refusé), ni longueur démesurée (plafond 8000)")
 r = ex("/api/generate", {"prompt": "a" * 20000}, 8000); ok(len(r) == 8000, "une longueur élevée est respectée (extrait de 8000 caractères)")
+# extrait de la réponse du modèle
+ollama_chat = b'{"message":{"role":"assistant","content":"Bonjour "}}\n{"message":{"content":"le monde"}}\n{"done":true,"eval_count":5}\n'
+ok(router.response_text(ollama_chat) == "Bonjour le monde", "réponse Ollama /api/chat en flux reconstituée")
+ok(router.response_text(b'{"response":"abc"}\n{"response":"def"}\n{"done":true}\n') == "abcdef", "réponse Ollama /api/generate en flux reconstituée")
+openai = b'data: {"choices":[{"delta":{"content":"Hel"}}]}\n\ndata: {"choices":[{"delta":{"content":"lo"}}]}\n\ndata: [DONE]\n'
+ok(router.response_text(openai) == "Hello", "réponse compatible OpenAI (SSE) reconstituée")
+ok(router.response_text(b'{"choices":[{"message":{"content":"non diffuse"}}]}') == "non diffuse", "réponse OpenAI non diffusée en flux")
+ok(router.response_text(b'{"message":{"content":"' + b'x' * 5000 + b'"}}', limit=100).__len__() >= 100, "la limite arrête la reconstitution assez tôt")
+conf("request-log.json", {"prompt_excerpt": True, "response_excerpt": True, "chars": 120}); ok(router.reqlog_conf()["response_excerpt"] is True, "réglage : extrait de la réponse activable")
+ok(router.reqlog_conf()["response_excerpt"] is True and router.reqlog_conf()["prompt_excerpt"] is True, "les deux extraits sont indépendants")
