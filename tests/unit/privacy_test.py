@@ -41,6 +41,7 @@ ok(ex.endswith("…") and "@" not in ex and "FR76" not in ex and len(ex) <= 60 a
 ex = privacy.excerpt_text("mon e-mail jean@exemple.fr", [c for c in privacy.DEFAULT_ON if c != "email"], 80)
 ok("jean@exemple.fr" in ex, "catégorie désactivée : l'extrait garde l'adresse")
 ok(privacy.excerpt_text("sk-abcdefghijklmnopqrstuv", [], 80) == "[clé]", "…mais jamais un secret")
+ok(privacy.excerpt_text("sk-abcdefghijklmnopqrstuv mail a@b.fr", privacy.DEFAULT_ON, 80, mask=False) == "sk-abcdefghijklmnopqrstuv mail a@b.fr", "mask=False (débogage) : contenu brut, rien n'est masqué")
 
 # ------------------------------------------------------------------ réglages
 d = privacy.default_config()

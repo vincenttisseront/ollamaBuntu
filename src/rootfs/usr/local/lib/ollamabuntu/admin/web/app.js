@@ -2394,7 +2394,7 @@ $('#bal-test').addEventListener('click', async () => {
 async function loadReqSettings() {
   let s;
   try { s = await api('/api/requests/settings'); } catch (e) { return; }
-  $('#req-excerpt').checked = s.prompt_excerpt; $('#req-chars').value = String(s.chars); $('#req-days').value = String(s.days);
+  $('#req-excerpt').checked = s.prompt_excerpt; $('#req-chars').value = String(s.chars); $('#req-days').value = String(s.days); $('#req-mask').checked = s.mask !== false;
 }
 async function saveReqSettings(patch) {
   $('#req-settings-msg').className = 'small'; $('#req-settings-msg').textContent = '';
@@ -2408,6 +2408,11 @@ $('#req-excerpt').addEventListener('change', async () => {
 });
 $('#req-chars').addEventListener('change', () => saveReqSettings({ chars: Number($('#req-chars').value) }));
 $('#req-days').addEventListener('change', () => saveReqSettings({ days: Number($('#req-days').value) }));
+$('#req-mask').addEventListener('change', async () => {
+  const box = $('#req-mask');
+  if (!box.checked && !(await ask('Enregistrer les demandes sans masquer les données sensibles ? Le contenu brut (clés, e-mails, numéros…) sera stocké en clair sur ce serveur. À réserver au débogage.', { ok: 'Ne pas masquer', danger: true }))) { box.checked = true; return; }
+  if (!(await saveReqSettings({ mask: box.checked }))) box.checked = !box.checked;
+});
 $('#req-clear').addEventListener('click', async () => {
   if (!(await ask('Effacer tout l\'historique des requêtes ? Cette action est définitive.', { ok: 'Effacer', danger: true }))) return;
   try { await api('/api/requests/clear', { json: {} }); $('#req-settings-msg').className = 'small okmsg'; $('#req-settings-msg').textContent = 'Historique effacé.'; loadRequests(); loadDashRequests(); }
@@ -2832,7 +2837,9 @@ function reqTable(list, compact) {
   if (!list.length) return el('p', { class: 'muted small', text: 'Aucune requête enregistrée pour le moment.' });
   const cols = compact ? ['Heure', 'Modèle', 'Client', 'Serveur', 'Demande', 'Durée', 't/s'] : ['Heure', 'Client', 'Modèle', 'Demande', 'Serveur', 'Point d\'API', 'Statut', 'Durée', '1er jeton', 'Jetons (entrée / sortie)', 't/s'];
   const numFrom = compact ? 5 : 7;
-  const prompt = (r) => el('td', { class: 'prompt', title: r.prompt || '' }, r.prompt ? r.prompt : el('span', { class: 'muted', title: rq.excerpt ? '' : 'Extrait désactivé : Journaux > Requêtes', text: rq.excerpt ? '-' : 'non enregistré' }));
+  const prompt = (r) => el('td', { class: 'prompt clickable', role: 'button', tabindex: '0', title: 'Voir la demande en entier',
+    onclick: () => reqDetail(r), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reqDetail(r); } } },
+    r.prompt ? r.prompt : el('span', { class: 'muted', text: rq.excerpt ? '-' : 'non enregistré' }));
   return el('div', { class: 'table-wrap' }, el('table', { class: 'dense' }, el('thead', {}, el('tr', {}, ...cols.map((c, i) => el('th', { class: i >= numFrom ? 'num' : '', text: c })))),
     el('tbody', {}, ...list.map((r) => el('tr', {},
       el('td', { class: 'nowrap', text: fmtTime(r.ts, true) }),
@@ -2842,6 +2849,22 @@ function reqTable(list, compact) {
       el('td', { class: 'num', text: fmtMs(r.ms) }),
       ...(compact ? [] : [el('td', { class: 'num', text: fmtMs(r.ttft_ms) }), el('td', { class: 'num', text: (r.in_tok == null ? '-' : r.in_tok) + ' / ' + (r.out_tok == null ? '-' : r.out_tok) })]),
       el('td', { class: 'num', text: r.tps ? DEC(r.tps) : '-' }))))));
+}
+function reqDetail(r) {
+  const meta = [['Heure', fmtTime(r.ts, true)], ['Client', r.client || '-'], ['Modèle', r.model || '-'], ['Serveur', reqWhere(r) || '-'], ['Point d\'API', r.path || '-'],
+    ['Statut', r.aborted ? 'interrompue' : String(r.status)], ['Durée', fmtMs(r.ms)], ['1er jeton', fmtMs(r.ttft_ms)],
+    ['Jetons (entrée / sortie)', (r.in_tok == null ? '-' : r.in_tok) + ' / ' + (r.out_tok == null ? '-' : r.out_tok)], ['t/s', r.tps ? DEC(r.tps) : '-']];
+  if (r.redirected_from) meta.push(['Modèle demandé', r.redirected_from]);
+  if (r.queued_s) meta.push(['Attente dans la file', DEC(r.queued_s) + ' s']);
+  if (r.hedged) meta.push(['Requête doublée', 'oui']);
+  if (Array.isArray(r.retried) && r.retried.length) meta.push(['Serveurs réessayés', r.retried.join(', ')]);
+  if (Array.isArray(r.pii) && r.pii.length) meta.push(['Données sensibles détectées', r.pii.join(', ')]);
+  const body = el('div', {},
+    el('div', { class: 'kv small' }, ...meta.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: String(v) })])),
+    el('h3', { text: 'Demande' }),
+    r.prompt ? el('pre', { class: 'logbox', text: r.prompt })
+      : el('p', { class: 'muted small' }, rq.excerpt ? 'Aucun extrait pour cette requête.' : 'Le contenu des demandes n\'est pas enregistré. ', rq.excerpt ? null : el('a', { href: '#logs/requests', text: 'Activer l\'extrait de la demande' })));
+  modal({ title: 'Détail de la requête', body, cancel: null, ok: 'Fermer' });
 }
 const rq = { list: [], excerpt: false };
 function reqFiltered() {

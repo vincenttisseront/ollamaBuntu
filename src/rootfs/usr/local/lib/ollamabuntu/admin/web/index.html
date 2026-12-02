@@ -983,10 +983,11 @@
           <label class="check"><input type="checkbox" id="req-excerpt"> Enregistrer un extrait de la demande</label>
           <label>Longueur <select id="req-chars"><option value="80">80 caractères</option><option value="120">120 caractères</option><option value="200">200 caractères</option><option value="300">300 caractères</option></select></label>
           <label>Conservation <select id="req-days"><option value="1">1 jour</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label>
+          <label class="check"><input type="checkbox" id="req-mask"> Masquer les données sensibles dans l'extrait</label>
           <button id="req-clear" class="btn danger" type="button">Effacer l'historique</button>
           <span id="req-settings-msg" class="small" aria-live="polite"></span>
         </div>
-        <p class="muted small">Désactivé par défaut. Quand il est activé, le début de la dernière question de chaque requête est conservé sur ce serveur, visible des administrateurs seulement, avec masquage des clés, jetons, IBAN, numéros de carte et adresses e-mail. La conservation s'applique à tout l'historique des requêtes.</p>
+        <p class="muted small">Désactivé par défaut. Quand il est activé, le début de la dernière question de chaque requête est conservé sur ce serveur, visible des administrateurs seulement. Cliquez sur une demande dans la liste pour la voir en entier. Le masquage des clés, jetons, IBAN, numéros de carte et adresses e-mail est actif par défaut ; le décocher enregistre le contenu brut (utile pour le débogage, mais stocke les données sensibles en clair). La conservation s'applique à tout l'historique des requêtes.</p>
         <h3>Dernière heure, par modèle</h3>
         <div id="req-summary"></div>
         <h3 class="mt">Requêtes récentes</h3>

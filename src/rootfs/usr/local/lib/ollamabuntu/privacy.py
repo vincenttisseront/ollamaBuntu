@@ -201,10 +201,12 @@ def process(body, conf, words):
     return body, res
 
 
-def excerpt_text(text, conf_cats, chars):
-    """Extrait enregistré : espaces normalisés, masqué AVANT la coupe (un secret coupé en deux échapperait aux motifs), coupé à `chars`."""
+def excerpt_text(text, conf_cats, chars, mask=True):
+    """Extrait enregistré : espaces normalisés, masqué AVANT la coupe (un secret coupé en deux échapperait aux motifs), coupé à `chars`.
+    mask=False (débogage) : contenu brut, sans masquage — réservé à un choix explicite de l'administrateur."""
     text = " ".join(str(text)[: chars * 4].split())
-    text, _ = mask_text(text, conf_cats)
+    if mask:
+        text, _ = mask_text(text, conf_cats)
     return text if len(text) <= chars else text[: chars - 1].rstrip() + "…"
 
 

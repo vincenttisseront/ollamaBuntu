@@ -5861,13 +5861,15 @@ def reqlog_settings():
             return max(lo, min(hi, int(d.get(key, default))))
         except (TypeError, ValueError):
             return default
-    return {"prompt_excerpt": d.get("prompt_excerpt") is True, "chars": num("chars", 120, 40, 300), "days": num("days", 7, 1, 90)}
+    return {"prompt_excerpt": d.get("prompt_excerpt") is True, "chars": num("chars", 120, 40, 300), "days": num("days", 7, 1, 90), "mask": d.get("mask", True) is not False}
 
 
 def set_reqlog_settings(data):
     new = reqlog_settings()
     if "prompt_excerpt" in data:
         new["prompt_excerpt"] = data["prompt_excerpt"] is True
+    if "mask" in data:
+        new["mask"] = data["mask"] is not False
     for key, label, lo, hi in (("chars", "longueur de l'extrait", 40, 300), ("days", "durée de conservation", 1, 90)):
         if key in data:
             try:

@@ -14,7 +14,7 @@ const json = (o, status = 200) => ({ ok: status < 400, status, json: async () =>
 const now = Math.floor(Date.now() / 1000);
 let prom = { enabled: false, created: null, path: '/metrics' };
 const REQS = [
-  { ts: now - 10, client: 'RH', model: 'gemma4:12b', status: 200, ms: 900, in_tok: 10, out_tok: 50, tps: 40, path: '/api/chat', instance: 'local' },
+  { ts: now - 10, client: 'RH', model: 'gemma4:12b', status: 200, ms: 900, in_tok: 10, out_tok: 50, tps: 40, path: '/api/chat', instance: 'local', prompt: 'Analyse ce code et liste les failles', queued_s: 1.2, hedged: true, retried: ['Srv2'] },
   { ts: now - 20, client: 'local', model: 'llama3.2:3b', status: 500, ms: 50, path: '/api/chat', instance: 'local' },
   { ts: now - 30, client: 'RH', model: 'llama3.2:3b', status: 200, aborted: true, ms: 70, path: '/api/generate', instance: 'local' }];
 async function fakeFetch(p, o = {}) {
@@ -31,8 +31,8 @@ async function fakeFetch(p, o = {}) {
     { id: 's2', name: 'Srv2', state: 'hors ligne', error: 'délai dépassé', route: false, data: null }], actions: {}, sync_kinds: {}, local_models: [] });
   if (p.startsWith('/api/metrics')) return json({ span: 3600, interval: 10, gpus: { '0000:01:00.0': 'Quadro RTX 4000' }, series: [{ t: now - 60, cpu: 5, mem: 20, gpus: { '0000:01:00.0': { u: 50, m: 40, t: 66, p: 90 } }, rpm: 1, tok_s: 2, tps: 30, ttft: 200, qw: 3, qa: 1 }] });
   if (p.startsWith('/api/requests/export')) return json({});
-  if (p.startsWith('/api/requests/settings')) return json({ prompt_excerpt: false, chars: 120, days: 7 });
-  if (p.startsWith('/api/requests')) return json({ requests: REQS, summary: [], prompt_excerpt: false });
+  if (p.startsWith('/api/requests/settings')) return json({ prompt_excerpt: true, chars: 120, days: 7, mask: true });
+  if (p.startsWith('/api/requests')) return json({ requests: REQS, summary: [], prompt_excerpt: true });
   if (p.startsWith('/api/usage')) return json({ span: p.includes('604800') ? 604800 : 86400, total: { count: 3, errors: 1, in_tok: 10, out_tok: 50, ms: 1020 },
     models: [{ name: 'gemma4:12b', count: 2, errors: 0, in_tok: 10, out_tok: 50, ms: 900 }, { name: 'llama3.2:3b', count: 1, errors: 1, in_tok: 0, out_tok: 0, ms: 50 }],
     clients: [{ name: 'RH', count: 2, errors: 0, in_tok: 10, out_tok: 50, ms: 900 }, { name: 'local', count: 1, errors: 1, in_tok: 0, out_tok: 0, ms: 50 }],
@@ -111,6 +111,22 @@ function make(lang) {
   ok($$('#req-list tbody tr').length === 1 && $('#req-list').textContent.includes('gemma4:12b'), 'filtre par client + réussies');
   $('#rf-export').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/requests/export?q=RH&status=ok') && w.__downloads.some((d) => /^requetes-\d{4}-\d{2}-\d{2}\.csv$/.test(d))), 'export CSV : filtres transmis, fichier téléchargé');
+  // 5b. détail d'une requête au clic sur la demande
+  $('#rf-q').value = ''; $('#rf-q').dispatchEvent(new w.Event('input'));
+  await until(() => $$('#req-list tbody tr').length === 3);
+  const pcell = $$('#req-list td.prompt').find((c) => c.textContent.includes('Analyse ce code'));
+  ok(pcell && pcell.classList.contains('clickable'), 'la demande est cliquable');
+  pcell.click();
+  ok(await until(() => $('#modal-title').textContent.includes('Détail') && $('#modal-extra').textContent.includes('Analyse ce code et liste les failles')), 'clic : la demande complète s\'affiche dans une fenêtre');
+  const dt = $('#modal-extra').textContent;
+  ok(dt.includes('Requête doublée') && dt.includes('Srv2') && dt.includes('Attente dans la file'), 'le détail montre aussi les métadonnées (doublement, serveurs réessayés, attente)');
+  $('#modal-ok').click(); await sleep(50);
+  // 5c. réglage « ne pas masquer »
+  ok($('#req-mask').checked === true, 'masquage coché par défaut');
+  $('#req-mask').checked = false; $('#req-mask').dispatchEvent(new w.Event('change'));
+  ok(await until(() => $('#modal-text').textContent.includes('sans masquer')), 'décocher le masquage demande confirmation');
+  $('#modal-ok').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/requests/settings' && c[2] && c[2].mask === false)), 'confirmation : enregistré sans masquage');
 
   // 6. statistiques
   w.location.hash = '#logs/stats';

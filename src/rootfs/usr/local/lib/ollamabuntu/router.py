@@ -313,7 +313,7 @@ def reqlog_conf():
         chars = max(40, min(int(d.get("chars", 120)), 300))
     except (TypeError, ValueError):
         chars = 120
-    return {"prompt_excerpt": d.get("prompt_excerpt") is True, "chars": chars}
+    return {"prompt_excerpt": d.get("prompt_excerpt") is True, "chars": chars, "mask": d.get("mask", True) is not False}
 
 
 RAG_CONF = os.path.join(ETC, "rag.json")   # écrit par la console : modèle d'embeddings, nombre d'extraits, score minimal
@@ -419,15 +419,16 @@ def last_user_text(path, d):
     return ""
 
 
-def prompt_excerpt(path, body, chars, cats=None):
-    """Extrait de la demande (seulement si l'administrateur l'a activé) : début de la dernière question, données sensibles masquées."""
+def prompt_excerpt(path, body, chars, cats=None, mask=True):
+    """Extrait de la demande (seulement si l'administrateur l'a activé) : début de la dernière question, données sensibles masquées
+    (mask=False : contenu brut, pour le débogage)."""
     try:
         d = json.loads(body)
     except ValueError:
         return ""
     if not isinstance(d, dict):
         return ""
-    return privacy.excerpt_text(last_user_text(path, d), cats if cats is not None else privacy.DEFAULT_ON, chars)
+    return privacy.excerpt_text(last_user_text(path, d), cats if cats is not None else privacy.DEFAULT_ON, chars, mask=mask)
 # Taille du contexte choisie par modèle dans la console (relue à chaud)
 CTX_FILE = os.path.join(ETC, "model-context.json")
 CTX_PATHS = ("/api/generate", "/api/chat", "/api/embed", "/api/embeddings")
@@ -1428,7 +1429,7 @@ class Router(http.server.BaseHTTPRequestHandler):
                 self.req_meta["via"] = via
             conf = reqlog_conf()
             if conf["prompt_excerpt"] and body:   # désactivé par défaut : réglage de la console (Journaux > Requêtes)
-                excerpt = prompt_excerpt(path, body, conf["chars"], privacy.active_cats(privacy_conf()))
+                excerpt = prompt_excerpt(path, body, conf["chars"], privacy.active_cats(privacy_conf()), mask=conf["mask"])
                 if excerpt:
                     self.req_meta["prompt"] = excerpt
         if r is not None:

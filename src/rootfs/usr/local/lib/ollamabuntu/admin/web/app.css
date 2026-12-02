@@ -215,7 +215,7 @@ table.dense td.num,table.dense th.num{text-align:right}
 .log .l-err{color:var(--err)}.log .l-warn{color:var(--warn,#b7791f)}.log .hide{display:none}
 .chart .dot{fill:currentColor;stroke-width:0}.chart .dot.c1{fill:var(--c1)}.chart .dot.c2{fill:var(--c2)}.chart .dot.c3{fill:var(--c3)}.chart .dot.c4{fill:var(--c4)}.chart .dot.c5{fill:var(--c5)}.chart .dot.c6{fill:var(--c6)}
 .ctxbar{gap:10px;align-items:center;flex-wrap:wrap}#ctx-models select{min-width:170px}#chat-ctx{max-width:220px}.ctx-warn{color:var(--warn,#b7791f)}
-td.prompt{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.settings-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:8px 0}.settings-row label{display:flex;gap:6px;align-items:center}#bal-issues{list-style:none;padding-left:0}#bal-issues li{margin:4px 0}
+td.prompt{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clickable{cursor:pointer}td.prompt.clickable:hover{text-decoration:underline}td.prompt.clickable:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}.settings-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:8px 0}.settings-row label{display:flex;gap:6px;align-items:center}#bal-issues{list-style:none;padding-left:0}#bal-issues li{margin:4px 0}
 details.fold>summary{cursor:pointer;font-weight:600;padding:4px 0}
 details.fold>summary:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 
