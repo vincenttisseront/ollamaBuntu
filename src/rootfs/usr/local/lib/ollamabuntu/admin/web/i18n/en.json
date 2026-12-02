@@ -5178,6 +5178,10 @@
 "Running: {1}"
 ],
 [
+"^(\\d+) caractères$",
+"{1} characters"
+],
+[
 "^Clé « (.+) » non disponible$",
 "Key “{1}” unavailable"
 ],

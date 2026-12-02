@@ -20,3 +20,7 @@ E = {
 "oui": "yes",
 }
 P = []
+
+P += [
+(r"^(\d+) caractères$", "{1} characters"),
+]

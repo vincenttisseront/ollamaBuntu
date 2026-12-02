@@ -310,7 +310,7 @@ def affinity_enabled():
 def reqlog_conf():
     d = hot_json(REQLOG_CONF, _rqc)
     try:
-        chars = max(40, min(int(d.get("chars", 120)), 300))
+        chars = max(40, min(int(d.get("chars", 120)), 8000))
     except (TypeError, ValueError):
         chars = 120
     return {"prompt_excerpt": d.get("prompt_excerpt") is True, "chars": chars, "mask": d.get("mask", True) is not False}
