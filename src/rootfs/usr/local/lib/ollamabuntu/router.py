@@ -57,6 +57,15 @@ _pub = {"mtime": None, "data": {}, "keys": {}}
 _pol = {"mtime": None, "data": {}}
 LIMITS_FILE = os.environ.get("OB_ROUTER_LIMITS", os.path.join(os.path.dirname(USAGE_FILE), "limits.json"))
 QUEUE_WAIT = int(os.environ.get("OB_QUEUE_WAIT", "600"))   # secondes d'attente d'une requête dont la clé a atteint son plafond
+FIRST_BYTE_WAIT = int(os.environ.get("OB_FIRST_BYTE_WAIT", "120"))   # délai d'attente du premier octet avant de basculer sur un autre serveur (sauf le dernier candidat)
+
+
+def resp_sock(resp):
+    """Socket vivante d'une réponse http.client (pour régler son délai) : conn.sock passe à None après getresponse(), la socket appartient à la réponse."""
+    try:
+        return resp.fp.raw._sock
+    except AttributeError:
+        return None
 _limiter = limits.Limiter()
 _tokens = limits.Tokens()
 FLEET_ROUTES = os.path.join(ETC, "fleet-routes.json")
@@ -1074,8 +1083,21 @@ class Router(http.server.BaseHTTPRequestHandler):
                     continue
             first, ttft0 = None, None
             if self.req_meta is not None and not last and self.command != "HEAD" and resp.status < 400:
+                rsock = resp_sock(resp)   # http.client confie la socket à la réponse après getresponse() ; conn.sock vaut alors None
                 try:   # on attend le premier octet avant de répondre au client : tant qu'il n'a rien reçu, on peut encore changer de serveur
+                    if rsock is not None:
+                        rsock.settimeout(FIRST_BYTE_WAIT)   # délai de bascule : ne pas geler la requête sur un serveur muet
                     first = resp.read1(65536)
+                except (socket.timeout, TimeoutError):
+                    print("répartition : %s n'a pas répondu en %d s, serveur suivant" % (name, FIRST_BYTE_WAIT), flush=True)
+                    self.note_failure(ikey, name, "pas de premier octet en %d s" % FIRST_BYTE_WAIT)
+                    try:
+                        conn.close()
+                    except OSError:
+                        pass
+                    inflight_add(ikey, -1)
+                    idx += 1
+                    continue
                 except (OSError, http.client.HTTPException) as e:
                     first = b""
                     print("répartition : réponse de %s coupée (%s), serveur suivant" % (name, e), flush=True)
@@ -1085,6 +1107,8 @@ class Router(http.server.BaseHTTPRequestHandler):
                     inflight_add(ikey, -1)
                     idx += 1
                     continue
+                if rsock is not None:
+                    rsock.settimeout(3600)   # premier octet reçu : patience normale pour le reste du flux (générations longues)
                 ttft0 = time.time() - self.t0
             if resp.status < 500:
                 _health.ok(ikey)

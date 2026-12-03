@@ -15,7 +15,7 @@ subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-ke
 der = ssl.PEM_cert_to_DER_cert(open(tmp + "/c.pem").read())
 FP = ":".join(hashlib.sha256(der).hexdigest().upper()[i:i + 2] for i in range(0, 64, 2))
 def backend(name, tls):
-    st = {"mode": "ok", "hits": 0, "name": name, "delay": 0.0, "cur": 0, "max": 0}
+    st = {"mode": "ok", "hits": 0, "name": name, "delay": 0.0, "cur": 0, "max": 0, "stall": 5}
     class Hd(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         def log_message(self, *a): pass
@@ -32,6 +32,12 @@ def backend(name, tls):
                 out = json.dumps({"error": "erreur simulée %s" % mode}).encode(); self.send_response(int(mode)); self.send_header("Content-Length", str(len(out))); self.end_headers(); self.wfile.write(out); return
             if mode == "empty":
                 self.send_response(200); self.send_header("Content-Length", "0"); self.end_headers(); return
+            if mode == "stall":   # en-têtes envoyés, puis plus rien : déclenche le délai de bascule sur le premier octet
+                self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.flush()
+                time.sleep(st.get("stall", 5))
+                try: self.close_connection = True; self.connection.close()
+                except OSError: pass
+                return
             if mode == "cut":   # promet 100 octets, n'en envoie aucun puis coupe
                 self.send_response(200); self.send_header("Content-Length", "100"); self.end_headers(); self.wfile.flush(); self.close_connection = True; self.connection.close(); return
             out = (json.dumps({"response": "ok de " + name, "done": True, "eval_count": 5, "eval_duration": 1000000000}) + "\n").encode()
@@ -172,4 +178,17 @@ ok(out[0][0] in (502, 503), "clé à requêtes doublées, les deux serveurs en e
 time.sleep(0.3)
 ok(all(v == 0 for v in router._inflight.values()), "places libérées après l'échec des deux")
 KEY["v"] = {}
+# --- bascule si le premier serveur ne répond pas (premier octet)
+reset(); clear_log(); conf({}); router.FIRST_BYTE_WAIT = 1
+for _ in range(4):
+    router._perf.update("s1", "m:1b", 0.1, 1.1, 100); router._perf.update("s2", "m:1b", 0.1, 5.1, 100)
+s1["mode"] = "stall"; s1["stall"] = 6; s1["delay"] = 0.0; s2["mode"] = "ok"; s2["delay"] = 0.0
+KEY["v"] = {}
+_t = time.time(); out = [None]; ask(out, 0); _dur = time.time() - _t
+ok(out[0][0] == 200 and "s2" in out[0][1], "serveur muet sur le premier octet : bascule vers un autre serveur (%s)" % (out[0] and out[0][1]))
+ok(_dur < 4, "la bascule a lieu vers 1 s, sans attendre le blocage de 6 s (%.1f s)" % _dur)
+ok(any("premier octet" in " ".join(r.get("retried") or []) for r in log()), "le journal note l'absence de premier octet")
+time.sleep(6.3)
+ok(all(v == 0 for v in router._inflight.values()), "la place du serveur muet est libérée")
+s1["mode"] = "ok"; s1["stall"] = 5; router.FIRST_BYTE_WAIT = 120
 print("%d vérifications réussies" % n)
