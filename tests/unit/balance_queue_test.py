@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Routeur : file centrale (places par serveur), refus après attente, requêtes doublées (vrais échanges HTTP/HTTPS avec des serveurs simulés)."""
-import hashlib, http.client, http.server, json, os, shutil, ssl, subprocess, sys, tempfile, threading, time
+import hashlib, http.client, http.server, json, os, shutil, socket, ssl, subprocess, sys, tempfile, threading, time
 sys.dont_write_bytecode = True
 tmp = tempfile.mkdtemp(); ETC = os.path.join(tmp, "etc"); os.makedirs(ETC)
 os.environ.update(OB_ETC=ETC, OB_ROUTER_REQLOG=os.path.join(tmp, "requests.jsonl"), OB_ROUTER_USAGE=os.path.join(tmp, "usage.json"))
@@ -36,6 +36,13 @@ def backend(name, tls):
                 self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.flush()
                 time.sleep(st.get("stall", 5))
                 try: self.close_connection = True; self.connection.close()
+                except OSError: pass
+                return
+            if mode == "slowstream":   # en-têtes + une ligne, puis silence : test du délai d'inactivité en cours de réponse
+                self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+                self.wfile.write(b'{"response": "debut ", "done": false}\n'); self.wfile.flush()
+                time.sleep(st.get("stall", 30))
+                try: self.connection.close()
                 except OSError: pass
                 return
             if mode == "cut":   # promet 100 octets, n'en envoie aucun puis coupe
@@ -191,4 +198,29 @@ ok(any("premier octet" in " ".join(r.get("retried") or []) for r in log()), "le 
 time.sleep(6.3)
 ok(all(v == 0 for v in router._inflight.values()), "la place du serveur muet est libérée")
 s1["mode"] = "ok"; s1["stall"] = 5; router.FIRST_BYTE_WAIT = 120
+# --- Ollama muet en cours de réponse : abandon au délai d'inactivité
+reset(); clear_log(); conf({}); router.STREAM_IDLE = 2; FL["servers"] = [remote(1, r1)]
+s1["mode"] = "slowstream"; s1["stall"] = 30; s1["delay"] = 0.0; KEY["v"] = {}
+_t = time.time(); out = [None]; ask(out, 0); _dur = time.time() - _t
+ok(out[0][0] == 200 and 2 <= _dur < 7, "serveur muet en cours de réponse : abandon vers %d s (%.1f s)" % (router.STREAM_IDLE, _dur))
+time.sleep(0.4)
+ok(all(v == 0 for v in router._inflight.values()), "place libérée après l'abandon pour inactivité")
+router.STREAM_IDLE = 300; FL["servers"] = [remote(1, r1), remote(2, r2)]; s1["mode"] = "ok"
+
+# --- le client se déconnecte : le routeur ferme la connexion amont (annule la génération) et libère la place
+reset(); clear_log(); conf({}); FL["servers"] = [remote(1, r1)]
+s1["mode"] = "stall"; s1["stall"] = 20; s1["delay"] = 0.0; KEY["v"] = {}
+_cs = socket.create_connection(("127.0.0.1", PORT))
+_rq = json.dumps({"model": "m:1b", "prompt": "x"}).encode()
+_cs.sendall(b"POST /api/generate HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(_rq) + _rq)
+time.sleep(0.7)
+ok(any(v > 0 for v in router._inflight.values()), "requête engagée côté serveur : une place occupée")
+_cs.close()
+_freed = False
+for _ in range(45):
+    if all(v == 0 for v in router._inflight.values()):
+        _freed = True; break
+    time.sleep(0.2)
+ok(_freed, "client déconnecté : place libérée sous quelques secondes (génération Ollama annulée)")
+FL["servers"] = [remote(1, r1), remote(2, r2)]; s1["mode"] = "ok"
 print("%d vérifications réussies" % n)

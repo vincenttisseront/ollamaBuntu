@@ -18,6 +18,7 @@ import json
 import os
 import random
 import re
+import select
 import socket
 import ssl
 import sys
@@ -58,6 +59,7 @@ _pol = {"mtime": None, "data": {}}
 LIMITS_FILE = os.environ.get("OB_ROUTER_LIMITS", os.path.join(os.path.dirname(USAGE_FILE), "limits.json"))
 QUEUE_WAIT = int(os.environ.get("OB_QUEUE_WAIT", "600"))   # secondes d'attente d'une requête dont la clé a atteint son plafond
 FIRST_BYTE_WAIT = int(os.environ.get("OB_FIRST_BYTE_WAIT", "120"))   # délai d'attente du premier octet avant de basculer sur un autre serveur (sauf le dernier candidat)
+STREAM_IDLE = int(os.environ.get("OB_STREAM_IDLE", "300"))   # secondes sans aucun octet d'Ollama avant d'abandonner (remplace l'attente d'une heure)
 
 
 def resp_sock(resp):
@@ -898,7 +900,7 @@ class Router(http.server.BaseHTTPRequestHandler):
         try:
             if kind == "local":
                 target = table.get(norm(model), MAIN)
-                conn = http.client.HTTPConnection(*split(target), timeout=3600)
+                conn = http.client.HTTPConnection(*split(target), timeout=STREAM_IDLE)
                 lbody = body
                 if srv and srv.get("use_model") and srv["use_model"] != norm(model):   # modèle différent choisi automatiquement
                     try:
@@ -913,7 +915,7 @@ class Router(http.server.BaseHTTPRequestHandler):
             ctx = ssl.create_default_context()
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE   # certificat autosigné : empreinte épinglée vérifiée ci-dessous
-            conn = http.client.HTTPSConnection(u.hostname, u.port or 443, context=ctx, timeout=3600)
+            conn = http.client.HTTPSConnection(u.hostname, u.port or 443, context=ctx, timeout=STREAM_IDLE)
             conn.connect()
             h = hashlib.sha256(conn.sock.getpeercert(binary_form=True)).hexdigest().upper()
             if ":".join(h[i:i + 2] for i in range(0, 64, 2)) != srv["fingerprint"]:
@@ -1108,7 +1110,7 @@ class Router(http.server.BaseHTTPRequestHandler):
                     idx += 1
                     continue
                 if rsock is not None:
-                    rsock.settimeout(3600)   # premier octet reçu : patience normale pour le reste du flux (générations longues)
+                    rsock.settimeout(STREAM_IDLE)   # premier octet reçu : patience normale pour le reste du flux (générations longues)
                 ttft0 = time.time() - self.t0
             if resp.status < 500:
                 _health.ok(ikey)
@@ -1129,10 +1131,27 @@ class Router(http.server.BaseHTTPRequestHandler):
         _health.fail(ikey)
         self._retried.append("%s : %s" % (name, why))
 
+    def _client_gone(self):
+        """Le client a-t-il fermé la connexion ? Détection fiable seulement sur une socket en clair (MSG_PEEK impossible en TLS :
+        on s'appuie alors sur l'échec d'écriture et le délai d'inactivité)."""
+        csock = self.connection
+        if csock is None or isinstance(csock, ssl.SSLSocket):
+            return False
+        try:
+            r, _, _ = select.select([csock], [], [], 0)
+            if r and not csock.recv(1, socket.MSG_PEEK):
+                return True   # EOF en lecture : le client est parti
+        except (BlockingIOError, InterruptedError):
+            return False
+        except OSError:
+            return True
+        return False
+
     def stream_back(self, resp, conn, label, first=None, ttft0=None):
         """Relais en flux de la réponse ; pour les requêtes vers les modèles, mesure et journalisation.
         first : premier morceau déjà lu par balanced() (pour pouvoir changer de serveur tant que le client n'a rien reçu)."""
         ttft, tail, aborted = ttft0, b"", False
+        rsock = resp_sock(resp)
         store = getattr(self, "_cache_store", None)
         collect = bytearray() if store and resp.status == 200 else None
         rcfg = getattr(self, "_resp_excerpt", None) if self.req_meta is not None and resp.status == 200 and self.command != "HEAD" else None
@@ -1153,11 +1172,26 @@ class Router(http.server.BaseHTTPRequestHandler):
                 self.send_header("X-OllamaBuntu-Sources", self._rag_sources)
             self.end_headers()
             if self.command != "HEAD":
+                last = time.time()   # dernier octet reçu d'Ollama
                 while True:
                     if first is not None:
                         chunk, first = first, None
                     else:
-                        chunk = resp.read1(65536)
+                        if rsock is not None:
+                            rsock.settimeout(2.0)   # on reprend la main toutes les 2 s pour vérifier que le client est toujours là
+                        try:
+                            chunk = resp.read1(65536)
+                        except (socket.timeout, TimeoutError):
+                            if self._client_gone():   # client parti : fermer la connexion amont annule la génération Ollama
+                                aborted = True
+                                break
+                            if time.time() - last > STREAM_IDLE:   # Ollama muet trop longtemps : on abandonne
+                                aborted = True
+                                if self.req_meta is not None:
+                                    print("répartition : %s muet %d s en cours de réponse, abandon" % (label, STREAM_IDLE), flush=True)
+                                break
+                            continue
+                        last = time.time()
                     if not chunk:
                         break
                     if ttft is None:
@@ -1174,6 +1208,8 @@ class Router(http.server.BaseHTTPRequestHandler):
                     self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
             aborted = True   # client parti : la fermeture interrompt aussi la génération en amont
+        except (socket.timeout, TimeoutError):
+            aborted = True   # Ollama muet au-delà du délai d'inactivité : on abandonne (la fermeture annule la génération)
         finally:
             conn.close()
             self.release_inflight()
@@ -1667,7 +1703,7 @@ class Router(http.server.BaseHTTPRequestHandler):
         if body is not None:
             headers["Content-Length"] = str(len(body))
         try:
-            conn = http.client.HTTPConnection(*split(target), timeout=3600)
+            conn = http.client.HTTPConnection(*split(target), timeout=STREAM_IDLE)
             conn.request(method, self.path, body=body, headers=headers)
             resp = conn.getresponse()
         except OSError as e:
