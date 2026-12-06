@@ -1,4 +1,19 @@
 E = {
+"Moteurs d'inférence": "Inference engines",
+"Choisissez ce qu'Open WebUI propose : les modèles d'Ollama, ceux des moteurs llama.cpp, ou les deux. Avec « llama.cpp seulement », aucun modèle Ollama n'apparaît dans Open WebUI : rien ne vient donc se charger en plus dans la mémoire vidéo pendant qu'un moteur llama.cpp tourne (un seul moteur à la fois). Open WebUI est recréé pour appliquer le choix (données conservées).": "Choose what Open WebUI offers: Ollama models, llama.cpp engine models, or both. With “llama.cpp only”, no Ollama model appears in Open WebUI, so nothing extra gets loaded into video memory while a llama.cpp engine runs (one engine at a time). Open WebUI is recreated to apply the choice (data kept).",
+"Open WebUI utilise": "Open WebUI uses",
+"Ollama seulement": "Ollama only", "llama.cpp seulement": "llama.cpp only", "Ollama et llama.cpp": "Ollama and llama.cpp",
+"Enregistré ; Open WebUI est recréé (voir la tâche).": "Saved; Open WebUI is being recreated (see the task).",
+"Enregistré.": "Saved.",
+"Aucun moteur llama.cpp créé pour l'instant (Modèles > Moteur llama.cpp).": "No llama.cpp engine created yet (Models > llama.cpp engine).",
+"Aucun moteur llama.cpp n'est créé : créez-en un dans Modèles > Moteur llama.cpp.": "No llama.cpp engine exists: create one in Models > llama.cpp engine.",
+"Ajouter un modèle à toutes les clés limitées": "Add a model to all restricted keys",
+"Modèles": "Models",
+"Ajouter": "Add",
+"Ajouter un modèle aux clés": "Add a model to the keys",
+"Modèle à ajouter": "Model to add",
+"Ce modèle est ajouté à toutes les clés qui ont une liste de modèles. Les clés sans restriction (« tous ») y ont déjà accès et ne sont pas modifiées.": "This model is added to every key that has a model list. Unrestricted keys (“all”) already have access and are left unchanged.",
+"Cochez les modèles que cette clé peut utiliser. Aucun modèle coché : la clé peut utiliser tous les modèles, y compris ceux ajoutés plus tard.": "Tick the models this key may use. None ticked: the key may use all models, including ones added later.",
 "GGUF local (pour le moteur llama.cpp)": "Local GGUF (for the llama.cpp engine)",
 "Certaines architectures récentes font planter l'import d'Ollama (« ollama create »). Ici, le fichier GGUF est téléchargé directement depuis Hugging Face dans un magasin à part, et un moteur llama.cpp le sert par son chemin — sans jamais passer par Ollama. Les modèles découpés en plusieurs morceaux (sharded) sont gérés : llama-server les recolle. Aucune limite de format. Les réglages du moteur (couches d'experts en mémoire système, contexte) sont à régler à la main : l'ajustement automatique lit la forme du modèle dans Ollama, indisponible ici.":
   "Some recent architectures crash Ollama's import (“ollama create”). Here the GGUF file is downloaded straight from Hugging Face into a separate store, and a llama.cpp engine serves it by path — never going through Ollama. Models split into several parts (sharded) are handled: llama-server reassembles them. No format limit. The engine settings (expert layers in system memory, context) must be set by hand: the automatic sizing reads the model's shape from Ollama, which is unavailable here.",
@@ -12,6 +27,7 @@ E = {
   "The file is downloaded as-is for the llama.cpp engine (no Ollama import). Split models are reassembled automatically.",
 }
 P = [
+(r"(\d+) moteur\(s\) llama\.cpp créé\(s\)\.", "{1} llama.cpp engine(s) created."),
 (r"^(\d+) morceaux$", "{1} parts"),
 (r"^servi par le moteur « (.+) »$", "served by engine “{1}”"),
 (r"^Mémoire vidéo de ce serveur : (.+) — un modèle à experts peut dépasser cette taille en laissant des experts en mémoire système\.$",

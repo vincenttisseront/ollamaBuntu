@@ -773,6 +773,7 @@ def engine_save(data):
     run(["systemctl", "enable", "--now", unit], timeout=30)
     if cur is not None:
         run(["systemctl", "restart", unit], timeout=30)   # le démon relit ses réglages au démarrage ; llama-server redémarre à la demande
+    webui_backends_sync()
     return cfg
 
 
@@ -783,6 +784,7 @@ def engine_delete(eid):
             raise ValueError("moteur introuvable")
         engines_store([e for e in engines if e.get("id") != eid], exclusive)
     run(["systemctl", "disable", "--now", engine_unit(eid)], timeout=60)
+    webui_backends_sync()
 
 
 def engine_action(eid, act):
@@ -7431,6 +7433,66 @@ def webui_set_url(raw):
     return url
 
 
+WEBUI_BACKENDS_FILE = os.path.join(ETC, "open-webui-backends.env")
+WEBUI_BACKENDS = ("ollama", "llama", "both")
+
+
+def webui_backends_mode():
+    for line in read_text(WEBUI_BACKENDS_FILE).splitlines():
+        if line.startswith("OB_BACKENDS=") and line.split("=", 1)[1].strip() in WEBUI_BACKENDS:
+            return line.split("=", 1)[1].strip()
+    return "ollama"
+
+
+def webui_backends_text(mode, engines=None):
+    """Contenu du fichier d'environnement : Open WebUI interroge Ollama, les moteurs llama.cpp, ou les deux (OLLAMA_BASE_URLS)."""
+    engines = engines_load()[0] if engines is None else engines
+    urls = []
+    if mode in ("ollama", "both"):
+        urls.append("http://127.0.0.1:11434")
+    if mode in ("llama", "both"):
+        urls += ["http://127.0.0.1:%d" % int(e["port"]) for e in engines if e.get("port")]
+    return "# Moteurs vus par Open WebUI (console OllamaBuntu)\nOB_BACKENDS=%s\nOLLAMA_BASE_URLS=%s\n" % (mode, ";".join(urls))
+
+
+def webui_write_backends(mode):
+    """Écrit (ou retire) le fichier ; renvoie True s'il a changé."""
+    old = read_text(WEBUI_BACKENDS_FILE)
+    if mode == "ollama":
+        if os.path.exists(WEBUI_BACKENDS_FILE):
+            os.remove(WEBUI_BACKENDS_FILE)
+        return bool(old)
+    new = webui_backends_text(mode)
+    if new.strip() == old.strip():
+        return False
+    atomic_write(WEBUI_BACKENDS_FILE, new, 0o600)
+    return True
+
+
+def webui_set_backends(mode):
+    if mode not in WEBUI_BACKENDS:
+        raise ValueError("choix inconnu")
+    if mode != "ollama" and not engines_load()[0]:
+        raise ValueError("Aucun moteur llama.cpp n'est créé : créez-en un dans Modèles > Moteur llama.cpp.")
+    return webui_write_backends(mode)
+
+
+def webui_backends_sync():
+    """À appeler quand les moteurs changent : met à jour la liste des adresses, et revient à Ollama seul s'il n'y a plus de moteur."""
+    mode = webui_backends_mode()
+    if mode == "ollama":
+        return False
+    if not engines_load()[0]:
+        mode = "ollama"
+    changed = webui_write_backends(mode)
+    if changed and webui_deployed():
+        try:
+            start_job("webui-apply-url")
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
+            sys.stderr.write("Open WebUI : moteurs non appliqués : %s\n" % e)
+    return changed
+
+
 # SearXNG : moteur de recherche web d'Open WebUI. Déployé et supprimé avec lui, jamais arrêté seul : aucune action de la console ne le
 # vise, et un surveillant le relance s'il tombe.
 SEARX_PORT = int(os.environ.get("OB_SEARXNG_PORT", "8888"))
@@ -7487,7 +7549,7 @@ def searx_watchdog():
 def webui_status():
     st = {"docker": bool(shutil.which("docker")), "configured": os.path.exists(WEBUI_ENV), "container": None,
           "running": False, "version": None, "latest": None, "tls_port": WEBUI_TLS_PORT, "admin_email": None,
-          "public_url": webui_public_url()}
+          "public_url": webui_public_url(), "backends": webui_backends_mode(), "engines": len(engines_load()[0])}
     for line in read_text(WEBUI_ENV).splitlines():
         if line.startswith("WEBUI_ADMIN_EMAIL="):
             st["admin_email"] = line.split("=", 1)[1]
@@ -8565,6 +8627,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200, {"ok": True, "url": new, "job": start_job("webui-apply-url")})
                 except (OSError, subprocess.SubprocessError) as e:
                     return self.send_json(500, {"error": "adresse enregistrée, mais impossible d'appliquer : %s" % e})
+            if path == "/api/webui/backends":
+                try:
+                    changed = webui_set_backends(str(data.get("mode", "")))
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
+                print("moteurs vus par Open WebUI : %s (par %s)" % (webui_backends_mode(), user), flush=True)
+                if not (webui_deployed() and changed):
+                    return self.send_json(200, {"ok": True, "mode": webui_backends_mode()})
+                try:
+                    return self.send_json(200, {"ok": True, "mode": webui_backends_mode(), "job": start_job("webui-apply-url")})
+                except (OSError, subprocess.SubprocessError) as e:
+                    return self.send_json(500, {"error": "réglage enregistré, mais impossible d'appliquer : %s" % e})
             if path == "/api/webui/password":
                 try:
                     done = webui_reset_password(str(data.get("email", "")), str(data.get("password", "")))

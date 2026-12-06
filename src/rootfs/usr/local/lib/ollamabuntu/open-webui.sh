@@ -123,11 +123,13 @@ run_container() {
   [[ -n $mem ]] && lim=(--memory "$mem" --memory-swap "$mem")
   local url=()
   [[ -f /etc/ollamabuntu/open-webui-url.env ]] && url=(--env-file /etc/ollamabuntu/open-webui-url.env)
+  local bk=()
+  [[ -f /etc/ollamabuntu/open-webui-backends.env ]] && bk=(--env-file /etc/ollamabuntu/open-webui-backends.env)
   local srx=(--env-file "$SEARX_ENV")
   local sso=()
   [[ -f /etc/ollamabuntu/open-webui-sso.env ]] && sso=(--env-file /etc/ollamabuntu/open-webui-sso.env)
   docker run -d --name "$NAME" --restart always --network host \
-    -v open-webui:/app/backend/data --env-file "$ENVF" "${pol[@]}" "${url[@]}" "${srx[@]}" "${sso[@]}" "${lim[@]}" "$IMAGE" >/dev/null
+    -v open-webui:/app/backend/data --env-file "$ENVF" "${pol[@]}" "${url[@]}" "${bk[@]}" "${srx[@]}" "${sso[@]}" "${lim[@]}" "$IMAGE" >/dev/null
 }
 
 wait_ready() {

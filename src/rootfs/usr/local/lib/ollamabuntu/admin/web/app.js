@@ -835,7 +835,8 @@ function checkList(sel, name, items, checked, labels) {
 const checkedValues = (form, name) => [...form.querySelectorAll('input[name=' + name + ']:checked')].map((i) => i.value);
 async function loadPublication() {
   let p;
-  try { p = await api('/api/publication'); pubState.models = ((await api('/api/models')).models || []).map((m) => m.name); }
+  try { p = await api('/api/publication'); pubState.models = ((await api('/api/models')).models || []).map((m) => m.name);
+    try { for (const e of ((await api('/api/llama')).engines || [])) if (e.model && !pubState.models.includes(e.model)) pubState.models.push(e.model); } catch (e) { /* pas de moteur llama.cpp */ } }
   catch (e) { $('#pub-urls').replaceChildren(el('p', { class: 'error', text: e.message })); return; }
   pubState.data = p;
   try { pubState.limits = Object.fromEntries(((await api('/api/limits')).keys || []).map((k) => [k.id, k])); } catch (e) { pubState.limits = {}; }
@@ -853,7 +854,7 @@ async function loadPublication() {
       ' -d \'{"model": "' + (pubState.models[0] || 'llama3.2:3b') + '", "messages": [{"role": "user", "content": "Bonjour"}]}\'' }),
     p.tls ? el('div', { class: 'muted', text: 'Certificat autosigné de la console : importez-le dans vos clients, ou désactivez la vérification (-k) pour un essai.' }) : null] :
     [el('div', { class: 'muted', text: 'Accès réseau désactivé : l\'API n\'est utilisable que depuis le serveur.' })]));
-  $('#pub-keys').replaceChildren(...(p.keys.length ? [el('div', { class: 'table-wrap' }, el('table', {},
+  $('#pub-keys').replaceChildren(...(p.keys.length ? [el('p', {}, el('button', { class: 'btn sm', type: 'button', text: 'Ajouter un modèle à toutes les clés limitées', onclick: () => keysAddModel() })), el('div', { class: 'table-wrap' }, el('table', {},
     el('thead', {}, el('tr', {}, ...['Nom', 'Clé', 'Droits', 'Modèles', 'Limites et consommation', 'Dernière utilisation', 'État', ''].map((t) => el('th', { text: t })))),
     el('tbody', {}, ...p.keys.map((k) => el('tr', {}, el('td', { class: 'name', text: k.name }), el('td', { class: 'small', text: k.prefix + '…' }),
       el('td', { class: 'small', text: k.perms.map((x) => PERM_SHORT[x]).concat((k.deny || []).map((x) => DENY_SHORT[x])).join(', ') }), el('td', { class: 'small', text: k.models.length ? k.models.join(', ') : 'tous' }),
@@ -861,7 +862,7 @@ async function loadPublication() {
       el('td', { class: 'small', text: k.usage && k.usage.last ? fmtDate(k.usage.last) + ' (' + k.usage.count + ' requêtes)' : 'jamais' }),
       el('td', {}, k.enabled ? pill('active', 'ok') : pill('désactivée', 'warn'), keyExpiryPill(k)),
       el('td', { class: 'nowrap' }, el('button', { class: 'btn sm', type: 'button', text: k.enabled ? 'Désactiver' : 'Activer', onclick: () => keyToggle(k) }), ' ',
-        el('button', { class: 'btn sm', type: 'button', text: 'Échéance', onclick: () => keyExpiry(k) }), ' ', el('button', { class: 'btn sm', type: 'button', text: 'Plafonds', onclick: () => keyCaps(k) }), ' ',
+        el('button', { class: 'btn sm', type: 'button', text: 'Modèles', onclick: () => keyModels(k) }), ' ', el('button', { class: 'btn sm', type: 'button', text: 'Échéance', onclick: () => keyExpiry(k) }), ' ', el('button', { class: 'btn sm', type: 'button', text: 'Plafonds', onclick: () => keyCaps(k) }), ' ',
         el('button', { class: 'btn sm', type: 'button', text: 'Revoir', onclick: () => keyReveal(k) }), ' ',
         el('button', { class: 'btn sm danger', type: 'button', text: 'Supprimer', onclick: () => keyDelete(k) })))))))] :
     [el('p', { class: 'muted small', text: 'Aucune clé. Créez une clé par application : vous pourrez la désactiver sans toucher aux autres.' })]));
@@ -1559,11 +1560,14 @@ async function loadWebui() {
     deployed ? el('p', { class: 'muted small', text: 'SearXNG est le moteur de recherche d\'Open WebUI : installé, mis à jour et supprimé avec lui, il ne s\'arrête pas séparément et la console le relance s\'il tombe. Il n\'est joignable que depuis ce serveur.' }) : null);
   $('#webui-deploy').classList.toggle('hidden', deployed);
   $('#webui-url').classList.toggle('hidden', !deployed);
+  $('#webui-backends').classList.toggle('hidden', !deployed);
   $('#webui-pwd').classList.toggle('hidden', !deployed);
   $('#webui-sso').classList.toggle('hidden', !deployed);
   if (deployed) loadWebuiSso(w);
   $('#webui-pwd-form').elements.email.placeholder = w.admin_email || 'administrateur par défaut';
   $('#webui-url-form').elements.url.value = w.public_url || '';
+  $('#webui-backends-form').elements.mode.value = w.backends || 'ollama';
+  $('#webui-backends-info').textContent = w.engines ? w.engines + ' moteur(s) llama.cpp créé(s).' : 'Aucun moteur llama.cpp créé pour l\'instant (Modèles > Moteur llama.cpp).';
   resumeJob();
 }
 async function webuiAction(act, label) {
@@ -1576,6 +1580,17 @@ async function webuiAction(act, label) {
   loadWebui();
 }
 $('#webui-refresh').addEventListener('click', loadWebui);
+$('#webui-backends-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, out = $('#webui-backends-msg');
+  out.className = 'small';
+  try {
+    const d = await api('/api/webui/backends', { json: { mode: f.elements.mode.value } });
+    out.textContent = d.job ? 'Enregistré ; Open WebUI est recréé (voir la tâche).' : 'Enregistré.'; out.classList.add('okmsg');
+    if (d.job) followJob(d.job);
+    loadWebui();
+  } catch (e) { out.textContent = e.message; out.classList.add('error'); }
+});
 $('#webui-url-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = ev.target, out = $('#webui-url-msg');
@@ -3379,6 +3394,25 @@ function keyExpiryPill(k) {
   const d = k.days_left;
   return el('div', {}, d < 0 ? pill('expirée', 'err') : d <= 7 ? pill(d === 0 ? 'expire aujourd\'hui' : 'expire dans ' + d + ' j', 'warn') : pill('expire le ' + k.expires, ''));
 }
+async function keyModels(k) {
+  const box = el('div', { class: 'checks' });
+  box.replaceChildren(...pubState.models.map((v) => el('label', {}, el('input', { type: 'checkbox', name: 'km', value: v, checked: (k.models || []).includes(v) || null }), v)));
+  const ok = await modal({ title: 'Modèles de la clé « ' + k.name + ' »', message: 'Cochez les modèles que cette clé peut utiliser. Aucun modèle coché : la clé peut utiliser tous les modèles, y compris ceux ajoutés plus tard.', body: box, ok: 'Enregistrer' });
+  if (!ok) return;
+  const models = [...box.querySelectorAll('input[name=km]:checked')].map((i) => i.value);
+  try { await api('/api/publication/keys/update', { json: { id: k.id, models } }); await loadPublication(); } catch (e) { fail(e.message); }
+}
+async function keysAddModel() {
+  const sel = el('select', { 'aria-label': 'Modèle à ajouter' }, ...pubState.models.map((v) => el('option', { value: v, text: v })));
+  const ok = await modal({ title: 'Ajouter un modèle aux clés', message: 'Ce modèle est ajouté à toutes les clés qui ont une liste de modèles. Les clés sans restriction (« tous ») y ont déjà accès et ne sont pas modifiées.', body: sel, ok: 'Ajouter' });
+  if (!ok || !sel.value) return;
+  try {
+    for (const k of (pubState.data.keys || [])) if ((k.models || []).length && !k.models.includes(sel.value))
+      await api('/api/publication/keys/update', { json: { id: k.id, models: k.models.concat([sel.value]) } });
+    await loadPublication();
+  } catch (e) { fail(e.message); }
+}
+
 async function keyExpiry(k) {
   const inp = el('input', { type: 'date', value: k.expires || '', 'aria-label': 'Date d\'expiration' });
   const ok = await modal({ title: 'Échéance de la clé « ' + k.name + ' »', message: 'La clé reste valable jusqu\'à la fin de ce jour. Laissez vide pour qu\'elle n\'expire jamais.', body: inp, ok: 'Enregistrer' });

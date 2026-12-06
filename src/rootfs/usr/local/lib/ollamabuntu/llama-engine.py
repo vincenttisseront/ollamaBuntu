@@ -439,7 +439,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(200, {"version": "llama.cpp (moteur OllamaBuntu)"})
         if path == "/api/ps":
             return self.reply(200, self.ps())
+        if path == "/api/tags":
+            return self.reply(200, self.tags())   # Open WebUI peut ainsi lister ce moteur directement (modèle absent d'Ollama inclus)
         self.relay_ollama("GET", b"")
+
+    def tags(self):
+        cfg = ENGINE.cfg()
+        size = L.local_total_size(GGUF_STORE, cfg["model"]) if cfg.get("source") == "local" else 0
+        return {"models": [{"name": cfg["model"], "model": cfg["model"], "modified_at": "", "size": size, "digest": "",
+                            "details": {"format": "gguf", "family": "llama.cpp"}}]}
 
     def ps(self):
         st = ENGINE.status()

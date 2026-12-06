@@ -692,6 +692,20 @@
             <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="webui-url-msg" class="small"></span></div>
           </form>
         </div>
+        <div id="webui-backends" class="card hidden">
+          <h2>Moteurs d'inférence</h2>
+          <p class="muted small">Choisissez ce qu'Open WebUI propose : les modèles d'Ollama, ceux des moteurs llama.cpp, ou les deux. Avec « llama.cpp seulement », aucun modèle Ollama n'apparaît dans Open WebUI : rien ne vient donc se charger en plus dans la mémoire vidéo pendant qu'un moteur llama.cpp tourne (un seul moteur à la fois). Open WebUI est recréé pour appliquer le choix (données conservées).</p>
+          <form id="webui-backends-form" autocomplete="off">
+            <label>Open WebUI utilise
+              <select name="mode">
+                <option value="ollama">Ollama seulement</option>
+                <option value="llama">llama.cpp seulement</option>
+                <option value="both">Ollama et llama.cpp</option>
+              </select></label>
+            <p id="webui-backends-info" class="muted small"></p>
+            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="webui-backends-msg" class="small"></span></div>
+          </form>
+        </div>
         <div id="webui-sso" class="card hidden">
           <h2>Connexion unique (SSO)</h2>
           <p class="muted small">Permet de se connecter à Open WebUI avec votre fournisseur d'identité (OpenID Connect : Entra ID, Keycloak, Google, Authentik…). Créez chez le fournisseur une application « web » (client confidentiel) avec l'adresse de retour affichée ci-dessous, puis renseignez l'émetteur, l'identifiant et le secret. L'enregistrement recrée le conteneur Open WebUI (données conservées). Ces réglages sont désormais pilotés d'ici : ceux de l'interface d'administration d'Open WebUI ne sont plus conservés au redémarrage.</p>
