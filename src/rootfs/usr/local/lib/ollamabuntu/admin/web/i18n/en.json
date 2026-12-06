@@ -630,6 +630,7 @@
 "Démarrage du téléchargement...": "Starting download...",
 "Démarrage...": "Starting...",
 "Démarrer": "Start",
+"Démarrer avec le serveur (le modèle est chargé dès le démarrage, sans attendre une première demande)": "Start with the server (the model is loaded at boot, without waiting for a first request)",
 "Démarré le": "Started on",
 "Déploiement d'Open WebUI": "Open WebUI deployment",
 "Déploiement d'un modèle GGUF découpé": "Deploying a split GGUF model",

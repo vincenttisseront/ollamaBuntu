@@ -648,7 +648,14 @@ def main(argv):
     signal.signal(signal.SIGTERM, bye)
     signal.signal(signal.SIGINT, bye)
     threading.Thread(target=ENGINE.watch, daemon=True, name="watch").start()
-    say("moteur « %s » prêt sur 127.0.0.1:%d pour le modèle %s (llama-server démarré à la première demande)" % (ENGINE.id, port, cfg["model"]))
+    say("moteur « %s » prêt sur 127.0.0.1:%d pour le modèle %s (llama-server démarré %s)" % (ENGINE.id, port, cfg["model"], "avec le serveur" if cfg.get("boot") else "à la première demande"))
+    if cfg.get("boot"):   # « Démarrer avec le serveur » : le modèle est chargé sans attendre une première requête
+        def boot_start():
+            try:
+                ENGINE.ensure_ready()
+            except EngineError as e:
+                say("démarrage avec le serveur : échec : %s" % e)
+        threading.Thread(target=boot_start, daemon=True, name="boot").start()
     srv.serve_forever()
     return 0
 

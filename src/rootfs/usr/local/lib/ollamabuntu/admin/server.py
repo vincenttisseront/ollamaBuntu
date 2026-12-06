@@ -4254,6 +4254,9 @@ def bench_history():
 
 
 def bench_addr(model):
+    eng = next((e for e in engines_load()[0] if router_norm(e.get("model")) == router_norm(model)), None)
+    if eng is not None and eng.get("port"):   # modèle servi par un moteur llama.cpp : sa propre adresse (Ollama ne le connaît pas)
+        return "127.0.0.1:%d" % int(eng["port"])
     for unit, addr, pool in instances():
         try:
             if any(m.get("name") == model for m in ollama_json("GET", "/api/ps", timeout=3, addr=addr)[1].get("models", [])):
@@ -8176,6 +8179,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 code, data = ollama_json("GET", "/api/tags")
                 if code == 200 and isinstance(data.get("models"), list):
                     data["models"] = [m for m in data["models"] if not modelupdate.is_prev(m.get("name", ""))]   # copies de sécurité des mises à jour : cachées
+                    if query.get("engines") == ["1"]:   # conversation : les modèles des moteurs llama.cpp aussi
+                        have = {m.get("name") for m in data["models"]}
+                        data["models"] += [{"name": e["model"], "model": e["model"], "size": 0, "engine": "llama.cpp"}
+                                           for e in engines_load()[0] if e.get("model") and e["model"] not in have]
                 return self.send_json(code, data)
             if path == "/api/users":
                 return self.send_json(200, {"users": public_users()})

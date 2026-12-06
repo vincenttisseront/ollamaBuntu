@@ -51,7 +51,7 @@ async function fakeFetch(p, o = {}) {
     const s = /introuvable/.test(body.question) ? [] : [{ n: 1, doc: 'd1', name: 'conges.md', collection: 'RH', page: null, heading: 'Congés payés', score: 0.8123, excerpt: 'Chaque salarié a droit à 25 jours.' }, { n: 2, doc: 'd2', name: 'contrat.pdf', collection: 'RH', page: 3, heading: '', score: 0.51, excerpt: 'Préavis de deux mois.' }];
     return json({ system: 'CONSIGNE ' + s.length, sources: s, stale: /ancien/.test(body.question) ? 1 : 0, model: 'nomic-embed-text' });
   }
-  if (p === '/api/models') return json({ models: [{ name: 'llama3:8b' }] });
+  if (p.split('?')[0] === '/api/models') return json({ models: [{ name: 'llama3:8b' }] });
   if (p === '/api/chat') return stream([{ message: { content: 'Vous avez 25 jours [1].' } }, { done: true }]);
   if (p === '/api/publication/keys/create') return json({ ok: true, token: 'ob_secret', key: { name: body.name } });
   if (p === '/api/publication/keys/update') return json({ ok: true });

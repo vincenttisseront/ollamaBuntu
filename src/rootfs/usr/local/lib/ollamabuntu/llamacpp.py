@@ -24,7 +24,7 @@ EXTRA_TOKEN = re.compile(r"^[-A-Za-z0-9_.,:/=+*|\\()\[\]^]{1,120}$")   # ni $ ni
 PORT_RANGE = (11600, 11699)           # démons moteurs (compatibles Ollama)
 BACKEND_RANGE = (11700, 11799)        # llama-server lui-même (jamais joignable depuis le réseau)
 DEFAULTS = {"source": "ollama", "ctx": 8192, "parallel": 1, "ngl": 999, "n_cpu_moe": None, "kv": "q8_0", "flash": True, "threads": 0, "idle_min": 15,
-            "start_timeout": 300, "unload_ollama": True, "extra": "",
+            "start_timeout": 300, "unload_ollama": True, "boot": False, "extra": "",
             # accélération : réutilisation des débuts d'invite déjà calculés, mémoire verrouillée, décodage spéculatif
             "cache_reuse": 0, "cache_ram": None, "mlock": False, "spec": "", "draft_model": "", "draft_max": 16, "draft_ngl": 999}
 SPEC_MODES = ("", "draft", "ngram")   # « draft » : petit modèle brouillon ; « ngram » : motifs déjà vus dans la conversation, sans second modèle
@@ -195,7 +195,7 @@ def config_clean(data, cur=None):
         if data["kv"] not in KV_TYPES:
             raise ValueError("cache de contexte : f16, q8_0 ou q4_0")
         out["kv"] = data["kv"]
-    for k in ("flash", "unload_ollama", "mlock"):
+    for k in ("flash", "unload_ollama", "mlock", "boot"):
         if k in data:
             out[k] = bool(data[k])
     for k, lo, hi, label in (("cache_reuse", 0, 8192, "réutilisation du cache : 0 (désactivée) à 8192 jetons"), ("draft_max", 1, 64, "jetons proposés par le brouillon : 1 à 64"),

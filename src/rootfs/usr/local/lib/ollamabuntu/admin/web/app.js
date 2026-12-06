@@ -544,7 +544,7 @@ const chat = { messages: [], controller: null };
 async function loadChatModels() {
   const sel = $('#chat-model'), prev = sel.value;
   try {
-    const d = await api('/api/models');
+    const d = await api('/api/models?engines=1');
     const names = (d.models || []).map((m) => m.name).sort();
     sel.replaceChildren(...names.map((n) => el('option', { value: n, text: n })));
     if (!names.length) sel.append(el('option', { value: '', text: 'aucun modèle installé' }));
@@ -2343,6 +2343,7 @@ async function engEdit(e) {
   kv.value = e.kv;
   const fa = el('input', { type: 'checkbox', 'aria-label': 'Flash attention' }); fa.checked = e.flash !== false;
   const un = el('input', { type: 'checkbox', 'aria-label': 'Décharger Ollama avant le démarrage' }); un.checked = e.unload_ollama !== false;
+  const bt = el('input', { type: 'checkbox', 'aria-label': 'Démarrer avec le serveur' }); bt.checked = !!e.boot;
   const th = num(e.threads, 'Fils de calcul (0 = automatique)', 0, 256), idle = num(e.idle_min, 'Arrêt après inactivité (minutes, 0 = jamais)', 0, 1440), to = num(e.start_timeout, 'Délai de démarrage (secondes)', 30, 1800);
   const extra = el('input', { type: 'text', value: e.extra || '', maxlength: '300', placeholder: 'ex. --no-mmap', 'aria-label': 'Options supplémentaires de llama-server' });
   const cr = num(e.cache_reuse || 0, 'Réutilisation du cache d\'invites (jetons, 0 = désactivée)', 0, 8192), cram = num(e.cache_ram, 'Mémoire du cache d\'invites (Mo, vide = réglage de llama-server)', 0, 262144);
@@ -2360,13 +2361,14 @@ async function engEdit(e) {
     body: el('div', { class: 'row' }, el('label', {}, 'Contexte par requête (jetons) ', ctx), el('label', {}, 'Requêtes parallèles ', par), el('label', {}, 'Couches dont les experts vont en mémoire système (vide = aucune) ', moe),
       el('label', {}, 'Cache de contexte ', kv), el('label', { class: 'check' }, fa, ' Flash attention (nécessaire au cache quantifié)'), el('label', {}, 'Fils de calcul (0 = automatique) ', th),
       el('label', {}, 'Arrêt après inactivité (minutes, 0 = jamais) ', idle), el('label', {}, 'Délai de démarrage (secondes) ', to), el('label', { class: 'check' }, un, ' Décharger les modèles d\'Ollama avant le démarrage'),
+      el('label', { class: 'check' }, bt, ' Démarrer avec le serveur (le modèle est chargé dès le démarrage, sans attendre une première demande)'),
       el('label', {}, 'Options supplémentaires de llama-server ', extra),
       el('label', {}, 'Réutilisation du cache d\'invites (jetons, 0 = désactivée) ', cr), el('label', {}, 'Mémoire du cache d\'invites (Mo, vide = réglage de llama-server) ', cram),
       el('label', { class: 'check' }, ml, ' Verrouiller le modèle en mémoire (évite qu\'il soit déplacé sur le disque ; demande assez de mémoire libre)'),
       el('label', {}, 'Décodage spéculatif ', spec), dml, dxl,
       el('p', { class: 'muted small' }, 'Réutilisation du cache : quand une invite ne diffère d\'une précédente que par un passage au milieu, llama-server réutilise ce qu\'il a déjà calculé après ce passage. Décodage spéculatif : un petit modèle propose plusieurs jetons que le grand modèle vérifie d\'un coup ; la réponse est la même, souvent plus vite (surtout en code et en reformulation). Le brouillon doit partager le vocabulaire du modèle principal et occupe de la mémoire vidéo en plus ; le taux d\'acceptation mesuré s\'affiche dans la liste des moteurs.')), ok: 'Enregistrer' });
   if (!ok) return;
-  try { await api('/api/llama/save', { json: { id: e.id, ctx: ctx.value, parallel: par.value, n_cpu_moe: moe.value, kv: kv.value, flash: fa.checked, threads: th.value, idle_min: idle.value, start_timeout: to.value, unload_ollama: un.checked, extra: extra.value,
+  try { await api('/api/llama/save', { json: { id: e.id, ctx: ctx.value, parallel: par.value, n_cpu_moe: moe.value, kv: kv.value, flash: fa.checked, threads: th.value, idle_min: idle.value, start_timeout: to.value, unload_ollama: un.checked, boot: bt.checked, extra: extra.value,
       cache_reuse: cr.value, cache_ram: cram.value, mlock: ml.checked, spec: spec.value, draft_model: dm.value, draft_max: dmax.value } }); } catch (x) { fail(x.message); }
   loadEngines();
 }

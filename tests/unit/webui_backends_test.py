@@ -42,6 +42,10 @@ engs.clear()
 ok(server.webui_backends_sync() is True and server.webui_backends_mode() == "ollama" and not os.path.exists(server.WEBUI_BACKENDS_FILE), "plus aucun moteur : retour à Ollama seul")
 ok(server.webui_backends_sync() is False, "mode Ollama : rien à synchroniser")
 
+# mesure de débit : l'adresse d'un modèle servi par un moteur llama.cpp est celle de son moteur
+engs[:] = [{"id": "a", "port": 11600, "model": "qwen4-q"}]
+ok(server.bench_addr("qwen4-q") == "127.0.0.1:11600" and server.bench_addr("qwen4-q:latest") == "127.0.0.1:11600", "mesure de débit : modèle d'un moteur → adresse du moteur")
+
 # démon de moteur : /api/tags liste son propre modèle
 sys.path.insert(0, LIB)
 import importlib.util

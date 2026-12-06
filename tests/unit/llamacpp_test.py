@@ -37,6 +37,7 @@ ok("guillemets" in raises(L.extra_clean, "--x 'abc") and "300" in raises(L.extra
 # --- réglages d'un moteur
 c = L.config_clean({"id": "qwen", "model": "hf.co/unsloth/Qwen3-30B-A3B-GGUF:Q4_K_M", "n_cpu_moe": "11", "ctx": "16384", "port": 11600, "backend_port": 11700})
 ok(c["id"] == "qwen" and c["n_cpu_moe"] == 11 and c["ctx"] == 16384 and c["kv"] == "q8_0" and c["flash"] and c["parallel"] == 1 and c["idle_min"] == 15 and c["unload_ollama"], "moteur valide : valeurs par défaut prudentes")
+ok(c["boot"] is False and L.config_clean({"boot": True}, c)["boot"] is True and L.config_clean({"ctx": 4096}, L.config_clean({"boot": True}, c))["boot"] is True, "démarrer avec le serveur : désactivé par défaut, conservé aux enregistrements suivants")
 ok(L.config_clean({"n_cpu_moe": None}, c)["n_cpu_moe"] is None and L.config_clean({"ctx": 4096}, c)["id"] == "qwen" and L.config_clean({"n_cpu_moe": ""}, c)["n_cpu_moe"] is None, "champs absents conservés ; n_cpu_moe vide = aucun")
 for bad, frag in (({"id": "Majuscule"}, "identifiant"), ({"id": "x" * 30}, "identifiant"), ({"model": "a b"}, "modèle"), ({"model": "../x"}, "modèle"), ({"ctx": 100}, "contexte"), ({"parallel": 9}, "parallèles"),
                   ({"n_cpu_moe": -1}, "experts"), ({"n_cpu_moe": "x"}, "experts"), ({"kv": "q5"}, "cache"), ({"idle_min": -1}, "inactivité"), ({"start_timeout": 5}, "délai"),
