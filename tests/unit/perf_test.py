@@ -142,6 +142,24 @@ warmed = []
 server.ollama_json = lambda m, p, body=None, timeout=15, addr=None: (warmed.append(body) or (200, {}))
 server.read_env = lambda: {"OLLAMA_KEEP_ALIVE": "1h"}
 ok(server.warm_model("m:7b", "test") is True and warmed[-1] == {"model": "m:7b", "prompt": "", "stream": False, "keep_alive": "1h"}, "préchauffage : requête vide avec la durée de maintien configurée")
+# moteurs llama.cpp : préchauffer un moteur = le démarrer ; les modèles Ollama sont alors ignorés
+server.engines_load = lambda: ([{"id": "q", "port": 11600, "model": "qwen4-q"}], True)
+state = {"s": "stopped"}
+server.engine_status = lambda e: {"state": state["s"]}
+calls = []
+def fake_oj(m, p, body=None, timeout=15, addr=None):
+    calls.append((p, addr))
+    if p == "/engine/start": state["s"] = "ready"
+    return (200, {"ok": True})
+server.ollama_json = fake_oj
+ok(server.warm_order(["m:7b", "qwen4-q"]) == ["qwen4-q", "m:7b"], "moteurs llama.cpp préchauffés avant les modèles Ollama")
+log0 = len(server._warm["log"])
+res = [server.warm_model(m, "démarrage") for m in server.warm_order(["m:7b", "qwen4-q"])]
+ok(res == [True, False] and calls == [("/engine/start", "127.0.0.1:11600")], "moteur démarré, requête Ollama non envoyée → %s" % calls)
+last = server._warm["log"][-1]
+ok(last["model"] == "m:7b" and last.get("skipped") and "ignoré" in last["error"], "modèle Ollama noté « ignoré » dans le journal")
+state["s"] = "stopped"; calls.clear()
+ok(server.warm_model("m:7b", "test") is True and any(c[0] == "/api/generate" for c in calls), "moteur arrêté : le préchauffage Ollama fonctionne comme avant")
 # le monitor
 a = monitor.evaluate({"perf": {"text": "Débit de 3 jetons/s au lieu de 60"}}, {"events": ["perf_fix"]})
 ok(list(a) == ["perf_fix"] and monitor.evaluate({"perf": None}, {"events": ["perf_fix"]}) == {}, "alerte de chute de débit")

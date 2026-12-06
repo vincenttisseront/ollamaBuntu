@@ -1,4 +1,5 @@
 E = {
+"ignoré": "skipped",
 "Moteurs d'inférence": "Inference engines",
 "Choisissez ce qu'Open WebUI propose : les modèles d'Ollama, ceux des moteurs llama.cpp, ou les deux. Avec « llama.cpp seulement », aucun modèle Ollama n'apparaît dans Open WebUI : rien ne vient donc se charger en plus dans la mémoire vidéo pendant qu'un moteur llama.cpp tourne (un seul moteur à la fois). Open WebUI est recréé pour appliquer le choix (données conservées).": "Choose what Open WebUI offers: Ollama models, llama.cpp engine models, or both. With “llama.cpp only”, no Ollama model appears in Open WebUI, so nothing extra gets loaded into video memory while a llama.cpp engine runs (one engine at a time). Open WebUI is recreated to apply the choice (data kept).",
 "Open WebUI utilise": "Open WebUI uses",
@@ -27,6 +28,7 @@ E = {
   "The file is downloaded as-is for the llama.cpp engine (no Ollama import). Split models are reassembled automatically.",
 }
 P = [
+(r"ignoré : le moteur llama\.cpp « (.+) » est actif", "skipped: llama.cpp engine “{1}” is active"),
 (r"(\d+) moteur\(s\) llama\.cpp créé\(s\)\.", "{1} llama.cpp engine(s) created."),
 (r"^(\d+) morceaux$", "{1} parts"),
 (r"^servi par le moteur « (.+) »$", "served by engine “{1}”"),

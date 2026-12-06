@@ -4322,10 +4322,42 @@ def warmup_config():
         return {"boot": [], "times": []}
 
 
+def engine_for_model(model):
+    return next((e for e in engines_load()[0] if e.get("model") == model), None)
+
+
+def engine_active():
+    """Un moteur llama.cpp tourne ou démarre : il occupe la mémoire vidéo (un seul moteur à la fois)."""
+    for e in engines_load()[0]:
+        if engine_status(e).get("state") in ("ready", "starting"):
+            return e
+    return None
+
+
+def warm_order(models):
+    """Moteurs llama.cpp d'abord : une fois l'un d'eux démarré, les modèles Ollama de la liste sont ignorés."""
+    return sorted(models, key=lambda m: engine_for_model(m) is None)
+
+
 def warm_model(model, why, keep=None):
     env = read_env()
     keep = keep or env.get("OLLAMA_KEEP_ALIVE") or "30m"
     rec = {"t": int(time.time()), "model": model, "why": why, "ok": False, "error": ""}
+    eng = engine_for_model(model)
+    if eng is not None:   # moteur llama.cpp : le préchauffer, c'est le démarrer (le chargement peut durer)
+        try:
+            code, data = ollama_json("POST", "/engine/start", {}, timeout=900, addr="127.0.0.1:%d" % int(eng["port"]))
+            rec["ok"] = code == 200 and data.get("ok", True) is not False
+            rec["error"] = "" if rec["ok"] else str(data.get("error") or code)[:160]
+        except (OSError, ValueError) as e:
+            rec["error"] = str(e)[:160]
+        _warm["log"] = (_warm["log"] + [rec])[-20:]
+        return rec["ok"]
+    busy = engine_active()
+    if busy is not None:   # ne rien charger dans Ollama tant qu'un moteur llama.cpp occupe la carte
+        rec.update(skipped=True, error="ignoré : le moteur llama.cpp « %s » est actif" % busy.get("model"))
+        _warm["log"] = (_warm["log"] + [rec])[-20:]
+        return False
     try:
         addr = bench_addr(model)
         code, data = ollama_json("POST", "/api/generate", {"model": model, "prompt": "", "stream": False, "keep_alive": keep}, timeout=300, addr=addr)
@@ -4346,11 +4378,11 @@ def warmup_worker():
                 try:
                     ollama_json("GET", "/api/tags", timeout=5)
                     _warm["booted"] = True
-                    for m in cfg["boot"]:
+                    for m in warm_order(cfg["boot"]):
                         warm_model(m, "démarrage")
                 except OSError:
                     pass   # Ollama pas encore prêt : nouvel essai à la prochaine boucle
-            for m in perf.warmup_due(cfg, time.localtime(), _warm["played"]):
+            for m in warm_order(perf.warmup_due(cfg, time.localtime(), _warm["played"])):
                 warm_model(m, "heure programmée")
         except Exception as e:
             sys.stderr.write("préchauffage : %s\n" % e)
@@ -8415,7 +8447,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 models = [m for m in data.get("models") or [] if MODEL_RE.match(str(m))][:6]
                 if not models:
                     raise ValueError("aucun modèle")
-                threading.Thread(target=lambda: [warm_model(m, "manuel (%s)" % user) for m in models], daemon=True).start()
+                threading.Thread(target=lambda: [warm_model(m, "manuel (%s)" % user) for m in warm_order(models)], daemon=True).start()
                 return self.send_json(200, {"ok": True})
             if path == "/api/accel/cache":
                 cache_conf_save(data, purge=data.get("purge") is True)

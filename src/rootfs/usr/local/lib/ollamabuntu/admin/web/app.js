@@ -3559,7 +3559,7 @@ function renderWarmup(d) {
   $('#pf-warm-log').replaceChildren(d.warmup.log.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'dense' },
     el('thead', {}, el('tr', {}, ...['Date', 'Modèle', 'Déclencheur', 'Résultat'].map((c) => el('th', { text: c })))),
     el('tbody', {}, ...d.warmup.log.map((l) => el('tr', {}, el('td', { class: 'small', text: fmtDate(l.t) }), el('td', { class: 'name', text: l.model }), el('td', { class: 'small', text: l.why }),
-      el('td', {}, l.ok ? pill('chargé', 'ok') : pill('échec', 'err'), l.error ? el('div', { class: 'small muted', text: l.error }) : null)))))) : el('p', { class: 'muted small', text: 'Aucun préchauffage depuis le démarrage de la console.' }));
+      el('td', {}, l.ok ? pill('chargé', 'ok') : l.skipped ? pill('ignoré', 'warn') : pill('échec', 'err'), l.error ? el('div', { class: 'small muted', text: l.error }) : null)))))) : el('p', { class: 'muted small', text: 'Aucun préchauffage depuis le démarrage de la console.' }));
 }
 $('#pf-warm-add').addEventListener('click', () => $('#pf-warm-times').append(warmRow({})));
 $('#pf-warm-form').addEventListener('submit', async (ev) => {
@@ -3613,6 +3613,7 @@ async function loadPerformance() {
   let d;
   try {
     [d] = await Promise.all([api('/api/perf'), api('/api/models').then((m) => { pf.models = (m.models || []).map((x) => x.name).filter((n) => !n.endsWith('-cloud')).sort(); }).catch(() => {})]);
+    try { for (const e of ((await api('/api/llama')).engines || [])) if (e.model && !pf.models.includes(e.model)) pf.models.push(e.model); } catch (e) { /* pas de moteur llama.cpp */ }
   } catch (e) { $('#pf-result').replaceChildren(el('p', { class: 'error', text: e.message })); return; }
   const first = !pf.data;
   pf.data = d;

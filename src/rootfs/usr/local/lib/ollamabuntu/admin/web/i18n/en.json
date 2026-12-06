@@ -2144,6 +2144,7 @@
 "hors ligne": "offline",
 "identifiant du moteur : 1 à 24 caractères (lettres minuscules, chiffres, tiret)": "engine identifier: 1 to 24 characters (lowercase letters, digits, hyphen)",
 "identifiant introuvable (ou ambigu)": "user not found (or ambiguous)",
+"ignoré": "skipped",
 "inactif": "inactive",
 "inactivité avant mise en veille : 5 à 1440 minutes": "inactivity before sleep: 5 to 1440 minutes",
 "inconnu": "unknown",
@@ -4214,6 +4215,10 @@
 [
 "^oui, avec un modèle différent \\((.*)\\)$",
 "yes, with a different model ({1})"
+],
+[
+"ignoré : le moteur llama\\.cpp « (.+) » est actif",
+"skipped: llama.cpp engine “{1}” is active"
 ],
 [
 "(\\d+) moteur\\(s\\) llama\\.cpp créé\\(s\\)\\.",
