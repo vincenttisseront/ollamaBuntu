@@ -466,6 +466,22 @@ def generate_to_openai(body):
 
 
 # ------------------------------------------------------------------ traduction OpenAI -> Ollama
+def diagnose_failure(lines):
+    """Explication en clair d'un échec de démarrage de llama-server, d'après tout le journal récent (la cause est souvent bien avant les dernières lignes).
+    Retourne une phrase, ou « » si rien de reconnu. Ne devine pas : chaque cas correspond à un message précis de llama.cpp."""
+    text = "\n".join(str(x) for x in lines or [])
+    m = re.search(r"unknown model architecture: '([^']{1,60})'", text)
+    if m:
+        return "architecture « %s » inconnue de cette version de llama.cpp : installez la dernière version (Modèles > Moteur MoE > Programme)" % m.group(1)
+    if re.search(r"out of memory|failed to allocate|ErrorOutOfDeviceMemory|hipMalloc failed|cudaMalloc failed|unable to allocate", text, re.I):
+        return "mémoire insuffisante : augmentez les couches d'experts gardées en mémoire système (--n-cpu-moe), réduisez le contexte ou le cache"
+    if re.search(r"invalid magic|not a valid gguf|data is not within the file bounds|premature end|file is too small|failed to read magic", text, re.I):
+        return "fichier GGUF incomplet ou corrompu : supprimez-le puis retéléchargez-le"
+    if re.search(r"vocab|tokenizer", text, re.I) and re.search(r"error loading|failed to load", text, re.I):
+        return "vocabulaire du modèle non reconnu : version de llama.cpp trop ancienne ou fichier converti par un outil plus récent ; installez la dernière version"
+    return ""
+
+
 def spec_counts(timings):
     """(jetons proposés par le brouillon, jetons acceptés) d'après les durées d'une réponse de llama-server ; (0, 0) si la version ne les donne pas."""
     t = timings if isinstance(timings, dict) else {}

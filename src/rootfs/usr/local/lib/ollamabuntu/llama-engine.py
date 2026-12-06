@@ -260,7 +260,8 @@ class Engine:
                 if code is not None:
                     time.sleep(0.2)   # laisse le lecteur vider la sortie
                     last = [x for x in list(self.tail)[-6:] if x.strip()]
-                    raise EngineError("llama-server s'est arrêté au démarrage (code %s) : %s" % (code, " / ".join(last)[-500:] or "aucun message"))
+                    why = L.diagnose_failure(list(self.tail))
+                    raise EngineError("llama-server s'est arrêté au démarrage (code %s)%s : %s" % (code, (" — " + why) if why else "", " / ".join(last)[-500:] or "aucun message"))
                 try:
                     st, _ = http_json("127.0.0.1:%d" % bport, "GET", "/health", timeout=3)
                     if st == 200:
