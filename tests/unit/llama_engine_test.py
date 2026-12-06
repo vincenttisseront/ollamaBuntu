@@ -111,9 +111,11 @@ ok(st["state"] == "ready" and st["pid"] and alive(st["pid"]) and st["requests"] 
 ps = json.loads(req("GET", "/api/ps")[2])["models"][0]
 ok(ps["name"] == MODEL and ps["size"] == 4096 and ps["engine"] == "llama.cpp", "/api/ps : le modèle servi par le moteur (taille du fichier)")
 import re as _re
+ok(_re.fullmatch(r"[0-9a-f]{64}", ps["digest"]) is not None, "/api/ps : digest de 64 caractères (ollama ps en affiche les 12 premiers et plante sur une valeur vide)")
 ok(_re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", ps["expires_at"]) is not None, "/api/ps : expires_at au format RFC 3339 (le client ollama ps refuse une date vide) → %s" % ps["expires_at"])
 tg = json.loads(req("GET", "/api/tags")[2])["models"][0]
 ok(tg["name"] == MODEL and _re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", tg["modified_at"]) is not None, "/api/tags : modèle du moteur, modified_at valide")
+ok(_re.fullmatch(r"[0-9a-f]{64}", tg["digest"]) is not None, "/api/tags : digest de 64 caractères")
 
 # --- demande suivante : pas de redémarrage, réponse complète
 code, h, raw = req("POST", "/api/chat", {"model": MODEL, "stream": False, "messages": [{"role": "user", "content": "encore"}]})

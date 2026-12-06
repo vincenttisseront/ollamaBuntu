@@ -9,6 +9,7 @@ sur place, sans copie.
 Ce que le démon ne fait pas : images, embeddings, mode brut. Tout ce qu'il ne traite pas est relayé tel quel à Ollama, où le modèle est aussi installé.
 Il n'écoute que sur 127.0.0.1 ; llama-server aussi (port interne distinct)."""
 import collections
+import hashlib
 import http.client
 import http.server
 import json
@@ -35,6 +36,11 @@ RETRY_AFTER_ERROR = float(os.environ.get("OB_ENGINE_RETRY", "20"))
 STOP_WAIT = float(os.environ.get("OB_ENGINE_STOP_WAIT", "20"))
 IDLE_UNIT = float(os.environ.get("OB_ENGINE_IDLE_UNIT", "60"))   # secondes par « minute » d'inactivité (réduit dans les essais)
 START_TIMEOUT = os.environ.get("OB_ENGINE_START_TIMEOUT")        # remplace le délai de démarrage des réglages (essais)
+
+
+def model_digest(name):
+    """Empreinte de 64 caractères hexadécimaux : le client `ollama ps` / `ollama list` en affiche les 12 premiers et plante sur une valeur vide."""
+    return hashlib.sha256(str(name).encode()).hexdigest()
 
 
 def iso_time(ts):
@@ -452,7 +458,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def tags(self):
         cfg = ENGINE.cfg()
         size = L.local_total_size(GGUF_STORE, cfg["model"]) if cfg.get("source") == "local" else 0
-        return {"models": [{"name": cfg["model"], "model": cfg["model"], "modified_at": iso_time(time.time()), "size": size, "digest": "",
+        return {"models": [{"name": cfg["model"], "model": cfg["model"], "modified_at": iso_time(time.time()), "size": size, "digest": model_digest(cfg["model"]),
                             "details": {"format": "gguf", "family": "llama.cpp"}}]}
 
     @staticmethod
@@ -471,7 +477,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         else:
             size = os.path.getsize(st["gguf"]) if st["gguf"] and os.path.exists(st["gguf"]) else 0
         cpu = int(cfg.get("cpu_bytes") or 0)
-        return {"models": [{"name": cfg["model"], "model": cfg["model"], "size": size, "size_vram": max(0, size - cpu), "digest": "", "engine": "llama.cpp",
+        return {"models": [{"name": cfg["model"], "model": cfg["model"], "size": size, "size_vram": max(0, size - cpu), "digest": model_digest(cfg["model"]), "engine": "llama.cpp",
                             "details": {"format": "gguf", "family": "llama.cpp"}, "expires_at": self.expires_at(cfg)}]}
 
     def do_POST(self):
