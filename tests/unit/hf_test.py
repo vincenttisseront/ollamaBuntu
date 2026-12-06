@@ -49,3 +49,25 @@ ok("alternatives" not in server.hf_files("bart/Llama-3.2-3B-GGUF"), "dépôt GGU
 ok(server.hf_gguf_alternatives("bart/Llama-3.2-3B-GGUF") == [] and server.hf_gguf_alternatives("o/ab") == [], "le dépôt lui-même n'est jamais proposé ; nom trop court : rien")
 try: server.hf_files("nobody/none"); ok(False, "dépôt inconnu")
 except ValueError as e: ok("introuvable" in str(e), "dépôt inconnu : message clair")
+
+# --- déploiement d'un GGUF découpé (sharded) : liste ordonnée des morceaux + script d'import
+si = server.hf_shard_info("bart/Llama-3.2-3B-GGUF", "Q6_K")
+ok(si["files"] == ["big-Q6_K-00001-of-00002.gguf", "big-Q6_K-00002-of-00002.gguf"] and si["size"] == 17 and si["sharded"] is True,
+   "GGUF découpé : les morceaux sont listés dans l'ordre, taille additionnée")
+ok(server.hf_shard_info("bart/Llama-3.2-3B-GGUF", "Q4_K_M")["sharded"] is False, "quantification en un seul fichier : non découpée")
+for bad in ("q6_k; rm -rf", "", "LATEST"):
+    try: server.hf_shard_info("bart/Llama-3.2-3B-GGUF", bad); ok(False, "quant invalide refusé : %r" % bad)
+    except ValueError: ok(True, "quant invalide refusé : %r" % bad)
+try: server.hf_shard_info("bart/Llama-3.2-3B-GGUF", "Q3_K_XXL"); ok(False, "quant absent refusé")
+except ValueError as e: ok("introuvable" in str(e), "quantification absente du dépôt : message clair")
+sc = server.hf_sharded_script(si, "hf.co/bart/Llama-3.2-3B-GGUF:Q6_K")
+ok(sc.count("curl -fL") == 2 and "big-Q6_K-00001-of-00002.gguf" in sc and "big-Q6_K-00002-of-00002.gguf" in sc, "script : un téléchargement par morceau")
+ok("ollama create 'hf.co/bart/Llama-3.2-3B-GGUF:Q6_K'" in sc and "FROM %s\\n' \"$tmp/big-Q6_K-00001-of-00002.gguf\"" in sc, "script : import via ollama create, FROM le 1er morceau")
+ok("espace disque insuffisant" in sc and "resolve/main/" in sc, "script : contrôle d'espace disque et URL Hugging Face")
+ok(";" not in sc.split("ollama create")[1].split("\n")[0] and "`" not in sc, "script : nom cible entre apostrophes, pas d'injection")
+# noms de fichiers ou cible malveillants refusés
+try: server.hf_sharded_script({"repo": "a/b", "quant": "Q4_K_M", "files": ["x; rm -rf /.gguf"], "size": 1, "sharded": False, "mmproj": None}, "a/b:Q4_K_M"); ok(False, "nom de fichier malveillant refusé")
+except ValueError: ok(True, "nom de fichier malveillant refusé")
+try: server.hf_sharded_script(si, "bad name'; rm"); ok(False, "nom cible malveillant refusé")
+except ValueError: ok(True, "nom cible malveillant refusé")
+print("%d contrôles réussis" % n)

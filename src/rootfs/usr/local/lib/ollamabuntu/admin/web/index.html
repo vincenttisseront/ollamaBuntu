@@ -92,7 +92,7 @@
           </datalist>
           <button id="pull-btn" class="btn primary" type="button">Télécharger</button>
         </div>
-        <p class="muted small">Nécessite un accès Internet depuis le serveur (registry.ollama.ai). Hugging Face : hf.co/&lt;utilisateur&gt;/&lt;dépôt&gt;:&lt;quantification&gt; (dépôts GGUF), ex. hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M.</p>
+        <p class="muted small">Nécessite un accès Internet depuis le serveur (registry.ollama.ai). Hugging Face : hf.co/&lt;utilisateur&gt;/&lt;dépôt&gt;:&lt;quantification&gt; (dépôts GGUF), ex. hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M. Les dépôts dont la quantification est découpée en plusieurs fichiers (GGUF « sharded ») sont pris en charge : la console télécharge les morceaux et importe le modèle automatiquement.</p>
         <div id="pull-progress" class="progress hidden"><div class="bar"><i id="pull-bar"></i></div><div id="pull-status" class="muted small"></div></div>
       </div>
       <div class="card wide" data-admin data-panel="tuning" data-label="Réglage automatique">

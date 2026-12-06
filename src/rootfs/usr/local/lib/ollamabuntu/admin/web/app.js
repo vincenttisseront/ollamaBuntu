@@ -452,6 +452,24 @@ async function pullModel(given) {
   btn.disabled = true; $('#pull-progress').classList.remove('hidden'); barEl.style.width = '0%'; txt.textContent = 'Connexion...';
   try {
     const r = await api('/api/models/pull', { json: { name }, raw: true });
+    if ((r.headers.get('content-type') || '').includes('application/json')) {   // GGUF découpé : téléchargement + import via une tâche
+      const d = await r.json();
+      if (d.error) throw new Error(d.error);
+      if (d.job) {
+        txt.textContent = 'Modèle découpé en ' + d.files + ' morceau(x)' + (d.fit ? ' — ' + d.fit.label : '') + ' : téléchargement puis import...';
+        while (true) {
+          await sleep(1500);
+          let j; try { j = await api('/api/jobs/' + encodeURIComponent(d.job)); } catch (e) { continue; }
+          const last = (j.output || '').trim().split('\n').pop() || '';
+          if (!j.done) { txt.textContent = last || j.title; continue; }
+          if (j.rc === 0) { barEl.style.width = '100%'; txt.textContent = 'Modèle « ' + name + ' » déployé.'; loadModels(); }
+          else { txt.textContent = 'Échec : ' + ((j.output || '').trim().split('\n').filter((l) => /ERREUR|Error|error|échec|Échec/.test(l)).pop() || last || 'voir le journal'); }
+          break;
+        }
+        btn.disabled = false;
+        return;
+      }
+    }
     await readNDJSON(r, (o) => {
       if (o.error) throw new Error(o.error);
       let s = o.status || '';

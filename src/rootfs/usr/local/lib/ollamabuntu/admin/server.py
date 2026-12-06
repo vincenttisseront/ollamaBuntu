@@ -223,6 +223,7 @@ while read -r m; do
 done < /var/lib/ollamabuntu/fleet-pull.txt
 exit $rc
 """),
+    "hf-sharded": ("Déploiement d'un modèle GGUF découpé", ""),
     "appliance-update": ("Mise à jour de l'appliance depuis un CD/ISO ou une clé USB", "exec /usr/local/sbin/ollamabuntu-update --yes\n"),
     "appliance-update-online": ("Mise à jour de l'appliance depuis Internet (GitHub)", "exec /usr/bin/python3 /usr/local/lib/ollamabuntu/admin/updater.py apply --yes\n"),
     "config-reload": ("Rechargement après restauration de la configuration", "systemctl restart ollama.service ollamabuntu-router.service ollamabuntu-firewall.service || true\nexec systemctl restart ollamabuntu-admin.service\n"),
@@ -6834,6 +6835,71 @@ def hf_gguf_alternatives(repo, limit=5):
         return []
     return [{"id": m["id"], "downloads": m["downloads"]} for m in found if m["id"].lower() != str(repo).lower()][:limit]
 
+SHARD_RE = re.compile(r"-(\d{3,5})-of-(\d{3,5})\.gguf$", re.I)
+GGUF_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.gguf$")
+
+
+def hf_shard_info(repo, quant):
+    """Fichiers GGUF (dans l'ordre), taille totale et nombre de morceaux d'une quantification d'un dépôt HF.
+    Sert à déployer un dépôt « sharded » (GGUF découpé) qu'Ollama ne sait pas tirer directement."""
+    repo = str(repo or "").strip()
+    quant = str(quant or "").upper()
+    if not HF_REPO_RE.match(repo):
+        raise ValueError("nom de dépôt invalide (utilisateur/dépôt)")
+    if not re.match(r"^(?:IQ|Q)\d(?:_[A-Z0-9]+)*$|^(?:BF16|F16|F32)$", quant):
+        raise ValueError("quantification invalide")
+    info = hf_get("/api/models/%s?blobs=true" % repo)
+    if info.get("gated"):
+        raise ValueError("dépôt à accès restreint (compte Hugging Face requis) : non téléchargeable ici")
+    files, mmproj = [], None
+    for f in info.get("siblings") or []:
+        name = str(f.get("rfilename") or "")
+        base = os.path.basename(name)
+        if "/" in name or not name.lower().endswith(".gguf") or not GGUF_NAME_RE.match(base):
+            continue
+        if "mmproj" in base.lower():
+            mmproj = base
+            continue
+        m = QUANT_RE.search(base)
+        if not m or m.group(1).upper() != quant:
+            continue
+        files.append((base, int(f.get("size") or 0)))
+    if not files:
+        raise ValueError("quantification %s introuvable dans %s" % (quant, repo))
+    files.sort(key=lambda x: (int(SHARD_RE.search(x[0]).group(1)) if SHARD_RE.search(x[0]) else 0, x[0]))
+    return {"repo": repo, "quant": quant, "files": [n for n, _ in files], "size": sum(sz for _, sz in files),
+            "sharded": len(files) > 1, "mmproj": mmproj}
+
+
+def hf_sharded_script(info, name):
+    """Script de la tâche : télécharge chaque morceau depuis Hugging Face puis importe le modèle dans Ollama (ollama create).
+    Les entrées (dépôt, quantification, noms de fichiers, nom cible) sont validées en amont ; tout est mis entre guillemets."""
+    if not MODEL_RE.match(name) or "'" in name:
+        raise ValueError("nom de modèle cible invalide")
+    for fn in info["files"]:
+        if not GGUF_NAME_RE.match(fn):
+            raise ValueError("nom de fichier inattendu : %s" % fn)
+    repo = info["repo"]
+    need_gb = info["size"] * 2.2 / (1024 ** 3)
+    first = info["files"][0]
+    lines = ["set -e",
+             'tmp=$(mktemp -d /var/tmp/ob-gguf.XXXXXX); trap \'rm -rf "$tmp"\' EXIT',
+             'echo ">>> Déploiement de %s (%s) : %d morceau(x), %.1f Go"' % (repo, info["quant"], len(info["files"]), info["size"] / (1024 ** 3)),
+             'avail=$(df -PB1 "$(dirname "%s")" | awk \'NR==2{print $4}\')' % MODELS_DIR,
+             'need=%d' % int(info["size"] * 2.2),
+             'if [ "${avail:-0}" -lt "$need" ]; then echo ">>> ERREUR : espace disque insuffisant (environ %.0f Go nécessaires)."; exit 1; fi' % need_gb]
+    allf = list(info["files"])
+    for i, fn in enumerate(allf):
+        url = "%s/%s/resolve/main/%s" % (HF_BASE, repo, urllib.parse.quote(fn))
+        lines.append('echo ">>> Téléchargement %d/%d : %s"' % (i + 1, len(allf), fn))
+        lines.append('curl -fL --retry 3 --progress-bar -o "$tmp/%s" "%s"' % (fn, url))
+    lines.append('printf \'FROM %s\\n\' "$tmp/%s" > "$tmp/Modelfile"' % ("%s", first))
+    lines.append('echo ">>> Import dans Ollama : %s"' % name)
+    lines.append("OLLAMA_HOST=127.0.0.1:11434 /usr/local/bin/ollama create '%s' -f \"$tmp/Modelfile\"" % name)
+    lines.append('echo ">>> Modèle déployé : %s"' % name)
+    return "\n".join(lines) + "\n"
+
+
 
 def ubuntu_scores(obj, out):
     """Collecte récursive des niveaux de priorité Ubuntu ({"type": "Ubuntu", "score": "high"})."""
@@ -7999,6 +8065,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 name = str(data.get("name", "")).strip()
                 if not MODEL_RE.match(name):
                     return self.send_json(400, {"error": "nom de modèle invalide"})
+                host, ns, model, tag = parse_model_name(name)
+                if host in ("hf.co", "huggingface.co") and tag not in ("latest", ""):
+                    try:   # un dépôt GGUF découpé n'est pas tirable par Ollama : on télécharge les morceaux et on importe (ollama create)
+                        info = hf_shard_info("%s/%s" % (ns, model), tag)
+                    except ValueError:
+                        info = None
+                    if info and info["sharded"]:
+                        try:
+                            ver = ollama_json("GET", "/api/version")[1].get("version")
+                        except (OSError, ValueError):
+                            ver = None
+                        fit = assess_fit(info["size"], capacity(), current=ver)
+                        jid = start_job("hf-sharded", hf_sharded_script(info, name))
+                        print("déploiement GGUF découpé : %s (%d morceaux, %s) par %s" % (name, len(info["files"]), fit["label"], user), flush=True)
+                        return self.send_json(200, {"sharded": True, "job": jid, "files": len(info["files"]), "size": info["size"], "fit": fit})
                 with egress_window():
                     return self.stream("/api/pull", {"model": name, "stream": True})
             if path == "/api/models/delete":
