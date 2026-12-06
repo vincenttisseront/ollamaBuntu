@@ -4332,7 +4332,7 @@ def engine_for_model(model):
 def engine_active():
     """Un moteur llama.cpp tourne ou démarre : il occupe la mémoire vidéo (un seul moteur à la fois)."""
     for e in engines_load()[0]:
-        if engine_status(e).get("state") in ("ready", "starting"):
+        if e.get("boot") or engine_status(e).get("state") in ("ready", "starting"):   # « démarrer avec le serveur » : ce moteur doit avoir la carte, même avant son démarrage
             return e
     return None
 

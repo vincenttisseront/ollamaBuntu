@@ -13,6 +13,7 @@ import http.client
 import http.server
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -263,7 +264,8 @@ class Engine:
                 code = proc.poll()
                 if code is not None:
                     time.sleep(0.2)   # laisse le lecteur vider la sortie
-                    last = [x for x in list(self.tail)[-6:] if x.strip()]
+                    errs = [x for x in self.tail if re.search(r"error|invalid|unknown argument|unrecognized", x, re.I)][:2]
+                    last = errs + [x for x in list(self.tail)[-4:] if x.strip() and x not in errs]
                     why = L.diagnose_failure(list(self.tail))
                     raise EngineError("llama-server s'est arrêté au démarrage (code %s)%s : %s" % (code, (" — " + why) if why else "", " / ".join(last)[-500:] or "aucun message"))
                 try:

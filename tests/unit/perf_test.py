@@ -159,6 +159,10 @@ ok(res == [True, False] and calls == [("/engine/start", "127.0.0.1:11600")], "mo
 last = server._warm["log"][-1]
 ok(last["model"] == "m:7b" and last.get("skipped") and "ignoré" in last["error"], "modèle Ollama noté « ignoré » dans le journal")
 state["s"] = "stopped"; calls.clear()
+server.engines_load = lambda: ([{"id": "q", "port": 11600, "model": "qwen4-q", "boot": True}], True)
+calls.clear()
+ok(server.warm_model("m:7b", "démarrage") is False and not calls and server._warm["log"][-1].get("skipped"), "moteur réglé « démarrer avec le serveur » : les modèles Ollama ne sont pas préchauffés, même moteur arrêté")
+server.engines_load = lambda: ([{"id": "q", "port": 11600, "model": "qwen4-q"}], True)
 ok(server.warm_model("m:7b", "test") is True and any(c[0] == "/api/generate" for c in calls), "moteur arrêté : le préchauffage Ollama fonctionne comme avant")
 # le monitor
 a = monitor.evaluate({"perf": {"text": "Débit de 3 jetons/s au lieu de 60"}}, {"events": ["perf_fix"]})

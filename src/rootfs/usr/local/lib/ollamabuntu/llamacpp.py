@@ -20,6 +20,10 @@ MODEL_MEDIA = "application/vnd.ollama.image.model"
 DENY_EXTRA = {"-m", "--model", "--host", "--port", "--api-key", "--api-key-file", "--ssl-key-file", "--ssl-cert-file", "--path", "--log-file", "--model-url", "-mu",
               "-hf", "--hf-repo", "-hff", "--hf-file", "-hft", "--hf-token", "--lora", "--lora-scaled", "--control-vector", "--webui-config", "--webui-config-file",
               "--api-prefix", "--slot-save-path", "--media-path", "--tools", "--mmproj", "-mm"}
+MANAGED_EXTRA = {"-c": "Contexte par requête", "--ctx-size": "Contexte par requête", "-np": "Requêtes parallèles", "--parallel": "Requêtes parallèles",
+                 "-ngl": "Couches sur la carte", "--n-gpu-layers": "Couches sur la carte", "--gpu-layers": "Couches sur la carte",
+                 "-ncmoe": "Couches dont les experts vont en mémoire système", "--n-cpu-moe": "Couches dont les experts vont en mémoire système",
+                 "-t": "Fils de calcul", "--threads": "Fils de calcul"}   # réglages qui ont leur propre champ : doublon = conflit
 EXTRA_TOKEN = re.compile(r"^[-A-Za-z0-9_.,:/=+*|\\()\[\]^]{1,120}$")   # ni $ ni ; ni & ni redirection : jamais passé à un interpréteur, mais on ne laisse rien passer
 PORT_RANGE = (11600, 11699)           # démons moteurs (compatibles Ollama)
 BACKEND_RANGE = (11700, 11799)        # llama-server lui-même (jamais joignable depuis le réseau)
@@ -143,6 +147,8 @@ def extra_clean(text):
         if not EXTRA_TOKEN.match(t):
             raise ValueError("options supplémentaires : caractères non autorisés dans « %s »" % t[:30])
         flag = t.split("=", 1)[0]
+        if flag in MANAGED_EXTRA:
+            raise ValueError("option « %s » à régler dans le champ « %s » du moteur, pas dans les options supplémentaires (les deux se contredisent et llama-server refuse de démarrer)" % (flag, MANAGED_EXTRA[flag]))
         if flag in DENY_EXTRA or flag.startswith(("--ssl", "--hf", "--model", "--lora")):
             raise ValueError("option « %s » interdite : la console la gère elle-même ou elle ouvre l'accès au réseau ou aux fichiers" % flag)
     return " ".join(toks)
@@ -470,6 +476,9 @@ def diagnose_failure(lines):
     """Explication en clair d'un échec de démarrage de llama-server, d'après tout le journal récent (la cause est souvent bien avant les dernières lignes).
     Retourne une phrase, ou « » si rien de reconnu. Ne devine pas : chaque cas correspond à un message précis de llama.cpp."""
     text = "\n".join(str(x) for x in lines or [])
+    m = re.search(r"error while handling argument \"([^\"]{1,40})\": ([^\n]{1,160})", text) or re.search(r"(?:invalid|unknown) argument:? ?([^\n]{1,80})", text)
+    if m:
+        return "llama-server refuse une option (%s) : corrigez-la dans les réglages du moteur (« Options supplémentaires » comprises)" % " : ".join(g.strip() for g in m.groups() if g)
     m = re.search(r"unknown model architecture: '([^']{1,60})'", text)
     if m:
         return "architecture « %s » inconnue de cette version de llama.cpp : installez la dernière version (Modèles > Moteur MoE > Programme)" % m.group(1)
