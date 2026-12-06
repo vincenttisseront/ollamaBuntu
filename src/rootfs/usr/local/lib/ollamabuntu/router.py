@@ -804,6 +804,18 @@ def routes():
         return _routes["map"], _routes["pools"]
 
 
+def engine_tags():
+    """Modèles des moteurs llama.cpp déclarés, au format de /api/tags (un moteur arrêté reste proposé : il démarre à la première demande)."""
+    _, pools = routes()
+    out = []
+    for p in pools:
+        if p.get("engine"):
+            for m in p.get("models", []):
+                out.append({"name": m, "model": m, "modified_at": "1970-01-01T00:00:00Z", "size": 0, "digest": hashlib.sha256(m.encode()).hexdigest(),
+                            "details": {"format": "gguf", "family": "llama.cpp"}})
+    return out
+
+
 def split(addr):
     host, _, port = addr.rpartition(":")
     return host, int(port)
@@ -1293,6 +1305,10 @@ class Router(http.server.BaseHTTPRequestHandler):
         """Liste unifiée : modèles de ce serveur et des serveurs du parc en ligne (filtrée selon la clé)."""
         tags = list(local_models()["tags"])
         seen = {norm(m.get("name") or m.get("model")) for m in tags}
+        for m in engine_tags():
+            if norm(m["name"]) not in seen:
+                seen.add(norm(m["name"]))
+                tags.append(m)
         for s in fl.get("servers", []):
             if not s.get("online"):
                 continue
@@ -1323,17 +1339,28 @@ class Router(http.server.BaseHTTPRequestHandler):
         return None
 
     def filtered_list(self, path, allowed):
+        """/api/tags et /v1/models : modèles d'Ollama + modèles des moteurs llama.cpp, filtrés selon la clé (allowed None = tous)."""
+        engines = engine_tags()
         try:
             c = http.client.HTTPConnection(*split(MAIN), timeout=30)
             c.request("GET", path)
             data = json.loads(c.getresponse().read() or b"{}")
             c.close()
         except (OSError, ValueError) as e:
-            return self.json_reply(502, {"error": "instance Ollama injoignable : %s" % e})
+            if not engines:
+                return self.json_reply(502, {"error": "instance Ollama injoignable : %s" % e})
+            data = {}
+        ok = (lambda n: True) if allowed is None else (lambda n: norm(n) in allowed)
         if path == "/v1/models":
-            data["data"] = [m for m in data.get("data", []) if norm(m.get("id")) in allowed]
+            rows = [m for m in data.get("data", []) if ok(m.get("id"))]
+            seen = {norm(m.get("id")) for m in rows}
+            rows += [{"id": m["name"], "object": "model", "created": 0, "owned_by": "llama.cpp"} for m in engines if norm(m["name"]) not in seen and ok(m["name"])]
+            data = dict(data, object="list", data=rows)
         else:
-            data["models"] = [m for m in data.get("models", []) if norm(m.get("name") or m.get("model")) in allowed]
+            rows = [m for m in data.get("models", []) if ok(m.get("name") or m.get("model"))]
+            seen = {norm(m.get("name") or m.get("model")) for m in rows}
+            rows += [m for m in engines if norm(m["name"]) not in seen and ok(m["name"])]
+            data["models"] = rows
         self.json_reply(200, data)
 
     def merged_ps(self, allowed=None):
@@ -1709,7 +1736,7 @@ class Router(http.server.BaseHTTPRequestHandler):
             return self.merged_models(path, allowed, fl)
         if method == "GET" and path == "/api/ps":
             return self.merged_ps(allowed)
-        if allowed is not None and method == "GET" and path in FILTERED:
+        if method == "GET" and path in ("/api/tags", "/v1/models") and (allowed is not None or engine_tags()):
             return self.filtered_list(path, allowed)
         if fl.get("servers") and body and not path.startswith(MANAGEMENT) and self.category(method, path) in ("inference", "read"):
             model = self.model_of(path, body)

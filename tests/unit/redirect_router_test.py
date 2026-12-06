@@ -140,4 +140,15 @@ open(os.path.join(ETC, "follow-loaded.json"), "w").write('{"enabled": true}'); t
 os.utime(os.path.join(ETC, "follow-loaded.json"), (time.time() + 5, time.time() + 5))
 ok(router.follow_loaded_enabled() is True, "activé par le fichier de la console (relu à chaud)")
 
+# Listes de modèles : les moteurs llama.cpp y figurent (sinon une appli qui « redécouvre » les modèles n'en trouve aucun)
+open(router.ENGINES_FILE, "w").write(json.dumps({"engines": [{"id": "q4", "model": "qwen4-35b", "port": 11600}]})); os.utime(router.ENGINES_FILE, (time.time() + 9, time.time() + 9))
+ok([m["name"] for m in router.engine_tags()] == ["qwen4-35b"] and len(router.engine_tags()[0]["digest"]) == 64, "engine_tags : modèle du moteur, format /api/tags")
+class Cap:
+    def __init__(s): s.out = None
+    def json_reply(s, c, d): s.out = (c, d)
+cap = Cap(); router.Router.filtered_list(cap, "/api/tags", {router.norm("qwen4-35b")})
+ok(cap.out[0] == 200 and [m["name"] for m in cap.out[1]["models"]] == ["qwen4-35b"], "clé limitée au modèle llama.cpp : /api/tags le liste")
+cap = Cap(); router.Router.filtered_list(cap, "/v1/models", None)
+ok(any(m["id"] == "qwen4-35b" for m in cap.out[1]["data"]), "/v1/models sans restriction : moteur inclus")
+
 print("\n%d vérifications réussies" % n)
