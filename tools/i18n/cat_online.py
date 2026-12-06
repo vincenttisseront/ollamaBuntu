@@ -55,6 +55,8 @@ E = {
 "Vérification des prérequis (archive de mise à jour)": "Checking prerequisites (update archive)",
 }
 P = [
+(r"Limite de requêtes GitHub atteinte \(remise à zéro (.+)\)\.( Sans jeton.*)?", "GitHub rate limit reached (resets {1})."),
+(r"GitHub a refusé la requête \(HTTP (\d+)\)(?: : (.+))?\.", "GitHub refused the request (HTTP {1}): {2}."),
 (r"OllamaBuntu : mise à jour en ligne depuis github\.com/(.+) \(canal (.+)\)", "OllamaBuntu: online update from github.com/{1} (channel {2})"),
 (r"version installée : (.+) - version publiée : (.+) \(préversion\)", "installed version: {1} - published version: {2} (preview)"), (r"version installée : (.+) - version publiée : (.+)", "installed version: {1} - published version: {2}"),
 (r"archive (.+) : somme SHA-256 conforme à la signature", "archive {1}: SHA-256 checksum matches the signature"),

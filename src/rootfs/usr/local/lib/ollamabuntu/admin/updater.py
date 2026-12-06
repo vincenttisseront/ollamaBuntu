@@ -201,6 +201,31 @@ class _Redirect(urllib.request.HTTPRedirectHandler):
         return new
 
 
+def _forbidden_message(e, has_token):
+    """Explique un refus 403/429 : vraie limite de requêtes (avec heure de remise à zéro)
+    ou autre refus (message de GitHub)."""
+    h = getattr(e, "headers", None)
+    get = (lambda k: h.get(k)) if h is not None else (lambda k: None)
+    detail = ""
+    try:
+        detail = str(json.loads(e.read(2000).decode("utf-8", "replace")).get("message", ""))[:200]
+    except Exception:
+        pass
+    limited = (get("X-RateLimit-Remaining") == "0" or e.code == 429
+               or "rate limit" in detail.lower())
+    if limited:
+        when = ""
+        try:
+            when = time.strftime(" à %H:%M", time.localtime(int(get("X-RateLimit-Reset"))))
+        except (TypeError, ValueError):
+            pass
+        msg = "Limite de requêtes GitHub atteinte (remise à zéro%s)." % (when or " dans moins d'une heure")
+        if not has_token:
+            msg += " Sans jeton, GitHub n'autorise que 60 requêtes par heure et par adresse IP : renseignez un jeton d'accès pour lever la limite."
+        return msg
+    return "GitHub a refusé la requête (HTTP %d)%s." % (e.code, " : " + detail if detail else "")
+
+
 def _open(url, token=None, accept="application/vnd.github+json", timeout=30):
     if not _allowed(url):
         raise UpdateError("adresse non autorisée")
@@ -216,7 +241,7 @@ def _open(url, token=None, accept="application/vnd.github+json", timeout=30):
         if e.code == 404:
             raise UpdateError("Dépôt ou fichier introuvable sur GitHub (dépôt privé : renseignez un jeton d'accès).")
         if e.code in (403, 429):
-            raise UpdateError("Limite de requêtes GitHub atteinte : réessayez plus tard.")
+            raise UpdateError(_forbidden_message(e, bool(token)))
         raise UpdateError("GitHub a répondu par une erreur HTTP %d." % e.code)
     except (urllib.error.URLError, OSError, ValueError) as e:
         sys.stderr.write("mise à jour en ligne : %s\n" % e)

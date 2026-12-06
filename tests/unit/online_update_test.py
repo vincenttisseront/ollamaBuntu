@@ -394,6 +394,21 @@ script = open(os.path.join(server.JOBS_DIR, d["job"] + ".sh")).read()
 check(st_ == 200 and script.strip().endswith("updater.py apply --yes"), "sans version précisée : dernière version du canal")
 check(server.job_status(d["job"])["title"].startswith("Mise à jour de l'appliance depuis Internet"), "titre de la tâche dans la file")
 
+import email.message, urllib.error
+def _http403(headers, body=b"{}", code=403):
+    m = email.message.Message()
+    for k, v in headers.items(): m[k] = v
+    return urllib.error.HTTPError("https://api.github.com/x", code, "x", m, io.BytesIO(body))
+reset = str(int(time.time()) + 600)
+msg = updater._forbidden_message(_http403({"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": reset}), False)
+check("Limite de requêtes" in msg and "remise à zéro à " in msg and "jeton" in msg, "403 avec quota épuisé : heure de remise à zéro + conseil jeton → %s" % msg[:80])
+msg = updater._forbidden_message(_http403({"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": reset}), True)
+check("Limite de requêtes" in msg and "60 requêtes" not in msg, "avec jeton : pas de conseil sur le jeton")
+msg = updater._forbidden_message(_http403({"X-RateLimit-Remaining": "12"}, b'{"message":"Resource not accessible by personal access token"}'), True)
+check("Limite" not in msg and "HTTP 403" in msg and "Resource not accessible" in msg, "autre 403 : code HTTP et message de GitHub → %s" % msg[:90])
+msg = updater._forbidden_message(_http403({}, b"{}", 429), False)
+check("Limite de requêtes" in msg, "429 : limite de requêtes")
+
 web.shutdown(); srv.shutdown()
 shutil.rmtree(TMP, ignore_errors=True)
 print("\n%d vérifications réussies" % n[0])
