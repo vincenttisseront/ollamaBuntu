@@ -163,6 +163,15 @@ server.engines_load = lambda: ([{"id": "q", "port": 11600, "model": "qwen4-q", "
 calls.clear()
 ok(server.warm_model("m:7b", "démarrage") is False and not calls and server._warm["log"][-1].get("skipped"), "moteur réglé « démarrer avec le serveur » : les modèles Ollama ne sont pas préchauffés, même moteur arrêté")
 server.engines_load = lambda: ([{"id": "q", "port": 11600, "model": "qwen4-q"}], True)
+# préchargement permanent : en pause tant qu'un moteur llama.cpp est actif
+server.engines_load = lambda: ([{"id": "q", "port": 11600, "model": "qwen4-q"}], True)
+state["s"] = "ready"; calls.clear()
+server.load_preload = lambda: ["m:7b"]
+server.preload_once()
+ok(not calls and "en pause" in server._preload["state"]["m:7b"], "préchargement permanent : aucun modèle Ollama rechargé tant qu'un moteur tourne → %s" % server._preload["state"]["m:7b"])
+state["s"] = "stopped"; calls.clear()
+server.preload_once()
+ok(any(c[0] == "/api/generate" for c in calls), "moteur arrêté : le préchargement permanent reprend")
 ok(server.warm_model("m:7b", "test") is True and any(c[0] == "/api/generate" for c in calls), "moteur arrêté : le préchauffage Ollama fonctionne comme avant")
 # le monitor
 a = monitor.evaluate({"perf": {"text": "Débit de 3 jetons/s au lieu de 60"}}, {"events": ["perf_fix"]})

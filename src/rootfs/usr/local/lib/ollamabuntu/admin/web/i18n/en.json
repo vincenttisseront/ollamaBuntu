@@ -4220,6 +4220,10 @@
 "yes, with a different model ({1})"
 ],
 [
+"en pause : le moteur llama\\.cpp « (.+) » est actif",
+"paused: llama.cpp engine “{1}” is active"
+],
+[
 "ignoré : le moteur llama\\.cpp « (.+) » est actif",
 "skipped: llama.cpp engine “{1}” is active"
 ],

@@ -3041,6 +3041,11 @@ def preload_once():
     wanted = load_preload()
     if not wanted:
         return
+    busy = engine_active()
+    if busy is not None:   # un moteur llama.cpp occupe (ou doit occuper) la carte : on ne recharge pas les modèles d'Ollama en permanence
+        for name in wanted:
+            _preload["state"][name] = "en pause : le moteur llama.cpp « %s » est actif" % busy.get("model")
+        return
     try:
         loaded = {short_name(m.get("name", "")): m for m in ollama_json("GET", "/api/ps", timeout=5, addr=OLLAMA_ADDR)[1].get("models", [])}
     except (OSError, ValueError):

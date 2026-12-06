@@ -31,6 +31,7 @@ E = {
   "The file is downloaded as-is for the llama.cpp engine (no Ollama import). Split models are reassembled automatically.",
 }
 P = [
+(r"en pause : le moteur llama\.cpp « (.+) » est actif", "paused: llama.cpp engine “{1}” is active"),
 (r"ignoré : le moteur llama\.cpp « (.+) » est actif", "skipped: llama.cpp engine “{1}” is active"),
 (r"(\d+) moteur\(s\) llama\.cpp créé\(s\)\.", "{1} llama.cpp engine(s) created."),
 (r"^(\d+) morceaux$", "{1} parts"),
