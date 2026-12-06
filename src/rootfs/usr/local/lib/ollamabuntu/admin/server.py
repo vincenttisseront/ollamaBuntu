@@ -6922,7 +6922,27 @@ def hf_sharded_script(info, name):
     lines += hf_download_lines(repo, list(info["files"]))
     lines.append('printf \'FROM %s\\n\' "$tmp/%s" > "$tmp/Modelfile"' % ("%s", first))
     lines.append('echo ">>> Import dans Ollama : %s"' % name)
-    lines.append("OLLAMA_HOST=127.0.0.1:11434 /usr/local/bin/ollama create '%s' -f \"$tmp/Modelfile\"" % name)
+    lines.append("OLLAMA_HOST=127.0.0.1:11434 /usr/local/bin/ollama create '%s' -f \"$tmp/Modelfile\" || create_failed=1" % name)
+    # L'import peut planter (architecture trop récente pour cette version d'Ollama) : on ne jette pas les fichiers déjà téléchargés, on les range dans le
+    # magasin GGUF local, où un moteur llama.cpp les sert directement. Aucun retéléchargement.
+    try:
+        taken = {n for n in os.listdir(GGUF_STORE) if os.path.isdir(os.path.join(GGUF_STORE, n))}
+    except OSError:
+        taken = set()
+    slug = gguf_slug(repo, info["quant"], taken)
+    meta = json.dumps({"repo": repo, "quant": info["quant"], "size": info["size"], "files": len(info["files"]),
+                       "first": first, "sharded": info["sharded"]}, ensure_ascii=False)
+    if "'" in meta:
+        raise ValueError("métadonnées invalides")
+    lines += ['if [ "${create_failed:-0}" = 1 ]; then',
+              '  store=%s; mkdir -p "$store"; dest="$store/%s"' % (shlex.quote(GGUF_STORE), slug),
+              '  rm -f "$tmp"/*.ok "$tmp/Modelfile"',
+              "  printf '%%s' '%s' > \"$tmp/meta.json\"" % meta,
+              '  rm -rf "$dest"; mv "$tmp" "$dest"',
+              '  echo ">>> ERREUR : Ollama n\'a pas pu importer ce modèle (architecture probablement trop récente pour cette version d\'Ollama). '
+              'Le fichier est conservé dans le magasin GGUF local (aucun retéléchargement) : ouvrez Modèles > Moteur MoE > GGUF local, puis « Créer un moteur » pour « %s »."' % slug,
+              '  exit 1',
+              'fi']
     lines.append('rm -rf "$tmp"')
     lines.append('echo ">>> Modèle déployé : %s"' % name)
     return "\n".join(lines) + "\n"

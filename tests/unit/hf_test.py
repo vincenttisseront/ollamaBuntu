@@ -143,5 +143,27 @@ _calls2 = len(open(_cnt).read().split()) - _calls1
 ok(_r2.returncode == 0 and _calls2 == 1 and "déjà reçu" in _r2.stdout, "relance : le 1er morceau n'est pas retéléchargé (1 seule requête), le 2e passe")
 _dest = os.path.join(server.GGUF_STORE, "q36-iq2-xs")
 ok(sorted(os.listdir(_dest)) == ["Qwen-UD-IQ2_XS-00001-of-00002.gguf", "Qwen-UD-IQ2_XS-00002-of-00002.gguf", "meta.json"] and not os.path.exists(_part), "modèle publié : 2 morceaux + meta.json, plus de marqueurs ni de dossier partiel")
-_sh.rmtree(server.GGUF_STORE, ignore_errors=True); _sh.rmtree(_bin, ignore_errors=True)
+_sh.rmtree(server.GGUF_STORE, ignore_errors=True)
+
+# --- import Ollama qui plante (architecture trop récente) : les fichiers déjà reçus basculent dans le magasin local, sans retéléchargement
+ok("|| create_failed=1" in ssc and "mv \"$tmp\" \"$dest\"" in ssc and "GGUF local" in ssc, "script d'import : si ollama create échoue, bascule vers le magasin GGUF local")
+if os.path.exists("/usr/local/bin/ollama"):
+    ok(True, "ollama présent sur cette machine : exécution de la bascule ignorée")
+else:
+    server.GGUF_STORE = _tf.mkdtemp(); _mdir = _tf.mkdtemp(); os.makedirs(os.path.join(_mdir, "models")); server.MODELS_DIR = os.path.join(_mdir, "models")
+    _scr = server.hf_sharded_script(su, "hf.co/uns/Big-GGUF:IQ2_XS")
+    _once2 = os.path.join(_bin, "failed-once")
+    if os.path.exists(_once2): os.remove(_once2)
+    _r3 = _sp.run(["bash", "-c", _scr], capture_output=True, text=True, env=_env)
+    _slug = server.gguf_slug("uns/Big-GGUF", "IQ2_XS", set())
+    _d3 = os.path.join(server.GGUF_STORE, _slug)
+    # le faux curl échoue une fois sur le 2e morceau : première exécution = échec réseau ; seconde = import, qui échoue (pas d'ollama) -> bascule
+    ok(_r3.returncode != 0 and "Could not resolve host" in _r3.stdout, "import : échec réseau sur le 2e morceau d'abord (reprise possible)")
+    _r4 = _sp.run(["bash", "-c", _scr], capture_output=True, text=True, env=_env)
+    ok(_r4.returncode == 1 and "ERREUR : Ollama n'a pas pu importer" in _r4.stdout and "déjà reçu" in _r4.stdout, "import qui échoue : message clair, morceau déjà reçu non retéléchargé")
+    ok(sorted(os.listdir(_d3)) == ["Qwen-UD-IQ2_XS-00001-of-00002.gguf", "Qwen-UD-IQ2_XS-00002-of-00002.gguf", "meta.json"], "fichiers rangés dans le magasin local avec leurs métadonnées")
+    server.engines_load = lambda: ([], True)
+    ok([g["slug"] for g in server.gguf_local_list()] == [_slug] and server.gguf_local_list()[0]["ready"], "le GGUF apparaît dans la liste, prêt pour « Créer un moteur »")
+    _sh.rmtree(server.GGUF_STORE, ignore_errors=True); _sh.rmtree(_mdir, ignore_errors=True)
+_sh.rmtree(_bin, ignore_errors=True)
 print("%d contrôles réussis" % n)
