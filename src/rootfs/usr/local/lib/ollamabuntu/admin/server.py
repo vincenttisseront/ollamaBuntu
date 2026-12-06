@@ -5398,6 +5398,7 @@ def queue_view():
 
 
 REDIRECT_CONF = os.path.join(ETC, "redirects.json")   # lu à chaud par le routeur
+FOLLOW_CONF = os.path.join(ETC, "follow-loaded.json")   # lu à chaud par le routeur : {"enabled": true}
 
 
 def redirects_load():
@@ -5472,7 +5473,7 @@ def redirects_view():
     rules = redirects_load()
     for r in rules:
         r["to_installed"] = router_norm(r.get("to")) in have
-    return {"rules": rules, "models": names}
+    return {"rules": rules, "models": names, "follow_loaded": load_json_file(FOLLOW_CONF, {}).get("enabled") is True}
 
 
 def load_rules():
@@ -8548,6 +8549,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, privacy_test(data))
             if path == "/api/queue/config":
                 return self.send_json(200, {"ok": True, "settings": queue_save(data)})
+            if path == "/api/redirects/follow":
+                atomic_write(FOLLOW_CONF, json.dumps({"enabled": data.get("enabled") is True}), 0o644)
+                print("suivre le modèle chargé : %s (par %s)" % ("oui" if data.get("enabled") is True else "non", user), flush=True)
+                return self.send_json(200, {"ok": True, "enabled": data.get("enabled") is True})
             if path == "/api/redirects/config":
                 return self.send_json(200, {"ok": True, "rules": redirects_save(data)})
             if path == "/api/fit/config":

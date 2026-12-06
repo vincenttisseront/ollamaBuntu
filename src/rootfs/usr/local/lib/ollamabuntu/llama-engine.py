@@ -36,6 +36,10 @@ IDLE_UNIT = float(os.environ.get("OB_ENGINE_IDLE_UNIT", "60"))   # secondes par 
 START_TIMEOUT = os.environ.get("OB_ENGINE_START_TIMEOUT")        # remplace le délai de démarrage des réglages (essais)
 
 
+def iso_time(ts):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+
+
 class EngineError(Exception):
     pass
 
@@ -446,8 +450,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def tags(self):
         cfg = ENGINE.cfg()
         size = L.local_total_size(GGUF_STORE, cfg["model"]) if cfg.get("source") == "local" else 0
-        return {"models": [{"name": cfg["model"], "model": cfg["model"], "modified_at": "", "size": size, "digest": "",
+        return {"models": [{"name": cfg["model"], "model": cfg["model"], "modified_at": iso_time(time.time()), "size": size, "digest": "",
                             "details": {"format": "gguf", "family": "llama.cpp"}}]}
+
+    @staticmethod
+    def expires_at(cfg):
+        """Date d'expiration au format RFC 3339 (le client `ollama ps` refuse une date vide) : fin du délai d'inactivité, ou très loin si le moteur ne s'arrête pas seul."""
+        idle = int(cfg.get("idle_min") or 0)
+        return iso_time(time.time() + idle * IDLE_UNIT) if idle > 0 else "9999-12-31T23:59:59Z"
 
     def ps(self):
         st = ENGINE.status()
@@ -460,7 +470,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             size = os.path.getsize(st["gguf"]) if st["gguf"] and os.path.exists(st["gguf"]) else 0
         cpu = int(cfg.get("cpu_bytes") or 0)
         return {"models": [{"name": cfg["model"], "model": cfg["model"], "size": size, "size_vram": max(0, size - cpu), "digest": "", "engine": "llama.cpp",
-                            "details": {"format": "gguf", "family": "llama.cpp"}, "expires_at": ""}]}
+                            "details": {"format": "gguf", "family": "llama.cpp"}, "expires_at": self.expires_at(cfg)}]}
 
     def do_POST(self):
         path = self.path.split("?")[0]

@@ -2584,8 +2584,14 @@ async function loadRedirects() {
   try { d = await api('/api/redirects'); } catch (e) { $('#rd-body').replaceChildren(el('p', { class: 'error', text: e.message })); return; }
   rd.rules = d.rules.map((r) => ({ from: r.from, to: r.to, percent: r.percent, enabled: r.enabled !== false, to_installed: r.to_installed, short_chars: r.short_chars || 0, no_tools: r.no_tools === true, no_images: r.no_images === true, fallback: r.fallback === true }));
   $('#rd-models').replaceChildren(...d.models.map((m) => el('option', { value: m })));
+  $('#rd-follow').checked = d.follow_loaded === true;
   renderRedirects();
 }
+$('#rd-follow').addEventListener('change', async (ev) => {
+  const msg = $('#rd-follow-msg'); msg.className = 'small'; msg.textContent = '';
+  try { await api('/api/redirects/follow', { json: { enabled: ev.target.checked } }); msg.className = 'small okmsg'; msg.textContent = 'Enregistré : appliqué aux prochaines demandes.'; }
+  catch (e) { ev.target.checked = !ev.target.checked; msg.className = 'small error'; msg.textContent = e.message; }
+});
 $('#rd-add').addEventListener('click', () => { rd.rules.push({ from: '', to: '', percent: 100, enabled: true, short_chars: 0, no_tools: false, no_images: false, fallback: false }); renderRedirects(); });
 $('#rd-save').addEventListener('click', async () => {
   const msg = $('#rd-msg'); msg.className = 'small'; msg.textContent = '';

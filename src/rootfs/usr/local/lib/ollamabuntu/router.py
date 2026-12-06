@@ -310,6 +310,63 @@ def apply_redirect(body, rules=None, rnd=None):
     return apply_redirect_ex(body, rules, rnd)[:3]
 
 
+FOLLOW_CONF = os.path.join(ETC, "follow-loaded.json")   # écrit par la console : {"enabled": true}
+_flc = {"mtime": None, "data": {}}
+FOLLOW_PATHS = ("/api/chat", "/api/generate", "/v1/chat/completions", "/v1/completions")
+_loaded_cache = {"t": 0.0, "names": []}
+
+
+def follow_loaded_enabled():
+    return hot_json(FOLLOW_CONF, _flc).get("enabled") is True
+
+
+def loaded_models():
+    """Modèles de conversation chargés en ce moment, moteurs llama.cpp prêts d'abord (les modèles d'embeddings sont écartés)."""
+    now = time.time()
+    if now - _loaded_cache["t"] < 3:
+        return list(_loaded_cache["names"])
+    _, pools = routes()
+    addrs = [("127.0.0.1:%d" % int(p["port"]), bool(p.get("engine"))) for p in pools] + [(MAIN, False)]
+    eng, other = [], []
+    for addr, is_engine in sorted(addrs, key=lambda a: not a[1]):
+        try:
+            c = http.client.HTTPConnection(*split(addr), timeout=3)
+            c.request("GET", "/api/ps")
+            r = c.getresponse()
+            names = [str(m.get("name") or m.get("model")) for m in json.loads(r.read() or b"{}").get("models", [])] if r.status == 200 else []
+            c.close()
+        except (OSError, ValueError):
+            continue
+        for n in names:
+            if "embed" in n.lower() or n in eng or n in other:
+                continue
+            (eng if is_engine else other).append(n)
+    _loaded_cache.update(t=now, names=eng + other)
+    return eng + other
+
+
+def follow_loaded_ex(body, allowed=None, loaded=None):
+    """Si le modèle demandé n'est pas chargé et qu'un autre l'est (autorisé pour la clé), la demande est servie par celui-ci.
+    Retourne (corps, modèle demandé, modèle servi) ; inchangé si le modèle demandé est déjà chargé ou si rien ne convient."""
+    if not body:
+        return body, None, None
+    try:
+        d = json.loads(body)
+    except ValueError:
+        return body, None, None
+    if not isinstance(d, dict) or not d.get("model"):
+        return body, None, None
+    asked = str(d["model"])
+    loaded = loaded_models() if loaded is None else loaded
+    if norm(asked) in {norm(x) for x in loaded}:
+        return body, None, None
+    cand = [m for m in loaded if allowed is None or norm(m) in allowed]
+    if not cand:
+        return body, None, None
+    d["model"] = cand[0]
+    return json.dumps(d, ensure_ascii=False).encode(), asked, cand[0]
+
+
 def balance_strategy():
     return "warm" if hot_json(BALANCE_FILE, _bal).get("strategy") == "warm" else "spread"
 
@@ -1551,6 +1608,13 @@ class Router(http.server.BaseHTTPRequestHandler):
                 excerpt = prompt_excerpt(path, body, conf["chars"], privacy.active_cats(privacy_conf()), mask=conf["mask"])
                 if excerpt:
                     self.req_meta["prompt"] = excerpt
+        followed = False
+        if path in FOLLOW_PATHS and body and follow_loaded_enabled():   # « suivre le modèle chargé » : avant les droits de la clé, qui portent sur le modèle servi
+            body, f_asked, f_served = follow_loaded_ex(body, (r[2] or None) if r is not None else None)
+            if f_served:
+                followed = True
+                if self.req_meta is not None:
+                    self.req_meta["model"], self.req_meta["redirected_from"] = f_served, f_asked
         if r is not None:
             who, perms, models, kid, deny = r
             if "audio" in deny and path.startswith("/v1/audio"):
@@ -1574,7 +1638,7 @@ class Router(http.server.BaseHTTPRequestHandler):
                 if why:
                     return self.deny(429, "%s pour « %s »" % (why, who))
         esc = None
-        if path in INFERENCE and body:   # redirection de modèle (réglage de la console) : après les droits de la clé, qui portent sur le modèle demandé
+        if path in INFERENCE and body and not followed:   # redirection de modèle (réglage de la console) : après les droits de la clé, qui portent sur le modèle demandé
             body, asked, served, fallback = apply_redirect_ex(body)
             if served and self.req_meta is not None:
                 self.req_meta["model"], self.req_meta["redirected_from"] = served, asked
