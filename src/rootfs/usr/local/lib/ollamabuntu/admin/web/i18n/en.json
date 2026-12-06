@@ -205,6 +205,7 @@
 "Au démarrage du serveur": "At server start",
 "Au-delà du plafond, les requêtes d'un client attendent leur tour (jusqu'à 10 minutes). Au-delà d'un quota, elles sont refusées (erreur 429) jusqu'à la période suivante.": "Beyond the cap, a client's requests wait their turn (up to 10 minutes). Beyond a quota, they are refused (error 429) until the next period.",
 "Aucun (déconseillé)": "None (not recommended)",
+"Aucun GGUF local.": "No local GGUF.",
 "Aucun GPU de calcul détecté par Ollama.": "No compute GPU detected by Ollama.",
 "Aucun GPU de calcul détecté.": "No compute GPU detected.",
 "Aucun GPU mesurable (NVIDIA ou AMD) : les graphiques GPU restent vides.": "No measurable GPU (NVIDIA or AMD): the GPU charts stay empty.",
@@ -360,6 +361,7 @@
 "Ce serveur n'annonce pas ses modèles : mettez-le à jour avec la dernière ISO.": "This server does not announce its models: update it with the latest ISO.",
 "Ce serveur n'autorise pas sa mise en veille à distance.": "This server does not allow being put to sleep remotely.",
 "Ce serveur n'autorise que la veille, pas l'extinction.": "This server only allows sleep, not shutdown.",
+"Certaines architectures récentes font planter l'import d'Ollama (« ollama create »). Ici, le fichier GGUF est téléchargé directement depuis Hugging Face dans un magasin à part, et un moteur llama.cpp le sert par son chemin — sans jamais passer par Ollama. Les modèles découpés en plusieurs morceaux (sharded) sont gérés : llama-server les recolle. Aucune limite de format. Les réglages du moteur (couches d'experts en mémoire système, contexte) sont à régler à la main : l'ajustement automatique lit la forme du modèle dans Ollama, indisponible ici.": "Some recent architectures crash Ollama's import (“ollama create”). Here the GGUF file is downloaded straight from Hugging Face into a separate store, and a llama.cpp engine serves it by path — never going through Ollama. Models split into several parts (sharded) are handled: llama-server reassembles them. No format limit. The engine settings (expert layers in system memory, context) must be set by hand: the automatic sizing reads the model's shape from Ollama, which is unavailable here.",
 "Certificat autosigné de la console : importez-le dans vos clients, ou désactivez la vérification (-k) pour un essai.": "The console's self-signed certificate: import it into your clients, or disable verification (-k) for a test.",
 "Certificat changé": "Certificate changed",
 "Certificat de l'autorité (PEM, facultatif)": "Authority certificate (PEM, optional)",
@@ -618,6 +620,7 @@
 "Démarrage d'Open WebUI (jusqu'à 5 minutes au premier lancement)...": "Starting Open WebUI (up to 5 minutes on first launch)...",
 "Démarrage des services": "Starting services",
 "Démarrage du service": "Service starting",
+"Démarrage du téléchargement...": "Starting download...",
 "Démarrage...": "Starting...",
 "Démarrer": "Start",
 "Démarré le": "Started on",
@@ -628,6 +631,7 @@
 "Déposez vos documents : ils sont découpés puis indexés sur ce serveur (aucun envoi hors de l'appliance). Dans la conversation, choisissez une base pour que le modèle réponde d'après ces documents, avec ses sources. Les mêmes recherches sont disponibles par l'API (voir la documentation).": "Drop your documents: they are split and indexed on this server (nothing leaves the appliance). In the chat, pick a base so the model answers from these documents, with its sources. The same searches are available through the API (see the documentation).",
 "Dépôt": "Repository",
 "Dépôt GitHub": "GitHub repository",
+"Dépôt Hugging Face": "Hugging Face repository",
 "Dépôt ou fichier introuvable sur GitHub (dépôt privé : renseignez un jeton d'accès).": "Repository or file not found on GitHub (private repository: provide an access token).",
 "Désactiver": "Disable",
 "Désactiver la répartition": "Disable load balancing",
@@ -777,6 +781,7 @@
 "Formats : texte, Markdown, CSV, JSON, HTML, Word (.docx), OpenDocument (.odt).": "Formats: text, Markdown, CSV, JSON, HTML, Word (.docx), OpenDocument (.odt).",
 "Français": "French",
 "Fréquence du processeur : performance.": "Processor frequency: performance.",
+"GGUF local (pour le moteur llama.cpp)": "Local GGUF (for the llama.cpp engine)",
 "GPU + mémoire système (ralenti)": "GPU + system memory (slower)",
 "GPU :": "GPUs          :",
 "GPU chaud à partir de (°C)": "GPU hot from (°C)",
@@ -975,6 +980,7 @@
 "Le contexte est réduit": "The context is reduced",
 "Le délai du 1er jeton écarte la 1re question (chargement du modèle) quand il y en a plusieurs.": "The 1st-token delay leaves out the 1st question (model loading) when there are several.",
 "Le fichier est téléchargé depuis GitHub (ggml-org/llama.cpp) et vérifié par sa somme SHA-256 publiée avec la version ; aucun fichier n'est installé s'il ne peut pas être vérifié. Cette version n'est pas signée par OllamaBuntu : c'est celle de l'éditeur de llama.cpp.": "The file is downloaded from GitHub (ggml-org/llama.cpp) and checked against its SHA-256 sum published with the release; nothing is installed if it cannot be verified. This build is not signed by OllamaBuntu: it is the one from the llama.cpp publisher.",
+"Le fichier est téléchargé tel quel pour le moteur llama.cpp (pas d'import Ollama). Les modèles découpés sont recollés automatiquement.": "The file is downloaded as-is for the llama.cpp engine (no Ollama import). Split models are reassembled automatically.",
 "Le fournisseur de connexion a refusé ou n'a pas répondu correctement. Recommencez ou contactez un administrateur.": "The sign-in provider refused or did not answer correctly. Try again or contact an administrator.",
 "Le jeton n'est envoyé qu'à api.github.com, jamais affiché ensuite, et conservé dans un fichier réservé à root.": "The token is only sent to api.github.com, never displayed afterwards, and kept in a file reserved to root.",
 "Le meilleur modèle de code local sur 24 Go (mixture d'experts).": "The best local code model on 24 GB (mixture of experts).",
@@ -1130,6 +1136,7 @@
 "Modèles :": "Models        :",
 "Modèles : aucun modèle embarqué (PRELOAD_MODELS vide)": "Models: no bundled model (PRELOAD_MODELS empty)",
 "Modèles : aucun modèle embarqué dans cette ISO, modèles installés conservés": "Models: no model bundled in this ISO, installed models kept",
+"Modèles GGUF locaux": "Local GGUF models",
 "Modèles absents de ce serveur (il ne reçoit pas leurs requêtes) :": "Models missing on this server (it receives no requests for them):",
 "Modèles autorisés (aucun coché = tous)": "Allowed models (none checked = all)",
 "Modèles chargés": "Loaded models",
@@ -1833,6 +1840,7 @@
 "Voir la demande en entier": "View the full request",
 "Voir la version sur GitHub": "View the release on GitHub",
 "Voir le réglage recommandé du contexte et du parallélisme": "See the recommended context and parallelism setting",
+"Voir les quantifications": "Show quantizations",
 "Votre compte est reconnu mais n'appartient à aucun groupe autorisé à utiliser cette console.": "Your account is recognised but does not belong to any group allowed to use this console.",
 "Votre message (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)": "Your message (Enter to send, Shift+Enter for a new line)",
 "Vous ne pouvez pas modifier votre propre rôle.": "You cannot change your own role.",
@@ -2105,6 +2113,7 @@
 "fichier vide": "empty file",
 "fichiers OllamaBuntu présents et identiques": "OllamaBuntu files present and identical",
 "fichiers de l'appliance": "appliance files",
+"fichiers incomplets": "incomplete files",
 "fils de calcul : 0 (automatique) à 256": "compute threads: 0 (automatic) to 256",
 "filtre de l'utilisateur : doit contenir {user}": "user filter: must contain {user}",
 "firmware OVMF introuvable (paquet ovmf)": "OVMF firmware not found (ovmf package)",
@@ -4192,6 +4201,42 @@
 [
 "^oui, avec un modèle différent \\((.*)\\)$",
 "yes, with a different model ({1})"
+],
+[
+"^(\\d+) morceaux$",
+"{1} parts"
+],
+[
+"^servi par le moteur « (.+) »$",
+"served by engine “{1}”"
+],
+[
+"^Mémoire vidéo de ce serveur : (.+) — un modèle à experts peut dépasser cette taille en laissant des experts en mémoire système\\.$",
+"This server's video memory: {1} — an expert model can exceed this by keeping experts in system memory."
+],
+[
+"^Télécharger « (.+) » dans le magasin GGUF local \\?$",
+"Download “{1}” into the local GGUF store?"
+],
+[
+"^Télécharger « (.+) » dans le magasin GGUF local \\? Ce fichier est trop gros pour la mémoire de ce serveur : il faudra laisser des experts en mémoire système\\.$",
+"Download “{1}” into the local GGUF store? This file is too large for this server's memory: some experts will have to stay in system memory."
+],
+[
+"^Télécharger « (.+) » dans le magasin GGUF local \\? Il ne tiendra pas entièrement en mémoire vidéo\\.$",
+"Download “{1}” into the local GGUF store? It will not fit entirely in video memory."
+],
+[
+"^GGUF « (.+) » téléchargé\\. Créez un moteur llama\\.cpp qui le sert\\.$",
+"GGUF “{1}” downloaded. Create a llama.cpp engine to serve it."
+],
+[
+"^Créer un moteur llama\\.cpp pour le GGUF local « (.+) » \\? Réglez ensuite les couches d'experts en mémoire système et le contexte selon votre carte\\.$",
+"Create a llama.cpp engine for the local GGUF “{1}”? Then set the expert layers in system memory and the context to match your card."
+],
+[
+"^Supprimer le GGUF local « (.+) » \\((.+)\\) du magasin \\? Les fichiers sont effacés du disque\\.$",
+"Remove the local GGUF “{1}” ({2}) from the store? The files are deleted from disk."
 ],
 [
 "(.+) téléchargements",

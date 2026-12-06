@@ -2245,8 +2245,70 @@ async function loadEngines() {
   const names = d.candidates.map((c) => c.name).concat(d.all_models.filter((n) => !cands.has(n)));
   sel.replaceChildren(...names.map((n) => el('option', { value: n, text: n + (cands.has(n) ? ' (modèle à experts trop gros)' : '') })));
   if (names.includes(cur)) sel.value = cur;
+  renderGgufLocal(d.local || []);
   if (running || busy) eng.timer = setTimeout(() => { if (location.hash.startsWith('#models/engine')) loadEngines(); }, 1500);
 }
+function renderGgufLocal(local) {
+  const box = $('#gguf-local-list');
+  if (!box) return;
+  box.replaceChildren(local.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'dense' },
+    el('thead', {}, el('tr', {}, ...['Modèle', 'Dépôt', 'Taille', ''].map((t) => el('th', { text: t })))),
+    el('tbody', {}, ...local.map((g) => el('tr', {},
+      el('td', { class: 'name' }, el('strong', { text: g.slug }), g.quant ? el('span', { class: 'chip', text: g.quant }) : null, g.files > 1 ? el('span', { class: 'chip', text: g.files + ' morceaux' }) : null,
+        !g.ready ? el('div', { class: 'error small', text: 'fichiers incomplets' }) : g.engines.length ? el('div', { class: 'muted small', text: 'servi par le moteur « ' + g.engines[0] + ' »' }) : null),
+      el('td', { class: 'small', text: g.repo || '-' }),
+      el('td', { class: 'small', text: fmtBytes(g.size) }),
+      el('td', {}, el('div', { class: 'row' },
+        g.engines.length ? null : el('button', { class: 'btn sm primary', type: 'button', text: 'Créer un moteur', disabled: !g.ready, onclick: () => ggufMakeEngine(g) }),
+        el('button', { class: 'btn sm danger', type: 'button', text: 'Supprimer', disabled: g.engines.length > 0, onclick: () => ggufDelete(g) })))))))) : el('p', { class: 'muted', text: 'Aucun GGUF local.' }));
+}
+async function ggufFetchQuants(repo) {
+  const msg = $('#gguf-local-msg'), box = $('#gguf-quants');
+  msg.className = 'small muted'; msg.textContent = 'Lecture des quantifications...';
+  try {
+    const r = await api('/api/hf/files?repo=' + encodeURIComponent(repo));
+    msg.textContent = '';
+    box.classList.remove('hidden');
+    box.replaceChildren(el('h3', { text: repo }),
+      r.uncensored ? el('p', { class: 'small error', text: 'Version sans censure : les garde-fous du modèle d\'origine sont retirés. Son usage reste soumis à la politique d\'usage de l\'IA de votre organisation.' }) : null,
+      r.quants.length ? el('div', { class: 'small muted', text: 'Le fichier est téléchargé tel quel pour le moteur llama.cpp (pas d\'import Ollama). Les modèles découpés sont recollés automatiquement.' }) : hfNoGguf(r, ggufFetchQuants),
+      el('div', { class: 'small muted', text: r.vram ? 'Mémoire vidéo de ce serveur : ' + fmtBytes(r.vram) + ' — un modèle à experts peut dépasser cette taille en laissant des experts en mémoire système.' : 'Ce serveur n\'a pas de GPU : le modèle tournera sur le processeur.' }),
+      el('div', { class: 'actions' }, ...r.quants.map((q) => el('button', { class: 'btn sm', type: 'button', onclick: () => ggufPull(repo, q.quant, q.fit) }, q.quant + ' (' + fmtBytes(q.size) + ') ', pill(HF_FIT[q.fit][0], HF_FIT[q.fit][1])))));
+    box.scrollIntoView({ block: 'nearest' });
+  } catch (e) { msg.className = 'small error'; msg.textContent = e.message; }
+}
+async function ggufPull(repo, quant, fit) {
+  if (!(await ask('Télécharger « ' + repo + ':' + quant + ' » dans le magasin GGUF local ?' + (fit === 'no' ? ' Ce fichier est trop gros pour la mémoire de ce serveur : il faudra laisser des experts en mémoire système.' : fit === 'partial' ? ' Il ne tiendra pas entièrement en mémoire vidéo.' : '')))) return;
+  const msg = $('#gguf-local-msg'), log = $('#gguf-local-log');
+  msg.className = 'small muted'; msg.textContent = 'Démarrage du téléchargement...';
+  log.classList.remove('hidden'); log.textContent = '';
+  try {
+    const d = await api('/api/llama/gguf-pull', { json: { repo, quant } });
+    $('#gguf-quants').classList.add('hidden');
+    while (true) {
+      await sleep(1500);
+      let j; try { j = await api('/api/jobs/' + encodeURIComponent(d.job)); } catch (e) { continue; }
+      log.textContent = (j.output || '').trim(); log.scrollTop = log.scrollHeight;
+      const last = (j.output || '').trim().split('\n').pop() || '';
+      if (!j.done) { msg.textContent = last || j.title; continue; }
+      if (j.rc === 0) { msg.className = 'small okmsg'; msg.textContent = 'GGUF « ' + d.slug + ' » téléchargé. Créez un moteur llama.cpp qui le sert.'; }
+      else { msg.className = 'small error'; msg.textContent = 'Échec : ' + ((j.output || '').trim().split('\n').filter((l) => /ERREUR|Error|error|échec|Échec/.test(l)).pop() || last || 'voir le journal'); }
+      break;
+    }
+    loadEngines();
+  } catch (e) { msg.className = 'small error'; msg.textContent = e.message; }
+}
+async function ggufMakeEngine(g) {
+  if (!(await ask('Créer un moteur llama.cpp pour le GGUF local « ' + g.slug + ' » ? Réglez ensuite les couches d\'experts en mémoire système et le contexte selon votre carte.'))) return;
+  try { await api('/api/llama/save', { json: { source: 'local', model: g.slug } }); } catch (e) { fail(e.message); return; }
+  loadEngines();
+}
+async function ggufDelete(g) {
+  if (!(await ask('Supprimer le GGUF local « ' + g.slug + ' » (' + fmtBytes(g.size) + ') du magasin ? Les fichiers sont effacés du disque.'))) return;
+  try { await api('/api/llama/gguf-delete', { json: { slug: g.slug } }); } catch (e) { fail(e.message); return; }
+  loadEngines();
+}
+$('#gguf-local-form').addEventListener('submit', (ev) => { ev.preventDefault(); const r = $('#gguf-repo').value.trim(); if (r) ggufFetchQuants(r); });
 async function engAct(e, act) {
   try { await api('/api/llama/action', { json: { id: e.id, action: act } }); } catch (x) { fail(x.message); }
   setTimeout(loadEngines, 400);

@@ -23,7 +23,7 @@ DENY_EXTRA = {"-m", "--model", "--host", "--port", "--api-key", "--api-key-file"
 EXTRA_TOKEN = re.compile(r"^[-A-Za-z0-9_.,:/=+*|\\()\[\]^]{1,120}$")   # ni $ ni ; ni & ni redirection : jamais passé à un interpréteur, mais on ne laisse rien passer
 PORT_RANGE = (11600, 11699)           # démons moteurs (compatibles Ollama)
 BACKEND_RANGE = (11700, 11799)        # llama-server lui-même (jamais joignable depuis le réseau)
-DEFAULTS = {"ctx": 8192, "parallel": 1, "ngl": 999, "n_cpu_moe": None, "kv": "q8_0", "flash": True, "threads": 0, "idle_min": 15,
+DEFAULTS = {"source": "ollama", "ctx": 8192, "parallel": 1, "ngl": 999, "n_cpu_moe": None, "kv": "q8_0", "flash": True, "threads": 0, "idle_min": 15,
             "start_timeout": 300, "unload_ollama": True, "extra": "",
             # accélération : réutilisation des débuts d'invite déjà calculés, mémoire verrouillée, décodage spéculatif
             "cache_reuse": 0, "cache_ram": None, "mlock": False, "spec": "", "draft_model": "", "draft_max": 16, "draft_ngl": 999}
@@ -84,6 +84,49 @@ def find_gguf(models_dir, name, read=None):
     return None, "modèle « %s » non installé dans Ollama" % name
 
 
+# ------------------------------------------------------------------ magasin de GGUF locaux (téléchargés directement, hors Ollama)
+GGUF_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+
+
+def local_dir(store_dir, slug):
+    """Dossier d'un modèle GGUF local (store_dir/slug), ou None si l'identifiant est invalide."""
+    return os.path.join(store_dir, slug) if GGUF_SLUG_RE.match(str(slug or "")) else None
+
+
+def local_first_shard(store_dir, slug):
+    """Premier fichier GGUF d'un modèle du magasin local. Un modèle découpé se charge en pointant son 1ᵉʳ morceau
+    (…-00001-of-0000N.gguf) : llama.cpp recolle les suivants d'après leur nom. Retourne (chemin, erreur)."""
+    d = local_dir(store_dir, slug)
+    if d is None:
+        return None, "identifiant de modèle GGUF local invalide"
+    try:
+        names = sorted(n for n in os.listdir(d) if n.lower().endswith(".gguf"))
+    except OSError:
+        return None, "modèle GGUF local « %s » introuvable" % slug
+    if not names:
+        return None, "aucun fichier GGUF dans « %s »" % slug
+    shard1 = [n for n in names if re.search(r"-0*1-of-\d+\.gguf$", n, re.I)]
+    return os.path.join(d, shard1[0] if shard1 else names[0]), None
+
+
+def local_total_size(store_dir, slug):
+    """Taille totale (octets) des fichiers GGUF d'un modèle local ; 0 si introuvable."""
+    d = local_dir(store_dir, slug)
+    if d is None:
+        return 0
+    total = 0
+    try:
+        for n in os.listdir(d):
+            if n.lower().endswith(".gguf"):
+                try:
+                    total += os.path.getsize(os.path.join(d, n))
+                except OSError:
+                    pass
+    except OSError:
+        return 0
+    return total
+
+
 # ------------------------------------------------------------------ réglages d'un moteur
 def extra_clean(text):
     """Options supplémentaires de llama-server : mots simples, jamais celles qui ouvrent le réseau, des fichiers ou un autre modèle."""
@@ -110,6 +153,11 @@ def config_clean(data, cur=None):
     start_timeout, unload_ollama, extra, cache_reuse, cache_ram, mlock, spec, draft_model, draft_max, draft_ngl. Les champs absents gardent leur valeur actuelle (ou celle par défaut)."""
     out = dict(DEFAULTS, **(cur or {}))
     data = data if isinstance(data, dict) else {}
+    if "source" in data:
+        s = str(data.get("source") or "ollama").strip()
+        if s not in ("ollama", "local"):
+            raise ValueError("source du modèle : « ollama » (installé dans Ollama) ou « local » (GGUF téléchargé pour le moteur)")
+        out["source"] = s
     if "id" in data or "id" not in out:
         i = str(data.get("id") or "").strip()
         if not ENGINE_ID_RE.match(i):
@@ -182,6 +230,8 @@ def config_clean(data, cur=None):
             raise ValueError("nom du modèle brouillon invalide")
         out["draft_model"] = m
     if out["spec"] == "draft":
+        if out["source"] == "local":
+            raise ValueError("décodage spéculatif avec modèle brouillon : indisponible pour un GGUF local (le brouillon se lit dans Ollama) ; utilisez « motifs répétés »")
         if not out["draft_model"]:
             raise ValueError("décodage spéculatif : choisissez le modèle brouillon")
         if out["draft_model"] == out["model"]:

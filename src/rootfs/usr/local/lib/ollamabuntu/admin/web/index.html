@@ -205,6 +205,19 @@
         </form>
         <p class="muted small">Les réglages proposés viennent du calcul d'ajustement (couches d'experts en mémoire système, contexte, cache en q8_0) ; vous pouvez les modifier ensuite.</p>
       </div>
+      <div class="card wide" data-admin data-panel="engine" data-label="Moteur MoE">
+        <h2>GGUF local (pour le moteur llama.cpp)</h2>
+        <p class="muted small">Certaines architectures récentes font planter l'import d'Ollama (« ollama create »). Ici, le fichier GGUF est téléchargé directement depuis Hugging Face dans un magasin à part, et un moteur llama.cpp le sert par son chemin — sans jamais passer par Ollama. Les modèles découpés en plusieurs morceaux (sharded) sont gérés : llama-server les recolle. Aucune limite de format. Les réglages du moteur (couches d'experts en mémoire système, contexte) sont à régler à la main : l'ajustement automatique lit la forme du modèle dans Ollama, indisponible ici.</p>
+        <div id="gguf-local-msg" class="small" aria-live="polite"></div>
+        <form id="gguf-local-form" class="row" autocomplete="off">
+          <label>Dépôt Hugging Face <input id="gguf-repo" placeholder="ex. unsloth/Qwen3.6-35B-A3B-GGUF"></label>
+          <button class="btn" type="submit">Voir les quantifications</button>
+        </form>
+        <div id="gguf-quants" class="hidden"></div>
+        <pre id="gguf-local-log" class="logbox hidden"></pre>
+        <h3>Modèles GGUF locaux</h3>
+        <div id="gguf-local-list"></div>
+      </div>
       <div class="card wide" data-admin data-panel="redirect" data-label="Redirections">
         <h2>Redirection de modèles</h2>
         <p class="muted small">Quand une application demande un modèle par son nom, la console peut le faire répondre par un autre : l'application n'a rien à changer. Exemple : toutes les demandes pour « gemma4:12b » servies par « Qwen3 ». Avec un pourcentage inférieur à 100, seule une partie des demandes est redirigée, pour comparer deux modèles en situation réelle. Les droits des clés d'accès s'appliquent au modèle demandé. Une règle ne s'enchaîne pas avec une autre.</p>

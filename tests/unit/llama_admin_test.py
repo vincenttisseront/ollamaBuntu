@@ -160,6 +160,23 @@ e7 = server.engine_save({"id": "qwen3-30b-a3b", "spec": "", "mlock": False, "cac
 ok(e7["spec"] == "" and e7["mlock"] is False and e7["cache_ram"] is None and e7["draft_bytes"] == 0, "décodage spéculatif désactivé, mémoire non verrouillée, cache d'invites au réglage de llama-server")
 ok("décodage spéculatif" in (raises(server.engine_save, {"id": "qwen3-30b-a3b", "spec": "x"}) or "") and server.engines_load()[0][0]["spec"] == "", "valeur invalide : refusée, rien n'est écrit")
 
+# --- moteur sur un GGUF local (téléchargé directement pour le moteur, hors Ollama : architectures qu'Ollama ne sait pas importer)
+server.GGUF_STORE = os.path.join(tmp, "gguf")
+_lm = os.path.join(server.GGUF_STORE, "qwen36-iq2-xs"); os.makedirs(_lm)
+for _ln in ["X-00001-of-00002.gguf", "X-00002-of-00002.gguf"]: open(os.path.join(_lm, _ln), "wb").write(b"g" * 1024)
+json.dump({"repo": "unsloth/Qwen3.6-35B-A3B-GGUF", "quant": "IQ2_XS", "size": 2048, "files": 2}, open(os.path.join(_lm, "meta.json"), "w"))
+ok("invalide" in (raises(server.engine_save, {"model": "../etc", "source": "local"}) or ""), "GGUF local : identifiant invalide refusé")
+ok("introuvable" in (raises(server.engine_save, {"model": "absent-local", "source": "local"}) or ""), "GGUF local absent du magasin : refusé")
+RUN.clear(); el = server.engine_save({"model": "qwen36-iq2-xs", "source": "local", "n_cpu_moe": 12, "ctx": 8192})
+ok(el["source"] == "local" and el["model"] == "qwen36-iq2-xs" and el["cpu_bytes"] == 0 and el["n_cpu_moe"] == 12 and any(c[:3] == ["systemctl", "enable", "--now"] for c in RUN), "moteur local créé sans passer par Ollama, réglages manuels, unité activée")
+ok("GGUF local" in (raises(server.engine_save, {"id": el["id"], "spec": "draft", "draft_model": "qwen3:0.6b"}) or ""), "brouillon Ollama sur un moteur local : refusé")
+lv = server.llama_view()
+ok(any(x["slug"] == "qwen36-iq2-xs" and x["engines"] == [el["id"]] and x["ready"] for x in lv["local"]), "vue d'ensemble : le GGUF local apparaît, prêt, avec son moteur")
+ok("utilisé par le moteur" in (raises(server.gguf_local_delete, "qwen36-iq2-xs") or ""), "GGUF local servi par un moteur : suppression refusée")
+server.engine_delete(el["id"])
+server.gguf_local_delete("qwen36-iq2-xs")
+ok(not os.path.isdir(_lm), "moteur supprimé puis GGUF local retiré du magasin")
+
 # --- états et actions
 ENGINE_STATE[11600] = {"state": "ready", "pid": 42, "inflight": 1, "requests": 7, "tail": ["x"], "error": ""}
 st = server.engine_status(e)

@@ -24,6 +24,7 @@ import llamacpp as L  # noqa: E402
 
 ETC = os.environ.get("OB_ETC", "/etc/ollamabuntu")
 MODELS_DIR = os.environ.get("OB_MODELS", "/usr/share/ollama/.ollama/models")
+GGUF_STORE = os.environ.get("OB_GGUF_STORE", "/var/lib/ollamabuntu/gguf")   # modèles GGUF téléchargés pour le moteur (hors Ollama)
 OLLAMA_MAIN = os.environ.get("OB_OLLAMA_MAIN", "127.0.0.1:11400")
 ENGINES_FILE = os.path.join(ETC, "engines.json")
 POOLS_FILE = os.path.join(ETC, "pools.json")
@@ -216,11 +217,18 @@ class Engine:
         try:
             cfg = self.cfg()
             binary = self.binary_path()
-            gguf, err = L.find_gguf(MODELS_DIR, cfg["model"])
-            if err:
-                raise EngineError(err)
-            if not os.path.isfile(gguf):
-                raise EngineError("fichier du modèle introuvable (%s) : réinstallez le modèle dans Ollama" % os.path.basename(gguf))
+            if cfg.get("source") == "local":
+                gguf, err = L.local_first_shard(GGUF_STORE, cfg["model"])
+                if err:
+                    raise EngineError(err)
+                if not os.path.isfile(gguf):
+                    raise EngineError("fichier GGUF local introuvable (%s) : retéléchargez le modèle" % os.path.basename(gguf))
+            else:
+                gguf, err = L.find_gguf(MODELS_DIR, cfg["model"])
+                if err:
+                    raise EngineError(err)
+                if not os.path.isfile(gguf):
+                    raise EngineError("fichier du modèle introuvable (%s) : réinstallez le modèle dans Ollama" % os.path.basename(gguf))
             if cfg.get("unload_ollama"):
                 unload_ollama()
             self.stop_others()
@@ -437,7 +445,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if st["state"] != "ready":
             return {"models": []}
         cfg = ENGINE.cfg()
-        size = os.path.getsize(st["gguf"]) if st["gguf"] and os.path.exists(st["gguf"]) else 0
+        if cfg.get("source") == "local":
+            size = L.local_total_size(GGUF_STORE, cfg["model"])   # modèle découpé : somme de tous les morceaux
+        else:
+            size = os.path.getsize(st["gguf"]) if st["gguf"] and os.path.exists(st["gguf"]) else 0
         cpu = int(cfg.get("cpu_bytes") or 0)
         return {"models": [{"name": cfg["model"], "model": cfg["model"], "size": size, "size_vram": max(0, size - cpu), "digest": "", "engine": "llama.cpp",
                             "details": {"format": "gguf", "family": "llama.cpp"}, "expires_at": ""}]}

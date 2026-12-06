@@ -72,6 +72,7 @@ KEY_FILE = os.path.join(TLS_DIR, "key.pem")
 OLLAMA_ENV = os.path.join(ETC, "ollama.env")
 JOBS_DIR = os.environ.get("OB_JOBS", "/var/lib/ollamabuntu/jobs")
 MODELS_DIR = os.environ.get("OB_MODELS", "/usr/share/ollama/.ollama/models")
+GGUF_STORE = os.environ.get("OB_GGUF_STORE", "/var/lib/ollamabuntu/gguf")   # GGUF téléchargés pour le moteur llama.cpp, hors Ollama (architectures qu'Ollama ne sait pas importer)
 OLLAMA_LIB = os.environ.get("OB_OLLAMA_LIB", "/usr/local/lib/ollama")   # ROCm : lib/ollama/rocm_v7_2 (versionné)
 OLLAMA_ADDR = os.environ.get("OB_OLLAMA", "127.0.0.1:11434")
 HTTPS_PORT = int(os.environ.get("OB_HTTPS_PORT", "443"))
@@ -224,6 +225,7 @@ done < /var/lib/ollamabuntu/fleet-pull.txt
 exit $rc
 """),
     "hf-sharded": ("Déploiement d'un modèle GGUF découpé", ""),
+    "gguf-local": ("Téléchargement d'un GGUF pour le moteur llama.cpp", ""),
     "appliance-update": ("Mise à jour de l'appliance depuis un CD/ISO ou une clé USB", "exec /usr/local/sbin/ollamabuntu-update --yes\n"),
     "appliance-update-online": ("Mise à jour de l'appliance depuis Internet (GitHub)", "exec /usr/bin/python3 /usr/local/lib/ollamabuntu/admin/updater.py apply --yes\n"),
     "config-reload": ("Rechargement après restauration de la configuration", "systemctl restart ollama.service ollamabuntu-router.service ollamabuntu-firewall.service || true\nexec systemctl restart ollamabuntu-admin.service\n"),
@@ -714,23 +716,34 @@ def engine_slug(model, taken):
 
 
 def engine_save(data):
-    """Crée ou modifie un moteur. Le modèle doit être installé dans Ollama (son fichier est lu sur place, jamais copié)."""
+    """Crée ou modifie un moteur. Source « ollama » : le modèle doit être installé dans Ollama (son fichier est lu sur place, jamais copié).
+    Source « local » : le moteur sert un GGUF du magasin local, téléchargé directement (utile pour les architectures qu'Ollama ne sait pas importer)."""
     with _engine_lock:
         engines, exclusive = engines_load()
         cur = next((e for e in engines if e.get("id") == data.get("id")), None) if data.get("id") else None
+        source = str(data.get("source") or (cur or {}).get("source") or "ollama")
         model = str(data.get("model") or (cur or {}).get("model") or "")
-        if not MODEL_RE.match(model):
-            raise ValueError("nom de modèle invalide")
-        mpath, err = llamacpp.find_gguf(MODELS_DIR, model)
-        if err:
-            raise ValueError(err)
-        if any(e.get("model") == model and e is not cur and e.get("id") != (cur or {}).get("id") for e in engines):
+        mpath = None
+        if source == "local":
+            if not llamacpp.GGUF_SLUG_RE.match(model):
+                raise ValueError("modèle GGUF local invalide")
+            mpath, err = llamacpp.local_first_shard(GGUF_STORE, model)
+            if err:
+                raise ValueError(err)
+        else:
+            if not MODEL_RE.match(model):
+                raise ValueError("nom de modèle invalide")
+            mpath, err = llamacpp.find_gguf(MODELS_DIR, model)
+            if err:
+                raise ValueError(err)
+        if any(e.get("model") == model and e.get("source", "ollama") == source and e is not cur and e.get("id") != (cur or {}).get("id") for e in engines):
             raise ValueError("ce modèle a déjà un moteur")
         d = dict(data)
         d.setdefault("model", model)
+        d["source"] = source
         if cur is None:
             d["id"] = engine_slug(model, {e.get("id") for e in engines})
-            sug = engine_suggest(model)
+            sug = engine_suggest(model) if source != "local" else {}   # l'ajustement automatique lit la forme du modèle dans Ollama : indisponible pour un GGUF local (réglez à la main)
             for k in ("n_cpu_moe", "ctx", "kv"):
                 if k not in d or d[k] in (None, "") and k != "n_cpu_moe":
                     if sug.get(k) is not None:
@@ -753,7 +766,7 @@ def engine_save(data):
             go = lambda b: ("%.1f" % (b / 2 ** 30)).replace(".", ",") + " Go"
             if main_size and cfg["draft_bytes"] > main_size * 0.5:
                 raise ValueError("le modèle brouillon (%s) doit être bien plus petit que le modèle principal (%s) : sinon il ralentit au lieu d'accélérer" % (go(cfg["draft_bytes"]), go(main_size)))
-        cfg["cpu_bytes"] = engine_cpu_bytes(model, cfg.get("n_cpu_moe"), cfg["ctx"], cfg["kv"], cfg["parallel"])
+        cfg["cpu_bytes"] = 0 if source == "local" else engine_cpu_bytes(model, cfg.get("n_cpu_moe"), cfg["ctx"], cfg["kv"], cfg["parallel"])
         new = [cfg if e.get("id") == cfg["id"] else e for e in engines] if cur is not None else engines + [cfg]
         engines_store(new, exclusive)
     unit = engine_unit(cfg["id"])
@@ -819,7 +832,7 @@ def llama_view():
             cands.append({"name": r["name"], "verdict": r["verdict"], "label": r["label"], "n_cpu_moe": r["n_cpu_moe"], "weights": r["weights"], "tps": r["tps"]})
     return {"binary": llama_binary(), "install": dict(_llama_inst, log=list(_llama_inst["log"])[-60:]), "engines": out, "exclusive": exclusive, "candidates": cands,
             "all_models": sorted(t["name"] for t in tags if not str(t.get("name", "")).endswith("-cloud") and not hidden_model(t.get("name", ""))),
-            "vulkan": vulkan_ready(), "gpus": hw_["gpus"], "repo": LLAMA_REPO}
+            "local": gguf_local_list(), "vulkan": vulkan_ready(), "gpus": hw_["gpus"], "repo": LLAMA_REPO}
 
 
 def _llama_log(msg):
@@ -6719,7 +6732,7 @@ def http_get(url, accept=None, timeout=15, data=None):
 HF_BASE = os.environ.get("OB_HF", "https://huggingface.co")
 HF_REPO_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
 UNCENSORED_RE = re.compile(r"uncensor|abliterat|unfilter|decensor|heretic|no[-_]?refusal|unrestrict", re.I)
-QUANT_RE = re.compile(r"(?:^|[-_.])((?:IQ|Q)\d(?:_[A-Z0-9]+)*|BF16|F16|F32)(?=[-_.]|$)", re.I)
+QUANT_RE = re.compile(r"(?:^|[-_.])((?:IQ|Q)\d(?:_[A-Z0-9]+)*|MXFP4(?:_[A-Z0-9]+)*|BF16|F16|F32)(?=[-_.]|$)", re.I)
 _hf_cache = {}
 
 
@@ -6848,7 +6861,7 @@ def hf_shard_info(repo, quant):
     quant = str(quant or "").upper()
     if not HF_REPO_RE.match(repo):
         raise ValueError("nom de dépôt invalide (utilisateur/dépôt)")
-    if not re.match(r"^(?:IQ|Q)\d(?:_[A-Z0-9]+)*$|^(?:BF16|F16|F32)$", quant):
+    if not re.match(r"^(?:IQ|Q)\d(?:_[A-Z0-9]+)*$|^MXFP4(?:_[A-Z0-9]+)*$|^(?:BF16|F16|F32)$", quant):
         raise ValueError("quantification invalide")
     info = hf_get("/api/models/%s?blobs=true" % repo)
     if info.get("gated"):
@@ -6902,6 +6915,120 @@ def hf_sharded_script(info, name):
     lines.append('echo ">>> Modèle déployé : %s"' % name)
     return "\n".join(lines) + "\n"
 
+
+# ------------------------------------------------------------------ magasin de GGUF locaux pour le moteur llama.cpp (hors Ollama)
+# Pourquoi : certaines architectures récentes (MoE de dernière génération) font planter « ollama create » à l'import. llama-server, lui,
+# les lit directement depuis les fichiers GGUF. On télécharge donc le GGUF dans un magasin à part et un moteur llama.cpp le sert par chemin.
+def gguf_slug(repo, quant, taken):
+    """Identifiant court d'un modèle GGUF local, à partir du nom de dépôt et de la quantification ; unique dans le magasin."""
+    base = re.sub(r"[^a-z0-9]+", "-", ("%s-%s" % (str(repo).split("/")[-1], quant)).lower()).strip("-")[:48] or "gguf"
+    i, cand = 1, base
+    while cand in taken:
+        i += 1
+        cand = "%s-%d" % (base[:48 - len(str(i)) - 1], i)
+    return cand
+
+
+def gguf_meta(slug):
+    """Métadonnées d'un modèle GGUF local (dépôt, quantification, taille, nombre de morceaux), ou {} si absentes."""
+    d = llamacpp.local_dir(GGUF_STORE, slug)
+    if d is None:
+        return {}
+    try:
+        with open(os.path.join(d, "meta.json"), encoding="utf-8") as f:
+            m = json.load(f)
+        return m if isinstance(m, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def gguf_local_list():
+    """Modèles GGUF du magasin local, avec leur taille réelle sur le disque et le(s) moteur(s) qui les servent."""
+    engines = engines_load()[0]
+    used = {}
+    for e in engines:
+        if e.get("source") == "local":
+            used.setdefault(str(e.get("model") or ""), []).append(e.get("id"))
+    out = []
+    try:
+        slugs = sorted(n for n in os.listdir(GGUF_STORE) if llamacpp.GGUF_SLUG_RE.match(n) and os.path.isdir(os.path.join(GGUF_STORE, n)))
+    except OSError:
+        slugs = []
+    for slug in slugs:
+        meta = gguf_meta(slug)
+        first, err = llamacpp.local_first_shard(GGUF_STORE, slug)
+        try:
+            nfiles = len([n for n in os.listdir(os.path.join(GGUF_STORE, slug)) if n.lower().endswith(".gguf")])
+        except OSError:
+            nfiles = 0
+        out.append({"slug": slug, "repo": str(meta.get("repo") or ""), "quant": str(meta.get("quant") or ""),
+                    "size": llamacpp.local_total_size(GGUF_STORE, slug), "files": nfiles,
+                    "ready": bool(first) and not err, "engines": used.get(slug, [])})
+    return out
+
+
+def hf_local_script(info, slug):
+    """Script de la tâche : télécharge chaque morceau GGUF depuis Hugging Face dans le magasin local, SANS « ollama create ».
+    Dépôt, quantification, chemins et identifiant sont validés en amont ; tout est mis entre guillemets. Écriture atomique (dossier temporaire puis renommage)."""
+    if not llamacpp.GGUF_SLUG_RE.match(slug):
+        raise ValueError("identifiant de modèle GGUF local invalide")
+    for fn in info["files"]:
+        if not HF_PATH_RE.match(fn) or not GGUF_NAME_RE.match(os.path.basename(fn)):
+            raise ValueError("chemin de fichier inattendu : %s" % fn)
+    repo = info["repo"]
+    allf = list(info["files"])
+    need = int(info["size"] * 1.1)
+    need_gb = need / (1024 ** 3)
+    meta = json.dumps({"repo": repo, "quant": info["quant"], "size": info["size"], "files": len(allf),
+                       "first": os.path.basename(allf[0]), "sharded": info["sharded"]}, ensure_ascii=False)
+    if "'" in meta:   # garantie : les champs validés n'ont pas d'apostrophe, donc l'insertion entre apostrophes est sûre
+        raise ValueError("métadonnées invalides")
+    lines = ["set -e",
+             'store=%s' % shlex.quote(GGUF_STORE),
+             'mkdir -p "$store"',
+             'tmp=$(mktemp -d "$store/.dl-XXXXXX"); trap \'rm -rf "$tmp"\' EXIT',
+             'echo ">>> Téléchargement de %s (%s) vers le magasin GGUF local : %d morceau(x), %.1f Go"' % (repo, info["quant"], len(allf), info["size"] / (1024 ** 3)),
+             'avail=$(df -PB1 "$store" | awk \'NR==2{print $4}\')',
+             'need=%d' % need,
+             'if [ "${avail:-0}" -lt "$need" ]; then echo ">>> ERREUR : espace disque insuffisant (environ %.0f Go nécessaires)."; exit 1; fi' % need_gb]
+    for i, fn in enumerate(allf):
+        base = os.path.basename(fn)
+        url = "%s/%s/resolve/main/%s" % (HF_BASE, repo, urllib.parse.quote(fn))   # quote garde les « / » du sous-dossier éventuel
+        lines.append('echo ">>> Téléchargement %d/%d : %s"' % (i + 1, len(allf), base))
+        lines.append('curl -fL --retry 3 --progress-bar -o "$tmp/%s" "%s"' % (base, url))
+    lines.append('printf \'%%s\' \'%s\' > "$tmp/meta.json"' % meta)
+    lines.append('dest="$store/%s"' % slug)
+    lines.append('rm -rf "$dest"')
+    lines.append('mv "$tmp" "$dest"')
+    lines.append('echo ">>> Modèle GGUF local prêt : %s — créez un moteur llama.cpp qui le sert."' % slug)
+    return "\n".join(lines) + "\n"
+
+
+def gguf_local_pull(repo, quant):
+    """Lance le téléchargement d'une quantification GGUF dans le magasin local. Retourne les infos de la tâche."""
+    info = hf_shard_info(str(repo or "").strip(), str(quant or "").strip())
+    taken = set()
+    try:
+        taken = {n for n in os.listdir(GGUF_STORE) if os.path.isdir(os.path.join(GGUF_STORE, n))}
+    except OSError:
+        pass
+    slug = gguf_slug(info["repo"], info["quant"], taken)
+    jid = start_job("gguf-local", hf_local_script(info, slug))
+    fit = assess_fit(info["size"], capacity())
+    return {"job": jid, "slug": slug, "files": len(info["files"]), "size": info["size"], "sharded": info["sharded"], "fit": fit}
+
+
+def gguf_local_delete(slug):
+    """Supprime un modèle GGUF local du magasin. Refuse si un moteur le sert encore."""
+    slug = str(slug or "")
+    d = llamacpp.local_dir(GGUF_STORE, slug)
+    if d is None or not os.path.isdir(d):
+        raise ValueError("modèle GGUF local introuvable")
+    using = [e.get("id") for e in engines_load()[0] if e.get("source") == "local" and str(e.get("model") or "") == slug]
+    if using:
+        raise ValueError("ce GGUF est utilisé par le moteur « %s » : supprimez d'abord le moteur" % using[0])
+    shutil.rmtree(d, ignore_errors=True)
+    return {"slug": slug}
 
 
 def ubuntu_scores(obj, out):
@@ -8318,6 +8445,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == "/api/llama/delete":
                 engine_delete(str(data.get("id") or ""))
                 return self.send_json(200, {"ok": True})
+            if path == "/api/llama/gguf-pull":
+                res = gguf_local_pull(data.get("repo"), data.get("quant"))
+                print("GGUF local : téléchargement de %s:%s (%d morceau(x)) par %s" % (str(data.get("repo"))[:80], str(data.get("quant"))[:20], res["files"], user), flush=True)
+                return self.send_json(200, dict(res, ok=True))
+            if path == "/api/llama/gguf-delete":
+                return self.send_json(200, dict(gguf_local_delete(data.get("slug")), ok=True))
             if path == "/api/power/config":
                 return self.send_json(200, {"ok": True, "settings": power_save(data)})
             if path == "/api/power/server":
