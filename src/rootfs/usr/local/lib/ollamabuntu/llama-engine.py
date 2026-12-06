@@ -461,6 +461,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return {"models": [{"name": cfg["model"], "model": cfg["model"], "modified_at": iso_time(time.time()), "size": size, "digest": model_digest(cfg["model"]),
                             "details": {"format": "gguf", "family": "llama.cpp"}}]}
 
+    def show(self):
+        """/api/show : fiche du modèle servi (les applications l'appellent après la liste pour connaître le contexte et les capacités ; Ollama ne connaît pas toujours ce modèle)."""
+        cfg = ENGINE.cfg()
+        return {"modelfile": "# modèle servi par llama.cpp\nFROM %s\n" % cfg["model"], "parameters": "num_ctx %d" % int(cfg.get("ctx") or 0), "template": "",
+                "details": {"format": "gguf", "family": "llama.cpp", "families": ["llama.cpp"], "parameter_size": "", "quantization_level": ""},
+                "model_info": {"general.architecture": "llama.cpp", "llama.context_length": int(cfg.get("ctx") or 0)},
+                "capabilities": ["completion", "tools"], "modified_at": iso_time(time.time())}
+
     @staticmethod
     def expires_at(cfg):
         """Date d'expiration au format RFC 3339 (le client `ollama ps` refuse une date vide) : fin du délai d'inactivité, ou très loin si le moteur ne s'arrête pas seul."""
@@ -504,6 +512,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.reply(200, {"ok": True})
             except EngineError as e:
                 return self.reply(503, {"error": str(e)})
+        if path == "/api/show":
+            return self.reply(200, self.show())
         if path in ("/api/chat", "/api/generate"):
             return self.ollama_call("chat" if path == "/api/chat" else "generate", raw)
         if path in ("/v1/chat/completions", "/v1/completions"):

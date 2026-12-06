@@ -116,6 +116,8 @@ ok(_re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", ps["expires_at"]) is not No
 tg = json.loads(req("GET", "/api/tags")[2])["models"][0]
 ok(tg["name"] == MODEL and _re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", tg["modified_at"]) is not None, "/api/tags : modèle du moteur, modified_at valide")
 ok(_re.fullmatch(r"[0-9a-f]{64}", tg["digest"]) is not None, "/api/tags : digest de 64 caractères")
+sh = req("POST", "/api/show", {"model": MODEL}); shd = json.loads(sh[2])
+ok(sh[0] == 200 and shd["model_info"]["llama.context_length"] == 8192 and "completion" in shd["capabilities"], "/api/show : fiche du modèle servie par le moteur (contexte, capacités), sans passer par Ollama")
 
 # --- demande suivante : pas de redémarrage, réponse complète
 code, h, raw = req("POST", "/api/chat", {"model": MODEL, "stream": False, "messages": [{"role": "user", "content": "encore"}]})
@@ -133,7 +135,7 @@ code, _, raw = req("POST", "/api/generate", {"model": MODEL, "prompt": "x", "raw
 ok(code == 400 and "raw" in json.loads(raw)["error"], "mode brut : 400 explicite")
 code, _, raw = req("POST", "/api/chat", b"" if False else {"model": MODEL})
 ok(code == 400 and "messages" in json.loads(raw)["error"], "demande sans messages : 400")
-code, _, raw = req("POST", "/api/show", {"model": MODEL}); ok(code == 200 and json.loads(raw) == {"relayed": "/api/show", "model": MODEL}, "/api/show : relayé à Ollama (le modèle y est installé)")
+code, _, raw = req("POST", "/api/embed", {"model": MODEL}); ok(code == 200 and json.loads(raw) == {"relayed": "/api/embed", "model": MODEL}, "/api/embed : relayé à Ollama (le modèle y est installé)")
 code, _, raw = req("POST", "/api/embed", {"model": MODEL, "input": "x"}); ok(code == 200 and json.loads(raw)["relayed"] == "/api/embed", "/api/embed : relayé à Ollama")
 code, _, raw = req("GET", "/api/tags"); ok(code == 200 and json.loads(raw)["models"][0]["name"] == MODEL, "/api/tags : relayé")
 code, h, raw = req("POST", "/v1/chat/completions", {"model": MODEL, "stream": True, "messages": [{"role": "user", "content": "x"}]})
