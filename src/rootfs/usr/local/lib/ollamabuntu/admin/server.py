@@ -6886,6 +6886,21 @@ def hf_shard_info(repo, quant):
             "sharded": len(files) > 1, "mmproj": mmproj}
 
 
+def hf_download_lines(repo, files):
+    """Lignes shell qui téléchargent chaque morceau dans « $tmp », avec reprise : un morceau terminé est repéré par un fichier « .ok » et n'est pas retéléchargé
+    quand on relance ; un morceau interrompu reprend où il s'est arrêté (« -C - »). Toutes les erreurs de curl sont retentées, y compris une résolution DNS
+    qui échoue (que « --retry » seul ne retente pas). Après épuisement des essais : message clair, et les morceaux déjà reçus sont conservés."""
+    out = ['dlfail() { echo ">>> ERREUR : téléchargement de $1 impossible. Si le message dit « Could not resolve host » : le DNS ou le pare-feu du réseau bloque Hugging Face '
+           '(autorisez *.huggingface.co et *.hf.co). Relancez : les morceaux déjà reçus sont conservés et le téléchargement reprend."; exit 1; }']
+    for i, fn in enumerate(files):
+        base = os.path.basename(fn)
+        url = "%s/%s/resolve/main/%s" % (HF_BASE, repo, urllib.parse.quote(fn))   # quote garde les « / » du sous-dossier éventuel
+        out.append('echo ">>> Téléchargement %d/%d : %s"' % (i + 1, len(files), base))
+        out.append('if [ -f "$tmp/%s.ok" ]; then echo ">>> déjà reçu"; else curl -fL --retry 8 --retry-delay 5 --retry-all-errors -C - --progress-bar -o "$tmp/%s" "%s" '
+                   '|| dlfail "%s"; touch "$tmp/%s.ok"; fi' % (base, base, url, base, base))   # tous les morceaux à plat dans $tmp : llama.cpp les recolle par leur nom
+    return out
+
+
 def hf_sharded_script(info, name):
     """Script de la tâche : télécharge chaque morceau depuis Hugging Face puis importe le modèle dans Ollama (ollama create).
     Les entrées (dépôt, quantification, chemins de fichiers, nom cible) sont validées en amont ; tout est mis entre guillemets."""
@@ -6898,20 +6913,17 @@ def hf_sharded_script(info, name):
     need_gb = info["size"] * 2.2 / (1024 ** 3)
     first = os.path.basename(info["files"][0])
     lines = ["set -e",
-             'tmp=$(mktemp -d /var/tmp/ob-gguf.XXXXXX); trap \'rm -rf "$tmp"\' EXIT',
+             'find /var/tmp -maxdepth 1 -name "ob-gguf-*" -mtime +7 -exec rm -rf {} + 2>/dev/null || true',
+             'tmp=/var/tmp/ob-gguf-%s; mkdir -p "$tmp"' % hashlib.sha1(name.encode()).hexdigest()[:12],   # dossier stable : une relance reprend les morceaux déjà reçus
              'echo ">>> Déploiement de %s (%s) : %d morceau(x), %.1f Go"' % (repo, info["quant"], len(info["files"]), info["size"] / (1024 ** 3)),
              'avail=$(df -PB1 "$(dirname "%s")" | awk \'NR==2{print $4}\')' % MODELS_DIR,
              'need=%d' % int(info["size"] * 2.2),
              'if [ "${avail:-0}" -lt "$need" ]; then echo ">>> ERREUR : espace disque insuffisant (environ %.0f Go nécessaires)."; exit 1; fi' % need_gb]
-    allf = list(info["files"])
-    for i, fn in enumerate(allf):
-        base = os.path.basename(fn)
-        url = "%s/%s/resolve/main/%s" % (HF_BASE, repo, urllib.parse.quote(fn))   # quote garde les « / » du sous-dossier
-        lines.append('echo ">>> Téléchargement %d/%d : %s"' % (i + 1, len(allf), base))
-        lines.append('curl -fL --retry 3 --progress-bar -o "$tmp/%s" "%s"' % (base, url))   # tous les morceaux à plat dans $tmp : llama.cpp les recolle par leur nom
+    lines += hf_download_lines(repo, list(info["files"]))
     lines.append('printf \'FROM %s\\n\' "$tmp/%s" > "$tmp/Modelfile"' % ("%s", first))
     lines.append('echo ">>> Import dans Ollama : %s"' % name)
     lines.append("OLLAMA_HOST=127.0.0.1:11434 /usr/local/bin/ollama create '%s' -f \"$tmp/Modelfile\"" % name)
+    lines.append('rm -rf "$tmp"')
     lines.append('echo ">>> Modèle déployé : %s"' % name)
     return "\n".join(lines) + "\n"
 
@@ -6986,16 +6998,14 @@ def hf_local_script(info, slug):
     lines = ["set -e",
              'store=%s' % shlex.quote(GGUF_STORE),
              'mkdir -p "$store"',
-             'tmp=$(mktemp -d "$store/.dl-XXXXXX"); trap \'rm -rf "$tmp"\' EXIT',
+             'find "$store" -maxdepth 1 -name ".part-*" -mtime +7 -exec rm -rf {} + 2>/dev/null || true',
+             'tmp="$store/.part-%s"; mkdir -p "$tmp"' % slug,   # dossier partiel stable : une relance reprend les morceaux déjà reçus
              'echo ">>> Téléchargement de %s (%s) vers le magasin GGUF local : %d morceau(x), %.1f Go"' % (repo, info["quant"], len(allf), info["size"] / (1024 ** 3)),
              'avail=$(df -PB1 "$store" | awk \'NR==2{print $4}\')',
              'need=%d' % need,
              'if [ "${avail:-0}" -lt "$need" ]; then echo ">>> ERREUR : espace disque insuffisant (environ %.0f Go nécessaires)."; exit 1; fi' % need_gb]
-    for i, fn in enumerate(allf):
-        base = os.path.basename(fn)
-        url = "%s/%s/resolve/main/%s" % (HF_BASE, repo, urllib.parse.quote(fn))   # quote garde les « / » du sous-dossier éventuel
-        lines.append('echo ">>> Téléchargement %d/%d : %s"' % (i + 1, len(allf), base))
-        lines.append('curl -fL --retry 3 --progress-bar -o "$tmp/%s" "%s"' % (base, url))
+    lines += hf_download_lines(repo, allf)
+    lines.append('rm -f "$tmp"/*.ok')
     lines.append('printf \'%%s\' \'%s\' > "$tmp/meta.json"' % meta)
     lines.append('dest="$store/%s"' % slug)
     lines.append('rm -rf "$dest"')

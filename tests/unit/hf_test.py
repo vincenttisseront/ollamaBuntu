@@ -116,4 +116,32 @@ ok(not os.path.isdir(_md) and server.gguf_local_list() == [], "suppression : dos
 try: server.gguf_local_delete("../etc"); ok(False, "suppression d'un identifiant piégé refusée")
 except ValueError: ok(True, "suppression d'un identifiant piégé refusée")
 _sh.rmtree(server.GGUF_STORE, ignore_errors=True)
+# --- reprise et nouvelles tentatives : erreur DNS passagère (« Could not resolve host ») sur le 2e morceau, puis relance
+ok("--retry-all-errors" in lsc and "-C -" in lsc and 'trap' not in lsc and '.part-q36-iq2-xs' in lsc, "script local : toutes les erreurs retentées (DNS compris), reprise « -C - », dossier partiel conservé à l'échec")
+ok("--retry-all-errors" in ssc and "-C -" in ssc and 'trap' not in ssc and "/var/tmp/ob-gguf-" in ssc, "script d'import : mêmes garanties de reprise")
+import subprocess as _sp, stat as _st
+_bin = _tf.mkdtemp(); _cnt = os.path.join(_bin, "calls.log"); _once = os.path.join(_bin, "failed-once")
+_shim = os.path.join(_bin, "curl")
+open(_shim, "w").write("""#!/bin/bash
+out=""; url=""
+while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; -*) shift;; *) url="$1"; shift;; esac; done
+echo "$url" >> %s
+if [[ "$url" == *-00002-of-* && ! -f %s ]]; then touch %s; echo "curl: (6) Could not resolve host: us.aws.cdn.hf.co" >&2; exit 6; fi
+printf 'DATA' > "$out"
+""" % (_cnt, _once, _once))
+os.chmod(_shim, os.stat(_shim).st_mode | _st.S_IEXEC)
+server.GGUF_STORE = _tf.mkdtemp()
+_script = server.hf_local_script(su, "q36-iq2-xs")
+_env = dict(os.environ, PATH=_bin + ":" + os.environ["PATH"])
+_r1 = _sp.run(["bash", "-c", _script], capture_output=True, text=True, env=_env)
+_part = os.path.join(server.GGUF_STORE, ".part-q36-iq2-xs")
+ok(_r1.returncode != 0 and "ERREUR" in _r1.stdout and "Could not resolve host" in _r1.stdout and "autorisez" in _r1.stdout, "échec réseau : arrêt avec un message clair (ERREUR, DNS, quoi autoriser)")
+ok(os.path.isfile(os.path.join(_part, "Qwen-UD-IQ2_XS-00001-of-00002.gguf.ok")) and not os.path.isdir(os.path.join(server.GGUF_STORE, "q36-iq2-xs")), "le 1er morceau reçu est conservé, le modèle n'est pas publié à moitié")
+_calls1 = len(open(_cnt).read().split())
+_r2 = _sp.run(["bash", "-c", _script], capture_output=True, text=True, env=_env)
+_calls2 = len(open(_cnt).read().split()) - _calls1
+ok(_r2.returncode == 0 and _calls2 == 1 and "déjà reçu" in _r2.stdout, "relance : le 1er morceau n'est pas retéléchargé (1 seule requête), le 2e passe")
+_dest = os.path.join(server.GGUF_STORE, "q36-iq2-xs")
+ok(sorted(os.listdir(_dest)) == ["Qwen-UD-IQ2_XS-00001-of-00002.gguf", "Qwen-UD-IQ2_XS-00002-of-00002.gguf", "meta.json"] and not os.path.exists(_part), "modèle publié : 2 morceaux + meta.json, plus de marqueurs ni de dossier partiel")
+_sh.rmtree(server.GGUF_STORE, ignore_errors=True); _sh.rmtree(_bin, ignore_errors=True)
 print("%d contrôles réussis" % n)
