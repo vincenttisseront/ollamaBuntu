@@ -15,6 +15,10 @@ INFO = {"id": "bart/Llama-3.2-3B-GGUF", "tags": ["gguf"], "siblings": [
     {"rfilename": "Llama-3.2-3B-IQ3_XS.gguf", "size": 1300}, {"rfilename": "mmproj-F16.gguf", "size": 5}, {"rfilename": "README.md", "size": 1},
     {"rfilename": "big-Q6_K-00001-of-00002.gguf", "size": 10}, {"rfilename": "big-Q6_K-00002-of-00002.gguf", "size": 7}]}
 ST = {"id": "Org/Llama-3.2-3B", "tags": ["safetensors"], "siblings": [{"rfilename": "model-00001-of-00002.safetensors", "size": 4000}, {"rfilename": "config.json", "size": 1}]}
+SUB = {"id": "uns/Big-GGUF", "tags": ["gguf"], "siblings": [
+    {"rfilename": "UD-IQ2_XS/Qwen-UD-IQ2_XS-00002-of-00002.gguf", "size": 90},
+    {"rfilename": "UD-IQ2_XS/Qwen-UD-IQ2_XS-00001-of-00002.gguf", "size": 110},
+    {"rfilename": "mmproj-F16.gguf", "size": 5}, {"rfilename": "README.md", "size": 1}]}
 EMPTY = {"id": "Org/Zzz-Modele", "tags": [], "siblings": [{"rfilename": "README.md", "size": 1}]}
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -22,6 +26,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path.startswith("/api/models?"): body, code = LIST, 200
         elif self.path.startswith("/api/models/bart/Llama-3.2-3B-GGUF"): body, code = INFO, 200
         elif self.path.startswith("/api/models/Org/Llama-3.2-3B"): body, code = ST, 200
+        elif self.path.startswith("/api/models/uns/Big-GGUF"): body, code = SUB, 200
         elif self.path.startswith("/api/models/Org/Zzz-Modele"): body, code = EMPTY, 200
         else: body, code = {}, 404
         raw = json.dumps(body).encode(); self.send_response(code); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
@@ -70,4 +75,12 @@ try: server.hf_sharded_script({"repo": "a/b", "quant": "Q4_K_M", "files": ["x; r
 except ValueError: ok(True, "nom de fichier malveillant refusé")
 try: server.hf_sharded_script(si, "bad name'; rm"); ok(False, "nom cible malveillant refusé")
 except ValueError: ok(True, "nom cible malveillant refusé")
+# dépôt qui range la quantification dans un sous-dossier (unsloth) : chemins complets gardés, morceaux ordonnés
+su = server.hf_shard_info("uns/Big-GGUF", "IQ2_XS")
+ok(su["files"] == ["UD-IQ2_XS/Qwen-UD-IQ2_XS-00001-of-00002.gguf", "UD-IQ2_XS/Qwen-UD-IQ2_XS-00002-of-00002.gguf"] and su["sharded"] is True and su["size"] == 200,
+   "quantification en sous-dossier : morceaux trouvés, chemins complets, ordre correct")
+ssc = server.hf_sharded_script(su, "hf.co/uns/Big-GGUF:IQ2_XS")
+ok("resolve/main/UD-IQ2_XS/Qwen-UD-IQ2_XS-00001-of-00002.gguf" in ssc, "script : l'URL garde le sous-dossier")
+ok('-o "$tmp/Qwen-UD-IQ2_XS-00001-of-00002.gguf"' in ssc and '"$tmp/Qwen-UD-IQ2_XS-00001-of-00002.gguf" > "$tmp/Modelfile"' in ssc,
+   "script : fichiers à plat dans le dossier temporaire (nom de base), FROM le 1er morceau")
 print("%d contrôles réussis" % n)

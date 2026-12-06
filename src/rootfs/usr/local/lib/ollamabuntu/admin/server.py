@@ -6837,11 +6837,13 @@ def hf_gguf_alternatives(repo, limit=5):
 
 SHARD_RE = re.compile(r"-(\d{3,5})-of-(\d{3,5})\.gguf$", re.I)
 GGUF_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.gguf$")
+# chemin d'un fichier dans un dépôt HF : jusqu'à 4 sous-dossiers sûrs (ex. « UD-IQ2_XS/ ») puis le .gguf. Exclut « .. » (chaque segment commence par un alphanumérique).
+HF_PATH_RE = re.compile(r"^(?:[A-Za-z0-9][A-Za-z0-9._-]{0,120}/){0,4}[A-Za-z0-9][A-Za-z0-9._-]{0,180}\.gguf$")
 
 
 def hf_shard_info(repo, quant):
-    """Fichiers GGUF (dans l'ordre), taille totale et nombre de morceaux d'une quantification d'un dépôt HF.
-    Sert à déployer un dépôt « sharded » (GGUF découpé) qu'Ollama ne sait pas tirer directement."""
+    """Fichiers GGUF (chemins complets dans le dépôt, dans l'ordre), taille totale et nombre de morceaux d'une quantification d'un dépôt HF.
+    Gère les dépôts qui rangent chaque quantification dans un sous-dossier (unsloth). Sert à déployer un GGUF découpé qu'Ollama ne sait pas tirer."""
     repo = str(repo or "").strip()
     quant = str(quant or "").upper()
     if not HF_REPO_RE.match(repo):
@@ -6855,7 +6857,7 @@ def hf_shard_info(repo, quant):
     for f in info.get("siblings") or []:
         name = str(f.get("rfilename") or "")
         base = os.path.basename(name)
-        if "/" in name or not name.lower().endswith(".gguf") or not GGUF_NAME_RE.match(base):
+        if not name.lower().endswith(".gguf") or not HF_PATH_RE.match(name):
             continue
         if "mmproj" in base.lower():
             mmproj = base
@@ -6863,7 +6865,7 @@ def hf_shard_info(repo, quant):
         m = QUANT_RE.search(base)
         if not m or m.group(1).upper() != quant:
             continue
-        files.append((base, int(f.get("size") or 0)))
+        files.append((name, int(f.get("size") or 0)))
     if not files:
         raise ValueError("quantification %s introuvable dans %s" % (quant, repo))
     files.sort(key=lambda x: (int(SHARD_RE.search(x[0]).group(1)) if SHARD_RE.search(x[0]) else 0, x[0]))
@@ -6873,15 +6875,15 @@ def hf_shard_info(repo, quant):
 
 def hf_sharded_script(info, name):
     """Script de la tâche : télécharge chaque morceau depuis Hugging Face puis importe le modèle dans Ollama (ollama create).
-    Les entrées (dépôt, quantification, noms de fichiers, nom cible) sont validées en amont ; tout est mis entre guillemets."""
+    Les entrées (dépôt, quantification, chemins de fichiers, nom cible) sont validées en amont ; tout est mis entre guillemets."""
     if not MODEL_RE.match(name) or "'" in name:
         raise ValueError("nom de modèle cible invalide")
     for fn in info["files"]:
-        if not GGUF_NAME_RE.match(fn):
-            raise ValueError("nom de fichier inattendu : %s" % fn)
+        if not HF_PATH_RE.match(fn) or not GGUF_NAME_RE.match(os.path.basename(fn)):
+            raise ValueError("chemin de fichier inattendu : %s" % fn)
     repo = info["repo"]
     need_gb = info["size"] * 2.2 / (1024 ** 3)
-    first = info["files"][0]
+    first = os.path.basename(info["files"][0])
     lines = ["set -e",
              'tmp=$(mktemp -d /var/tmp/ob-gguf.XXXXXX); trap \'rm -rf "$tmp"\' EXIT',
              'echo ">>> Déploiement de %s (%s) : %d morceau(x), %.1f Go"' % (repo, info["quant"], len(info["files"]), info["size"] / (1024 ** 3)),
@@ -6890,9 +6892,10 @@ def hf_sharded_script(info, name):
              'if [ "${avail:-0}" -lt "$need" ]; then echo ">>> ERREUR : espace disque insuffisant (environ %.0f Go nécessaires)."; exit 1; fi' % need_gb]
     allf = list(info["files"])
     for i, fn in enumerate(allf):
-        url = "%s/%s/resolve/main/%s" % (HF_BASE, repo, urllib.parse.quote(fn))
-        lines.append('echo ">>> Téléchargement %d/%d : %s"' % (i + 1, len(allf), fn))
-        lines.append('curl -fL --retry 3 --progress-bar -o "$tmp/%s" "%s"' % (fn, url))
+        base = os.path.basename(fn)
+        url = "%s/%s/resolve/main/%s" % (HF_BASE, repo, urllib.parse.quote(fn))   # quote garde les « / » du sous-dossier
+        lines.append('echo ">>> Téléchargement %d/%d : %s"' % (i + 1, len(allf), base))
+        lines.append('curl -fL --retry 3 --progress-bar -o "$tmp/%s" "%s"' % (base, url))   # tous les morceaux à plat dans $tmp : llama.cpp les recolle par leur nom
     lines.append('printf \'FROM %s\\n\' "$tmp/%s" > "$tmp/Modelfile"' % ("%s", first))
     lines.append('echo ">>> Import dans Ollama : %s"' % name)
     lines.append("OLLAMA_HOST=127.0.0.1:11434 /usr/local/bin/ollama create '%s' -f \"$tmp/Modelfile\"" % name)
