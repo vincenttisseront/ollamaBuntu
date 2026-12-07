@@ -227,4 +227,13 @@ ok("qwen4" in L.diagnose_failure(_J) and "dernière version" in L.diagnose_failu
 ok("--n-cpu-moe" in L.diagnose_failure(["ggml_vulkan: Device memory allocation failed", "ErrorOutOfDeviceMemory"]) and "--n-cpu-moe" in L.diagnose_failure(["hipMalloc failed: out of memory"]), "mémoire insuffisante : piste --n-cpu-moe")
 ok("corrompu" in L.diagnose_failure(["tensor 'blk.3.ffn_up_exps.weight' data is not within the file bounds, model is corrupted or incomplete"]) and "retélécharg" in L.diagnose_failure(["gguf_init_from_file: invalid magic characters"]), "fichier incomplet ou corrompu : à retélécharger")
 ok(L.diagnose_failure(["srv load_model: failed to load model"]) == "" and L.diagnose_failure([]) == "" and L.diagnose_failure(None) == "", "cause non reconnue : aucun diagnostic inventé")
+import tempfile as _tf
+_t = _tf.mkdtemp(); _b = os.path.join(_t, "bin"); os.makedirs(_b); _ol = os.path.join(_t, "ollama"); os.makedirs(os.path.join(_ol, "rocm_v7_2")); _bin = os.path.join(_b, "llama-server")
+ok(L.runtime_lib_dirs(_bin, _ol) == [_b] and L.hip_missing(_bin, _ol) == "", "binaire sans HIP : seul son dossier, aucun avertissement")
+open(os.path.join(_b, "libggml-hip.so"), "w").close()
+ok(L.runtime_lib_dirs(_bin, _ol) == [_b, os.path.join(_ol, "rocm_v7_2")], "binaire ROCm : les bibliothèques ROCm d'Ollama sont ajoutées")
+ok("processeur" in L.hip_missing(_bin, _ol), "ROCm sans libamdhip64 : avertissement (le calcul retombe sur le processeur)")
+open(os.path.join(_ol, "rocm_v7_2", "libamdhip64.so.7"), "w").close()
+ok(L.hip_missing(_bin, _ol) == "", "libamdhip64 d'Ollama trouvée : pas d'avertissement")
+
 print("\n%d vérifications réussies" % n)

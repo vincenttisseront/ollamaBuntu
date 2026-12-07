@@ -27,6 +27,34 @@ MANAGED_EXTRA = {"-c": "Contexte par requête", "--ctx-size": "Contexte par requ
 EXTRA_TOKEN = re.compile(r"^[-A-Za-z0-9_.,:/=+*|\\()\[\]^]{1,120}$")   # ni $ ni ; ni & ni redirection : jamais passé à un interpréteur, mais on ne laisse rien passer
 PORT_RANGE = (11600, 11699)           # démons moteurs (compatibles Ollama)
 BACKEND_RANGE = (11700, 11799)        # llama-server lui-même (jamais joignable depuis le réseau)
+OLLAMA_LIB = os.environ.get("OB_OLLAMA_LIB", "/usr/local/lib/ollama")   # Ollama y range ses bibliothèques ROCm (rocm_v7_2…), absentes de /opt/rocm
+
+
+def runtime_lib_dirs(binary, ollama_lib=None):
+    """Dossiers de bibliothèques pour lancer llama-server : le sien, plus les bibliothèques ROCm d'Ollama quand le binaire est une version
+    ROCm/HIP (sans elles, il charge le processeur sans rien dire : le GPU reste inutilisé)."""
+    import glob
+    d = os.path.dirname(binary)
+    dirs = [d]
+    if os.path.exists(os.path.join(d, "libggml-hip.so")):
+        base = ollama_lib or OLLAMA_LIB
+        dirs += sorted(glob.glob(os.path.join(base, "rocm*")), reverse=True) + [p for p in (os.path.join(base, "rocm"),) if os.path.isdir(p)]
+        dirs = list(dict.fromkeys(dirs))
+    return dirs
+
+
+def hip_missing(binary, ollama_lib=None):
+    """Message d'avertissement si le binaire est une version ROCm sans bibliothèque HIP trouvable, sinon ''."""
+    import glob
+    d = os.path.dirname(binary)
+    if not os.path.exists(os.path.join(d, "libggml-hip.so")):
+        return ""
+    for x in runtime_lib_dirs(binary, ollama_lib)[1:] + ["/opt/rocm/lib", "/usr/lib/x86_64-linux-gnu"]:
+        if glob.glob(os.path.join(x, "libamdhip64.so*")):
+            return ""
+    return "binaire ROCm sans bibliothèques ROCm (libamdhip64 introuvable) : le calcul se fera sur le processeur, pas sur le GPU"
+
+
 DEFAULTS = {"source": "ollama", "ctx": 8192, "parallel": 1, "ngl": 999, "n_cpu_moe": None, "kv": "q8_0", "flash": True, "threads": 0, "idle_min": 15,
             "start_timeout": 300, "unload_ollama": True, "boot": False, "extra": "",
             # accélération : réutilisation des débuts d'invite déjà calculés, mémoire verrouillée, décodage spéculatif

@@ -164,7 +164,7 @@ class Engine:
         except OSError:
             key = (binary, 0)
         if key != self._caps_key:
-            env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(binary) + os.pathsep + os.environ.get("LD_LIBRARY_PATH", ""))
+            env = dict(os.environ, LD_LIBRARY_PATH=os.pathsep.join(L.runtime_lib_dirs(binary) + [os.environ.get("LD_LIBRARY_PATH", "")]))
             try:
                 r = subprocess.run([binary, "--help"], capture_output=True, text=True, timeout=30, env=env, cwd=os.path.dirname(binary))
                 text = (r.stdout or "") + (r.stderr or "")
@@ -252,9 +252,13 @@ class Engine:
             args, warns = L.build_args(cfg, caps, binary, gguf, draft_gguf=draft)
             self.spec_drafted = self.spec_accepted = 0
             self.args, self.warnings, self.gguf, self.binary = args, warns, gguf, binary
+            hm = L.hip_missing(binary)
+            if hm:
+                warns = list(warns) + [hm]
+                self.warnings = warns
             for w in warns:
                 say("avertissement : " + w)
-            env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(binary) + os.pathsep + os.environ.get("LD_LIBRARY_PATH", ""))
+            env = dict(os.environ, LD_LIBRARY_PATH=os.pathsep.join(L.runtime_lib_dirs(binary) + [os.environ.get("LD_LIBRARY_PATH", "")]))
             self.tail.clear()
             say("démarrage de llama-server : %s" % " ".join(args[1:]))
             proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, cwd=os.path.dirname(binary), text=True, errors="replace")
