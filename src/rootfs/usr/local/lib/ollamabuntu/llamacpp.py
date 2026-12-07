@@ -56,7 +56,7 @@ def hip_missing(binary, ollama_lib=None):
 
 
 DEFAULTS = {"source": "ollama", "ctx": 8192, "parallel": 1, "ngl": 999, "n_cpu_moe": None, "kv": "q8_0", "flash": True, "threads": 0, "idle_min": 15,
-            "start_timeout": 300, "unload_ollama": True, "boot": False, "extra": "",
+            "start_timeout": 300, "unload_ollama": True, "boot": False, "think": "", "extra": "",
             # accélération : réutilisation des débuts d'invite déjà calculés, mémoire verrouillée, décodage spéculatif
             "cache_reuse": 0, "cache_ram": None, "mlock": False, "spec": "", "draft_model": "", "draft_max": 16, "draft_ngl": 999}
 SPEC_MODES = ("", "draft", "ngram")   # « draft » : petit modèle brouillon ; « ngram » : motifs déjà vus dans la conversation, sans second modèle
@@ -229,6 +229,10 @@ def config_clean(data, cur=None):
         if data["kv"] not in KV_TYPES:
             raise ValueError("cache de contexte : f16, q8_0 ou q4_0")
         out["kv"] = data["kv"]
+    if "think" in data:
+        if data["think"] not in ("", "off"):
+            raise ValueError("réflexion : « suivre l'application » ou « jamais »")
+        out["think"] = data["think"]
     for k in ("flash", "unload_ollama", "mlock", "boot"):
         if k in data:
             out[k] = bool(data[k])
@@ -467,6 +471,14 @@ def _common(body, stream):
     if body.get("think") is not None and isinstance(body["think"], bool):
         out["chat_template_kwargs"] = {"enable_thinking": body["think"]}
     return out
+
+
+def apply_think(oa, mode):
+    """Réglage « réflexion jamais » du moteur : sans choix explicite de l'application, le modèle ne produit pas de raisonnement (les modèles
+    de type Qwen3/Qwen4 y passent sinon des milliers de jetons avant la réponse). Un choix de l'application (think, chat_template_kwargs) l'emporte."""
+    if mode == "off" and isinstance(oa, dict) and "chat_template_kwargs" not in oa:
+        oa["chat_template_kwargs"] = {"enable_thinking": False}
+    return oa
 
 
 def chat_to_openai(body):

@@ -562,6 +562,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except ValueError as e:
             return self.reply(400, {"error": str(e)})
         model = ENGINE.cfg()["model"]
+        L.apply_think(oa, ENGINE.cfg().get("think"))
         t0 = time.time()
 
         def go(load):
@@ -616,7 +617,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.reply(r.status if 400 <= r.status < 600 else 502, {"error": str(msg or "erreur de llama-server (HTTP %d)" % r.status)[:500]})
 
     def passthrough(self, path, raw):
-        """API compatible OpenAI : transmise telle quelle (flux compris)."""
+        """API compatible OpenAI : transmise telle quelle (flux compris), sauf le réglage « réflexion jamais » du moteur."""
+        if ENGINE.cfg().get("think") == "off":
+            try:
+                d = json.loads(raw or b"{}")
+                if isinstance(d, dict):
+                    raw = json.dumps(L.apply_think(d, "off")).encode()
+            except ValueError:
+                pass
         def go(load):
             conn = self.backend()
             try:

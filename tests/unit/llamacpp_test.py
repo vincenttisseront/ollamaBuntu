@@ -236,4 +236,10 @@ ok("processeur" in L.hip_missing(_bin, _ol), "ROCm sans libamdhip64 : avertissem
 open(os.path.join(_ol, "rocm_v7_2", "libamdhip64.so.7"), "w").close()
 ok(L.hip_missing(_bin, _ol) == "", "libamdhip64 d'Ollama trouvée : pas d'avertissement")
 
+ok(c["think"] == "" and L.config_clean({"think": "off"}, c)["think"] == "off" and raises(L.config_clean, {"think": "x"}, c), "réglage « réflexion jamais » : off ou vide, le reste refusé")
+_o, _s = L.chat_to_openai({"model": "m", "messages": [{"role": "user", "content": "a"}]})
+ok(L.apply_think(dict(_o), "off")["chat_template_kwargs"] == {"enable_thinking": False} and "chat_template_kwargs" not in L.apply_think(dict(_o), ""), "réflexion coupée par le moteur seulement si demandé")
+_o2, _ = L.chat_to_openai({"model": "m", "messages": [{"role": "user", "content": "a"}], "think": True})
+ok(L.apply_think(_o2, "off")["chat_template_kwargs"] == {"enable_thinking": True}, "le choix explicite de l'application l'emporte")
+
 print("\n%d vérifications réussies" % n)
