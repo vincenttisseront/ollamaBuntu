@@ -27,6 +27,7 @@ import time
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clientwatch  # noqa: E402
 import limits  # noqa: E402
 import balancing  # noqa: E402
 import modelpick  # noqa: E402
@@ -1796,8 +1797,12 @@ class Router(http.server.BaseHTTPRequestHandler):
         try:
             conn = http.client.HTTPConnection(*split(target), timeout=STREAM_IDLE)
             conn.request(method, self.path, body=body, headers=headers)
-            resp = conn.getresponse()
-        except OSError as e:
+            stop = clientwatch.watch(self.connection, conn) if method == "POST" else (lambda: None)   # client parti : la génération en cours est interrompue
+            try:
+                resp = conn.getresponse()
+            finally:
+                stop()
+        except (OSError, http.client.HTTPException) as e:
             self.release_inflight()
             if esc:
                 done = self._escalate(method, path, body, allowed, esc, "injoignable")

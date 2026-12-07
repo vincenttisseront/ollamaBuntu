@@ -22,6 +22,7 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clientwatch  # noqa: E402
 import llamacpp as L  # noqa: E402
 
 ETC = os.environ.get("OB_ETC", "/etc/ollamabuntu")
@@ -569,7 +570,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             conn = self.backend()
             try:
                 conn.request("POST", "/v1/chat/completions", body=json.dumps(oa), headers={"Content-Type": "application/json"})
-                r = conn.getresponse()
+                stop = clientwatch.watch(self.connection, conn)   # client parti : llama-server arrête de générer
+                try:
+                    r = conn.getresponse()
+                finally:
+                    stop()
                 if r.status != 200:
                     return self.backend_error(r)
                 if not stream:
@@ -629,7 +634,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             conn = self.backend()
             try:
                 conn.request("POST", path, body=raw, headers={"Content-Type": "application/json"})
-                r = conn.getresponse()
+                stop = clientwatch.watch(self.connection, conn)
+                try:
+                    r = conn.getresponse()
+                finally:
+                    stop()
                 self.send_response(r.status)
                 self.send_header("Content-Type", r.getheader("Content-Type", "application/json"))
                 self.end_headers()
