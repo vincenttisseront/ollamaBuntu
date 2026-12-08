@@ -4,6 +4,7 @@ const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const WEB = path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu', 'admin', 'web');
 const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(WEB, 'app.js'), 'utf8');
+const SCHEMA = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', 'import sys,json; sys.path.insert(0,sys.argv[1]); import settings_schema as S; print(json.dumps(S.schema("engine")))', path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu')]).toString());
 let n = 0;
 process.on('unhandledRejection', (e) => { if (process.env.DBG) console.log('REJ', e && e.stack); });
 const ok = (c, m) => { n++; console.log((c ? `[${String(n).padStart(2, '0')}] OK   - ` : `[${String(n).padStart(2, '0')}] ÉCHEC - `) + m); if (!c) process.exit(1); };
@@ -54,6 +55,7 @@ async function fakeFetch(p, o = {}) {
     return json({ id: 'a/b', moe: true, quants: [{ quant: 'Q2_K', size: 11 * GIB, verdict: 'gpu', label: 'Tient en mémoire vidéo', tps: 60.1, n_cpu_moe: null }, { quant: 'Q4_K_M', size: 17.3 * GIB, verdict: 'moe', label: 'Experts en mémoire système', tps: 52.7, n_cpu_moe: 11 }] });
   }
   if (p === '/api/llama') return json({ binary: st.binary, install: st.install, engines: st.engines, exclusive: true, candidates: st.candidates, all_models: ['dense30:latest', 'gemma4:12b', 'qwen3:30b-a3b'], vulkan: st.vulkan, gpus: ['AMD Radeon RX 7800 XT'], repo: 'ggml-org/llama.cpp' });
+  if (p.startsWith('/api/settings/schema')) return json({ fields: SCHEMA, max_common: 6 });
   if (p === '/api/llama/install') { st.install = { state: 'running', log: ['Recherche de la dernière version de ggml-org/llama.cpp...'], error: '', t: 1 }; return json({ ok: true }); }
   if (p === '/api/llama/save' || p === '/api/llama/action' || p === '/api/llama/delete') return json({ ok: true });
   if (p.startsWith('/api/llama/logs')) return json({ text: '2026-11-13T10:00:00 moteur : prêt\n' });
@@ -187,17 +189,24 @@ async function scenario(lang) {
   // modification
   calls.length = 0; btn($$('#eng-list tbody tr')[0], L('Modifier', 'Edit')).click();
   ok(await until(() => !$('#modal').classList.contains('hidden') && $$('#modal input').length >= 8), L('fenêtre de modification', 'EN: edit window'));
-  const mi = (label) => $$('#modal input, #modal select').find((i) => (i.getAttribute('aria-label') || '') === label);
+  const mi = (label) => $$('#modal input, #modal select').find((i) => (i.getAttribute('aria-label') || '').startsWith(label));
   const ctx = mi(L('Contexte par requête (jetons)', 'Context per request (tokens)')), moe = mi(L('Couches dont les experts vont en mémoire système', 'Layers whose experts go to system memory')), kv = mi(L('Cache de contexte', 'Context cache')), idle = mi(L('Arrêt après inactivité (minutes, 0 = jamais)', 'Stop after inactivity (minutes, 0 = never)'));
   ok(ctx && moe && kv && idle && ctx.value === '8192' && moe.value === '11' && kv.value === 'q8_0' && idle.value === '15', L('valeurs actuelles préremplies', 'EN: current values'));
   const cr = mi(L('Réutilisation du cache d\'invites (jetons, 0 = désactivée)', 'Prompt cache reuse (tokens, 0 = disabled)')), ml = mi(L('Verrouiller le modèle en mémoire', 'Lock the model in memory')), sp = mi(L('Décodage spéculatif', 'Speculative decoding')), dm = mi(L('Modèle brouillon', 'Draft model')), dx = mi(L('Jetons proposés à chaque étape (1 à 64)', 'Tokens proposed at each step (1 to 64)'));
   ok(cr && ml && sp && dm && dx && cr.value === '256' && ml.checked && sp.value === 'draft' && dm.value === 'gemma4:12b' && dx.value === '12', L('accélération : valeurs actuelles préremplies', 'EN: acceleration values'));
-  ok([...dm.options].map((o) => o.value).join() === 'gemma4:12b,dense30:latest' && !dm.closest('label').classList.contains('hidden') && !dx.closest('label').classList.contains('hidden'), L('brouillon : le modèle du moteur lui-même n\'est pas proposé ; champs visibles avec un brouillon', 'EN: draft choices'));
+  ok([...dm.options].map((o) => o.value).join() === 'gemma4:12b,dense30:latest' && !dm.closest('.setting').classList.contains('hidden') && !dx.closest('.setting').classList.contains('hidden'), L('brouillon : le modèle du moteur lui-même n\'est pas proposé ; champs visibles avec un brouillon', 'EN: draft choices'));
   sp.value = ''; sp.dispatchEvent(new w.Event('change'));
-  ok(dm.closest('label').classList.contains('hidden') && dx.closest('label').classList.contains('hidden'), L('décodage désactivé : champs du brouillon masqués', 'EN: draft fields hidden'));
+  ok(dm.closest('.setting').classList.contains('hidden') && dx.closest('.setting').classList.contains('hidden'), L('décodage désactivé : champs du brouillon masqués', 'EN: draft fields hidden'));
   sp.value = 'ngram'; sp.dispatchEvent(new w.Event('change'));
-  ok(dm.closest('label').classList.contains('hidden') && !dx.closest('label').classList.contains('hidden'), L('motifs répétés : pas de modèle brouillon, nombre de jetons proposé visible', 'EN: ngram fields'));
-  ok(T('#modal').includes(L('Le brouillon doit partager le vocabulaire', 'The draft must share the main model\'s vocabulary')), L('explication affichée', 'EN: explanation'));
+  ok(dm.closest('.setting').classList.contains('hidden') && !dx.closest('.setting').classList.contains('hidden'), L('motifs répétés : pas de modèle brouillon, nombre de jetons proposé visible', 'EN: ngram fields'));
+  ok(T('#modal').includes(L('Doit partager le vocabulaire du modèle principal', 'Must share the main model\'s vocabulary')), L('explication affichée', 'EN: explanation'));
+  const adv = $('#modal details.adv'), crRow = cr.closest('.setting');
+  ok(adv && adv.open && $$('#modal .row > .setting').length <= 6 && adv.querySelectorAll('.setting').length >= 8, L('réglages courants (6 au plus) visibles, avancés repliés dans un bloc ouvert car modifiés', 'EN: common settings visible, advanced block open because modified'));
+  ok(!adv.querySelector('summary .pill').classList.contains('hidden') && !crRow.querySelector('button.linkbtn').classList.contains('hidden') && crRow.textContent.includes(L('Défaut : 0', 'Default: 0')), L('pastille « modifié », bouton « Rétablir » et défaut affichés', 'EN: modified badge, reset and default shown'));
+  crRow.querySelector('button.linkbtn').click();
+  ok(cr.value === '0' && crRow.querySelector('button.linkbtn').classList.contains('hidden'), L('« Rétablir » remet le défaut', 'EN: reset restores the default'));
+  cr.value = '256'; cr.dispatchEvent(new w.Event('input'));
+  ok(!crRow.querySelector('button.linkbtn').classList.contains('hidden'), L('une valeur modifiée à la main réactive « Rétablir »', 'EN: manual change shows reset again'));
   cr.value = '512'; ml.checked = false;
   ctx.value = '16384'; moe.value = '14'; idle.value = '0'; $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/llama/save')), L('modification envoyée', 'EN: edit sent'));

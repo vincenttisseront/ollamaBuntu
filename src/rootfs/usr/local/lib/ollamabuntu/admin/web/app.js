@@ -2336,42 +2336,61 @@ async function engDelete(e) {
 async function engLog(e) {
   try { const d = await api('/api/llama/logs?id=' + encodeURIComponent(e.id)); await modal({ title: 'Journal du moteur « ' + e.model + ' »', body: el('pre', { class: 'logbox', text: d.text || '(vide)' }), cancel: null }); } catch (x) { fail(x.message); }
 }
+/* Formulaire de réglages piloté par le schéma du serveur (settings_schema.py) : un seul composant pour tous les écrans.
+   Réglages courants visibles, avancés repliés (ouverts si l'un s'écarte du défaut), phrase d'explication, défaut, valeur recommandée, « Rétablir ».
+   Renvoie { node, read() } ; read() donne les valeurs à envoyer au serveur. */
+function obForm(fields, values, opts = {}) {
+  const ctrls = {}, rows = {}, resets = {}, mark = {};
+  const dflt = (f) => (f.type === 'bool' ? !!f.default : f.default == null ? '' : f.default);
+  const cur = (f) => { const v = values[f.key]; return v === undefined ? dflt(f) : f.type === 'bool' ? !!v : v == null ? '' : v; };
+  const shown = (f, v) => (f.type === 'bool' ? (v ? 'activé' : 'désactivé') : f.type === 'enum' ? ((f.options.find((o) => String(o[0]) === String(v)) || [0, String(v)])[1]) : v === '' ? 'aucun' : String(v));
+  const read1 = (f) => (f.type === 'bool' ? ctrls[f.key].checked : ctrls[f.key].value);
+  const changed = (f) => String(read1(f)) !== String(dflt(f));
+  const make = (f) => {
+    const v = cur(f);
+    if (f.type === 'bool') { const c = el('input', { type: 'checkbox', 'aria-label': f.label }); c.checked = v; return c; }
+    if (f.type === 'int') return el('input', { type: 'number', value: String(v), min: String(f.min), max: String(f.max), 'aria-label': f.label });
+    if (f.type === 'text') return el('input', { type: 'text', value: String(v), maxlength: String(f.maxlength || 300), placeholder: f.placeholder || '', 'aria-label': f.label });
+    let options = f.options || [];
+    if (f.type === 'model') { const names = [...new Set([String(v)].concat(opts.models || []))]; options = names.map((n) => [n, n || 'Choisir un modèle']); }
+    const c = el('select', { 'aria-label': f.label }, ...options.map(([val, txt]) => el('option', { value: val, text: txt })));
+    c.value = String(v); return c;
+  };
+  const row = (f) => {
+    const c = ctrls[f.key] = make(f);
+    const reset = resets[f.key] = el('button', { type: 'button', class: 'linkbtn small', text: 'Rétablir' });
+    reset.addEventListener('click', () => { if (f.type === 'bool') c.checked = !!dflt(f); else c.value = String(dflt(f)); refresh(); });
+    const lab = f.type === 'bool' ? el('label', { class: 'check' }, c, ' ' + f.label) : el('label', {}, f.label + ' ', c);
+    const meta = el('span', { class: 'muted small' }, 'Défaut : ', el('span', { text: shown(f, dflt(f)) }), f.recommended ? ' · Recommandé : ' : null, f.recommended ? el('span', { text: f.recommended }) : null);
+    const r = rows[f.key] = el('div', { class: 'setting', 'data-key': f.key }, lab, el('p', { class: 'muted small', text: f.help }), el('p', {}, meta, ' ', reset));
+    return r;
+  };
+  const common = fields.filter((f) => !f.advanced), adv = fields.filter((f) => f.advanced);
+  const commonRows = common.map(row), advRows = adv.map(row);
+  const badge = el('span', { class: 'pill info hidden', text: 'modifié' });
+  const det = el('details', { class: 'adv' }, el('summary', {}, 'Réglages avancés ', badge), ...advRows);
+  function refresh() {
+    for (const f of fields) {
+      const vis = !f.show_if || Object.entries(f.show_if).every(([k, allowed]) => allowed.includes(String(ctrls[k] ? read1(fields.find((x) => x.key === k)) : '')));
+      rows[f.key].classList.toggle('hidden', !vis);
+      resets[f.key].classList.toggle('hidden', !changed(f));
+    }
+    const n = adv.filter(changed).length;
+    badge.classList.toggle('hidden', !n); badge.textContent = n > 1 ? n + ' modifiés' : 'modifié';
+  }
+  for (const f of fields) { ctrls[f.key].addEventListener('change', refresh); ctrls[f.key].addEventListener('input', refresh); }
+  refresh();
+  if (adv.some(changed)) det.open = true;
+  const node = el('div', { class: 'row' }, ...commonRows, adv.length ? det : null);
+  return { node, read: () => Object.fromEntries(fields.map((f) => [f.key, read1(f)])), ctrls, refresh };
+}
 async function engEdit(e) {
-  const num = (v, label, min, max) => el('input', { type: 'number', value: v == null ? '' : String(v), min: String(min), max: String(max), 'aria-label': label });
-  const ctx = num(e.ctx, 'Contexte par requête (jetons)', 512, 1048576), par = num(e.parallel, 'Requêtes parallèles', 1, 8), moe = num(e.n_cpu_moe, 'Couches dont les experts vont en mémoire système', 0, 512);
-  const kv = el('select', { 'aria-label': 'Cache de contexte' }, ...['f16', 'q8_0', 'q4_0'].map((k) => el('option', { value: k, text: k })));
-  kv.value = e.kv;
-  const fa = el('input', { type: 'checkbox', 'aria-label': 'Flash attention' }); fa.checked = e.flash !== false;
-  const un = el('input', { type: 'checkbox', 'aria-label': 'Décharger Ollama avant le démarrage' }); un.checked = e.unload_ollama !== false;
-  const bt = el('input', { type: 'checkbox', 'aria-label': 'Démarrer avec le serveur' }); bt.checked = !!e.boot;
-  const tk = el('select', { 'aria-label': 'Réflexion du modèle' }, el('option', { value: '', text: 'Selon l\'application' }), el('option', { value: 'off', text: 'Jamais (réponses directes, bien plus rapides)' })); tk.value = e.think || '';
-  const th = num(e.threads, 'Fils de calcul (0 = automatique)', 0, 256), idle = num(e.idle_min, 'Arrêt après inactivité (minutes, 0 = jamais)', 0, 1440), to = num(e.start_timeout, 'Délai de démarrage (secondes)', 30, 1800);
-  const extra = el('input', { type: 'text', value: e.extra || '', maxlength: '300', placeholder: 'ex. --no-mmap', 'aria-label': 'Options supplémentaires de llama-server' });
-  const cr = num(e.cache_reuse || 0, 'Réutilisation du cache d\'invites (jetons, 0 = désactivée)', 0, 8192), cram = num(e.cache_ram, 'Mémoire du cache d\'invites (Mo, vide = réglage de llama-server)', 0, 262144);
-  const ml = el('input', { type: 'checkbox', 'aria-label': 'Verrouiller le modèle en mémoire' }); ml.checked = !!e.mlock;
-  const spec = el('select', { 'aria-label': 'Décodage spéculatif' }, el('option', { value: '', text: 'Désactivé' }), el('option', { value: 'draft', text: 'Avec un modèle brouillon' }), el('option', { value: 'ngram', text: 'Par motifs répétés (sans second modèle)' }));
-  spec.value = e.spec || '';
-  const drafts = [...new Set([e.draft_model || ''].concat(eng.data.all_models.filter((n) => n !== e.model)))];
-  const dm = el('select', { 'aria-label': 'Modèle brouillon' }, ...drafts.map((n) => el('option', { value: n, text: n || 'Choisir un modèle' })));
-  dm.value = e.draft_model || '';
-  const dmax = num(e.draft_max || 16, 'Jetons proposés à chaque étape (1 à 64)', 1, 64);
-  const dml = el('label', {}, 'Modèle brouillon (petit, de la même famille) ', dm), dxl = el('label', {}, 'Jetons proposés à chaque étape (1 à 64) ', dmax);
-  const sync = () => { dml.classList.toggle('hidden', spec.value !== 'draft'); dxl.classList.toggle('hidden', !spec.value); };
-  spec.addEventListener('change', sync); sync();
-  const ok = await modal({ title: 'Moteur de « ' + e.model + ' »', message: 'Les réglages s\'appliquent au prochain démarrage de llama-server (le service est relancé).',
-    body: el('div', { class: 'row' }, el('label', {}, 'Contexte par requête (jetons) ', ctx), el('label', {}, 'Requêtes parallèles ', par), el('label', {}, 'Couches dont les experts vont en mémoire système (vide = aucune) ', moe),
-      el('label', {}, 'Cache de contexte ', kv), el('label', { class: 'check' }, fa, ' Flash attention (nécessaire au cache quantifié)'), el('label', {}, 'Fils de calcul (0 = automatique) ', th),
-      el('label', {}, 'Arrêt après inactivité (minutes, 0 = jamais) ', idle), el('label', {}, 'Délai de démarrage (secondes) ', to), el('label', { class: 'check' }, un, ' Décharger les modèles d\'Ollama avant le démarrage'),
-      el('label', { class: 'check' }, bt, ' Démarrer avec le serveur (le modèle est chargé dès le démarrage, sans attendre une première demande)'),
-      el('label', {}, 'Réflexion du modèle (raisonnement avant la réponse) ', tk),
-      el('label', {}, 'Options supplémentaires de llama-server ', extra),
-      el('label', {}, 'Réutilisation du cache d\'invites (jetons, 0 = désactivée) ', cr), el('label', {}, 'Mémoire du cache d\'invites (Mo, vide = réglage de llama-server) ', cram),
-      el('label', { class: 'check' }, ml, ' Verrouiller le modèle en mémoire (évite qu\'il soit déplacé sur le disque ; demande assez de mémoire libre)'),
-      el('label', {}, 'Décodage spéculatif ', spec), dml, dxl,
-      el('p', { class: 'muted small' }, 'Réutilisation du cache : quand une invite ne diffère d\'une précédente que par un passage au milieu, llama-server réutilise ce qu\'il a déjà calculé après ce passage. Décodage spéculatif : un petit modèle propose plusieurs jetons que le grand modèle vérifie d\'un coup ; la réponse est la même, souvent plus vite (surtout en code et en reformulation). Le brouillon doit partager le vocabulaire du modèle principal et occupe de la mémoire vidéo en plus ; le taux d\'acceptation mesuré s\'affiche dans la liste des moteurs.')), ok: 'Enregistrer' });
+  let sch;
+  try { sch = await api('/api/settings/schema?page=engine'); } catch (x) { fail(x.message); return; }
+  const form = obForm(sch.fields, e, { models: eng.data.all_models.filter((n) => n !== e.model) });
+  const ok = await modal({ title: 'Moteur de « ' + e.model + ' »', message: 'Les réglages s\'appliquent au prochain démarrage de llama-server (le service est relancé).', body: form.node, ok: 'Enregistrer' });
   if (!ok) return;
-  try { await api('/api/llama/save', { json: { id: e.id, ctx: ctx.value, parallel: par.value, n_cpu_moe: moe.value, kv: kv.value, flash: fa.checked, threads: th.value, idle_min: idle.value, start_timeout: to.value, unload_ollama: un.checked, boot: bt.checked, think: tk.value, extra: extra.value,
-      cache_reuse: cr.value, cache_ram: cram.value, mlock: ml.checked, spec: spec.value, draft_model: dm.value, draft_max: dmax.value } }); } catch (x) { fail(x.message); }
+  try { await api('/api/llama/save', { json: Object.assign({ id: e.id }, form.read()) }); } catch (x) { fail(x.message); }
   loadEngines();
 }
 $('#eng-refresh').addEventListener('click', loadEngines);
