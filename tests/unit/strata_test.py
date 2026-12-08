@@ -27,6 +27,8 @@ for url, model in (("http://10.0.0.5:8080", "m"), ("https://127.0.0.1:8080", "m"
 for kind in ("check", "bench", "install"):
     sc = S.script(kind, good, "http://127.0.0.1:8080", "qwen4")
     ok(subprocess.run(["bash", "-n"], input=sc.encode()).returncode == 0, "script « %s » : syntaxe shell valide" % kind)
+ins = S.script("install", good)
+ok("export HOME=/var/lib/ollamabuntu/strata/home" in ins and ins.index("export HOME") < ins.index("curl"), "installation : dossier personnel de Strata défini avant la commande (la tâche n'a pas de HOME)")
 ok(refuses(S.script, "install", "", "", ""), "installation sans commande refusée")
 ok(refuses(S.script, "inconnue"), "tâche inconnue refusée")
 ok(subprocess.run(["bash", "-n", os.path.join(LIB, "strata-phase0.sh")]).returncode == 0, "strata-phase0.sh : syntaxe valide")

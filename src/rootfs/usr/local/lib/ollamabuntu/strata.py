@@ -7,6 +7,8 @@ import re
 
 SCRIPT = "/usr/local/lib/ollamabuntu/strata-phase0.sh"
 STATE_DIR = "/var/lib/ollamabuntu/strata"
+HOME_DIR = STATE_DIR + "/home"      # Strata s'installe « par utilisateur » : on lui donne un dossier à lui, supprimable, hors du compte root
+BIN = HOME_DIR + "/.local/bin/strata"
 KINDS = {"check": "strata-check", "install": "strata-install", "bench": "strata-bench"}
 TITLES = {"strata-check": "Strata : vérification de la machine", "strata-install": "Strata : installation", "strata-bench": "Strata : mesure du débit"}
 
@@ -63,10 +65,11 @@ def script(kind, cmd="", url="", model="", n=3):
         if not cmd:
             raise ValueError("renseignez d'abord la commande d'installation de Strata")
         return ("mkdir -p %s && cd %s\n"
+                "export HOME=%s XDG_DATA_HOME=%s/.local/share PATH=%s/.local/bin:$PATH\n"
                 "echo '>>> Installation de Strata (commande du dépôt Niko1221/Strata)'\n"
                 "echo '$ %s'\n"
                 "set -o pipefail\n"
                 "%s || { echo '>>> Échec de l installation (voir ci-dessus).'; exit 1; }\n"
                 "echo '>>> Installation terminée. Vérification de la machine :'\n"
-                "bash %s check\n") % (STATE_DIR, STATE_DIR, cmd.replace("'", ""), cmd, SCRIPT)
+                "bash %s check\n") % (HOME_DIR, HOME_DIR, HOME_DIR, HOME_DIR, HOME_DIR, cmd.replace("'", ""), cmd, SCRIPT)
     raise ValueError("tâche inconnue")

@@ -1079,7 +1079,7 @@ def strata_view():
         cmd = strata.install_clean(cfg.get("install_cmd", ""))
     except ValueError:
         cmd = ""
-    return {"install_cmd": cmd, "installed": bool(shutil.which("strata") or shutil.which("strata-server") or glob.glob(strata.STATE_DIR + "/**/strata-server", recursive=True))}
+    return {"install_cmd": cmd, "installed": bool(shutil.which("strata") or shutil.which("strata-server") or os.path.exists(strata.BIN))}
 
 
 def strata_run(data, user):
