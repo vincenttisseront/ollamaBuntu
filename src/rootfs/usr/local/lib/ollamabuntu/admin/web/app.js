@@ -2261,6 +2261,7 @@ async function loadEngines() {
   sel.replaceChildren(...names.map((n) => el('option', { value: n, text: n + (cands.has(n) ? ' (modèle à experts trop gros)' : '') })));
   if (names.includes(cur)) sel.value = cur;
   renderGgufLocal(d.local || []);
+  loadStrata();
   if (running || busy) eng.timer = setTimeout(() => { if (location.hash.startsWith('#models/engine')) loadEngines(); }, 1500);
 }
 function renderGgufLocal(local) {
@@ -2393,6 +2394,35 @@ async function engEdit(e) {
   try { await api('/api/llama/save', { json: Object.assign({ id: e.id }, form.read()) }); } catch (x) { fail(x.message); }
   loadEngines();
 }
+/* ---- Strata : test de faisabilité (tâches visibles dans la liste des tâches du système) */
+async function loadStrata() {
+  let d;
+  try { d = await api('/api/strata'); } catch (e) { $('#strata-msg').className = 'small error'; $('#strata-msg').textContent = e.message; return; }
+  const c = $('#strata-cmd'); if (w_active() !== c) c.value = d.install_cmd || '';
+  $('#strata-msg').className = 'small'; $('#strata-msg').replaceChildren(d.installed ? pill('Strata installé', 'ok') : pill('Strata non installé', 'info'));
+  const sel = $('#strata-target'), cur = sel.value, ready = ((eng.data && eng.data.engines) || []).filter((e) => e.status && e.status.state === 'ready' && e.backend_port);
+  sel.replaceChildren(el('option', { value: 'strata', text: 'Strata (127.0.0.1:8080)' }), ...ready.map((e) => el('option', { value: 'eng:' + e.id, text: 'llama.cpp : ' + e.model })));
+  if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+}
+async function strataRun(body) {
+  try { const d = await api('/api/strata/run', { json: body }); followJob(d.job); } catch (e) { fail(e.message); }
+}
+$('#strata-check').addEventListener('click', () => strataRun({ kind: 'check' }));
+$('#strata-install-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try { await api('/api/strata/config', { json: { install_cmd: $('#strata-cmd').value } }); notify('Commande enregistrée.'); } catch (e) { fail(e.message); }
+  loadStrata();
+});
+$('#strata-install').addEventListener('click', async () => {
+  try { await api('/api/strata/config', { json: { install_cmd: $('#strata-cmd').value } }); } catch (e) { fail(e.message); return; }
+  if (!(await ask('Installer Strata avec cette commande ? Elle télécharge puis exécute le programme d\'installation publié par le dépôt de Strata, en tant qu\'administrateur du serveur.\n\n' + $('#strata-cmd').value))) return;
+  strataRun({ kind: 'install' });
+});
+$('#strata-bench-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const t = $('#strata-target').value, e = t.startsWith('eng:') ? eng.data.engines.find((x) => x.id === t.slice(4)) : null;
+  strataRun({ kind: 'bench', url: e ? 'http://127.0.0.1:' + e.backend_port : 'http://127.0.0.1:8080', model: e ? e.model : 'strata' });
+});
 $('#eng-refresh').addEventListener('click', loadEngines);
 $('#eng-install-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();

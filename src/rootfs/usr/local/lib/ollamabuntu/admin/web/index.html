@@ -196,6 +196,27 @@
         <p class="muted small">Le fichier est téléchargé depuis GitHub (ggml-org/llama.cpp) et vérifié par sa somme SHA-256 publiée avec la version ; aucun fichier n'est installé s'il ne peut pas être vérifié. Cette version n'est pas signée par OllamaBuntu : c'est celle de l'éditeur de llama.cpp.</p>
         <pre id="eng-install-log" class="logbox hidden"></pre>
       </div>
+      <div class="card wide" data-admin data-panel="engine" data-label="Moteur MoE" id="strata-card">
+        <h2>Strata (test de faisabilité)</h2>
+        <p class="muted small">Strata garde les experts d'un modèle MoE dans un cache en mémoire vidéo qui s'adapte à la conversation, et peut garder le cache de contexte en mémoire système. Avant de l'intégrer, ce test dit si la carte le fait tourner et à quelle vitesse. Chaque étape est une tâche dont le résultat reste dans la liste des tâches du système ; rien n'est installé ni lancé sans votre clic.</p>
+        <div id="strata-msg" class="small" aria-live="polite"></div>
+        <h3>1. Vérifier la machine</h3>
+        <p class="muted small">Carte graphique, bibliothèques ROCm, mémoire, disque et moteurs en cours. Ne modifie rien.</p>
+        <div class="row"><button id="strata-check" class="btn" type="button">Vérifier la machine</button></div>
+        <h3>2. Installer Strata</h3>
+        <form id="strata-install-form" class="row" autocomplete="off">
+          <label>Commande d'installation (copiée du README de github.com/Niko1221/Strata) <input id="strata-cmd" name="cmd" maxlength="300" placeholder="curl -fsSL https://github.com/Niko1221/Strata/... | bash"></label>
+          <button id="strata-save" class="btn" type="submit">Enregistrer</button>
+          <button id="strata-install" class="btn primary" type="button">Installer</button>
+        </form>
+        <p class="muted small">Seule une commande « curl » ou « wget » vers un fichier du dépôt Niko1221/Strata sur GitHub est acceptée, éventuellement suivie de « | sh » ou « | bash ». Elle s'exécute en tant qu'administrateur du serveur, une fois, à votre demande.</p>
+        <h3>3. Mesurer le débit</h3>
+        <form id="strata-bench-form" class="row" autocomplete="off">
+          <label>Moteur à mesurer <select id="strata-target" name="target"></select></label>
+          <button id="strata-bench" class="btn primary" type="submit">Mesurer</button>
+        </form>
+        <p class="muted small">Contexte d'environ 8 000 jetons, réponses sans réflexion. Le critère de passage est d'au moins 25 jetons par seconde au décodage ; mesurez d'abord le moteur llama.cpp actuel pour avoir la référence. Un moteur llama.cpp doit être démarré pour être mesuré.</p>
+      </div>
       <div class="card wide" data-admin data-panel="engine" data-label="Moteur MoE">
         <h2>Moteurs</h2>
         <div id="eng-list"></div>

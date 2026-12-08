@@ -45,6 +45,7 @@ import power  # noqa: E402  réveil (Wake-on-LAN) et mise en veille des serveurs
 import fit  # noqa: E402  ajustement d'un modèle à la mémoire : place, options, vitesse estimée
 import rcache  # noqa: E402  caches du routeur (réglages, durée)
 import llamacpp  # noqa: E402  moteur llama.cpp : fichier du modèle, ligne de commande, traduction Ollama / OpenAI
+import strata  # noqa: E402  Strata : tâches de vérification, d'installation et de mesure (phase 0)
 import settings_schema  # noqa: E402  description unique des réglages (libellé, explication, défaut, courant ou avancé)
 import updater  # noqa: E402  mise à jour depuis Internet (GitHub)
 import monitor  # noqa: E402  débordement CPU/GPU, alertes, réglages recommandés
@@ -183,6 +184,7 @@ echo ">>> Les GPU AMD sont réglés automatiquement à chaque démarrage d'Ollam
 """),
 }
 
+JOBS.update({k: (strata.TITLES[k], strata.script("check")) for k in strata.KINDS.values()})
 JOBS.update({
     "install-smart": ("Installation de smartmontools (santé des disques)", "export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a\nset -e\napt-get install -y smartmontools\necho \">>> smartmontools installé : la santé des disques apparaît dans Système > Matériel.\"\n"),
     "apt-refresh": ("Recherche des mises à jour", "set -e\napt-get update\necho \">>> Listes des paquets actualisées.\"\n"),
@@ -1066,6 +1068,28 @@ def _llama_install(backend):
         _llama_log("Échec : " + msg)
         with _llama_lock:
             _llama_inst.update(state="error", error=msg, t=time.time())
+
+
+STRATA_CONF = os.path.join(ETC, "strata.json")
+
+
+def strata_view():
+    cfg = load_json_file(STRATA_CONF, {})
+    try:
+        cmd = strata.install_clean(cfg.get("install_cmd", ""))
+    except ValueError:
+        cmd = ""
+    return {"install_cmd": cmd, "installed": bool(shutil.which("strata") or shutil.which("strata-server") or glob.glob(strata.STATE_DIR + "/**/strata-server", recursive=True))}
+
+
+def strata_run(data, user):
+    kind = str(data.get("kind") or "")
+    if kind not in strata.KINDS:
+        raise ValueError("tâche inconnue")
+    cmd = strata_view()["install_cmd"]
+    script = strata.script(kind, cmd, data.get("url"), data.get("model"), data.get("runs", 3))
+    print("Strata : tâche « %s » lancée par %s" % (kind, user), flush=True)
+    return start_job(strata.KINDS[kind], script)
 
 
 def llama_install(backend):
@@ -7911,7 +7935,7 @@ def start_webui_proxy(ctx):
 
 # ---------------------------------------------------------------- serveur ---
 ADMIN_GET = {"/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
-             "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
+             "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -8137,6 +8161,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(400, {"error": str(e)})
             if path == "/api/llama":
                 return self.send_json(200, llama_view())
+            if path == "/api/strata":
+                return self.send_json(200, strata_view())
             if path == "/api/settings/schema":
                 try:
                     return self.send_json(200, {"fields": settings_schema.schema((query.get("page") or [""])[0]), "max_common": settings_schema.MAX_COMMON})
@@ -8581,6 +8607,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, dict(fit_calibrate(str(data.get("model") or "")), ok=True))
             if path == "/api/fit/apply":
                 return self.send_json(200, dict(fit_apply(data), ok=True))
+            if path == "/api/strata/config":
+                cmd = strata.install_clean(data.get("install_cmd", ""))
+                atomic_write(STRATA_CONF, json.dumps({"install_cmd": cmd}), 0o644)
+                print("Strata : commande d'installation %s par %s" % ("enregistrée" if cmd else "effacée", user), flush=True)
+                return self.send_json(200, {"ok": True, "install_cmd": cmd})
+            if path == "/api/strata/run":
+                return self.send_json(200, {"job": strata_run(data, user)})
             if path == "/api/llama/install":
                 llama_install(str(data.get("backend") or ""))
                 return self.send_json(200, {"ok": True})

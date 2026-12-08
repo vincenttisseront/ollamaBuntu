@@ -21,6 +21,7 @@ const ROWS = [
 ];
 const st = {};
 function reset() {
+  st.strataCmd = '';
   Object.assign(st, { conf: { ram_gbps: 38.2, gpu_gbps: null, calib: { gpu_gbps: 644, model: 'gemma4:12b', tps: 74, t: 1 } }, calibrated: true, fitError: '', hfError: '',
     binary: { installed: true, path: '/var/lib/ollamabuntu/llama/b7001-vulkan/build/bin/llama-server', tag: 'b7001', backend: 'vulkan', asset: 'x.zip', sha256: 'abcdef0123456789abcdef', installed_at: 1790000000, repo: 'ggml-org/llama.cpp' },
     install: { state: 'idle', log: [], error: '', t: 0 }, vulkan: { loader: true, icd: ['radeon_icd.x86_64.json'] },
@@ -55,6 +56,11 @@ async function fakeFetch(p, o = {}) {
     return json({ id: 'a/b', moe: true, quants: [{ quant: 'Q2_K', size: 11 * GIB, verdict: 'gpu', label: 'Tient en mémoire vidéo', tps: 60.1, n_cpu_moe: null }, { quant: 'Q4_K_M', size: 17.3 * GIB, verdict: 'moe', label: 'Experts en mémoire système', tps: 52.7, n_cpu_moe: 11 }] });
   }
   if (p === '/api/llama') return json({ binary: st.binary, install: st.install, engines: st.engines, exclusive: true, candidates: st.candidates, all_models: ['dense30:latest', 'gemma4:12b', 'qwen3:30b-a3b'], vulkan: st.vulkan, gpus: ['AMD Radeon RX 7800 XT'], repo: 'ggml-org/llama.cpp' });
+  if (p === '/api/strata') return json({ install_cmd: st.strataCmd, installed: false });
+  if (p === '/api/strata/config') { if (!/^curl /.test(body.install_cmd) && body.install_cmd) return json({ error: 'commande d\'installation : seule une commande « curl » ou « wget » vers un fichier du dépôt Niko1221/Strata sur GitHub est acceptée (éventuellement suivie de « | sh » ou « | bash »)' }, 400); st.strataCmd = body.install_cmd; return json({ ok: true }); }
+  if (p === '/api/strata/run') return json({ job: '20261208-180000-strata-' + body.kind });
+  if (p === '/api/jobs') return json({ jobs: [] });
+  if (p.startsWith('/api/jobs/')) return json({ id: p.slice(10), title: 'Strata', output: 'Mesure : 31.2 jetons/s', done: true, rc: 0, queued: false });
   if (p.startsWith('/api/settings/schema')) return json({ fields: SCHEMA, max_common: 6 });
   if (p === '/api/llama/install') { st.install = { state: 'running', log: ['Recherche de la dernière version de ggml-org/llama.cpp...'], error: '', t: 1 }; return json({ ok: true }); }
   if (p === '/api/llama/save' || p === '/api/llama/action' || p === '/api/llama/delete') return json({ ok: true });
@@ -213,6 +219,23 @@ async function scenario(lang) {
   const ed = calls.find((c) => c[1] === '/api/llama/save')[2];
   ok(ed.id === 'qwen3-30b-a3b' && ed.ctx === '16384' && ed.n_cpu_moe === '14' && ed.idle_min === '0' && ed.kv === 'q8_0' && ed.flash === true && ed.unload_ollama === true && ed.extra === '' && !('model' in ed), L('contenu : identifiant et réglages (le modèle ne change pas)', 'EN: edit payload'));
   ok(ed.cache_reuse === '512' && ed.mlock === false && ed.spec === 'ngram' && ed.draft_model === 'gemma4:12b' && ed.draft_max === '12' && ed.cache_ram === '', L('contenu : accélération (réutilisation, verrouillage, décodage)', 'EN: acceleration payload'));
+  // Strata : test de faisabilité
+  if (lang === 'en') { const rest = leftovers(w, '#strata-card'); ok(rest.length === 0, 'EN: carte Strata entièrement traduite' + (rest.length ? ' (reste : ' + rest.slice(0, 3).join(' | ') + ')' : '')); }
+  ok(await until(() => $('#strata-card') && $('#strata-target').options.length >= 2), L('carte Strata : cibles de mesure (Strata et moteurs démarrés)', 'EN: Strata card targets'));
+  ok($('#strata-target').options[0].textContent.includes('Strata') && $$('#strata-target option').some((o) => o.textContent.includes('qwen3:30b-a3b')) && !$$('#strata-target option').some((o) => o.textContent.includes('gemma4:12b')), L('seul un moteur démarré est proposé', 'EN: only a running engine is offered'));
+  calls.length = 0; $('#strata-check').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'check')), L('vérification lancée', 'EN: check started'));
+  ok(await until(() => $('#job-card') && !$('#job-card').classList.contains('hidden')), L('le résultat s\'affiche dans la carte des tâches', 'EN: result shown in the task card'));
+  $('#strata-cmd').value = 'rm -rf /'; calls.length = 0; $('#strata-install-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes(L('seule une commande', 'only a'))), L('commande invalide : refus expliqué', 'EN: invalid command refused')); $('#modal-ok').click();
+  $('#strata-cmd').value = 'curl -fsSL https://github.com/Niko1221/Strata/releases/latest/download/install.sh | bash'; calls.length = 0; $('#strata-install').click();
+  ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes('Niko1221/Strata')) && !calls.some((c) => c[1] === '/api/strata/run'), L('installation : confirmation d\'abord, commande affichée', 'EN: install asks first'));
+  $('#modal-ok').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'install')), L('installation lancée', 'EN: install started'));
+  $('#strata-target').value = 'eng:qwen3-30b-a3b'; calls.length = 0; $('#strata-bench-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'bench' && c[2].url === 'http://127.0.0.1:11700' && c[2].model === 'qwen3:30b-a3b')), L('mesure du moteur llama.cpp démarré (référence)', 'EN: reference measurement'));
+  $('#strata-target').value = 'strata'; calls.length = 0; $('#strata-bench-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'bench' && c[2].url === 'http://127.0.0.1:8080')), L('mesure de Strata', 'EN: Strata measurement'));
   // suppression
   calls.length = 0; btn($$('#eng-list tbody tr')[1], L('Supprimer', 'Delete')).click();
   ok(await until(() => !$('#modal').classList.contains('hidden')) && T('#modal').includes('gemma4:12b') && !calls.some((c) => c[1] === '/api/llama/delete'), L('suppression : confirmation d\'abord', 'EN: delete confirmation'));
