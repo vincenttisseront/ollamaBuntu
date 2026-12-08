@@ -37,7 +37,7 @@ bench() {
   local url="${1:-}" model="${2:-}" n="${3:-3}"
   [ -n "$url" ] && [ -n "$model" ] || { echo "usage : $0 bench URL MODELE [N]" >&2; exit 2; }
   python3 -I - "$url" "$model" "$n" <<'PY'
-import json, sys, time, urllib.request
+import json, sys, time, urllib.error, urllib.request
 
 url, model, n = sys.argv[1].rstrip("/"), sys.argv[2], int(sys.argv[3])
 # ~8K jetons de contexte : texte répétitif, identique d'un essai à l'autre.
@@ -72,7 +72,12 @@ def run(max_tokens):
 print("essai   1er jeton (s)   décodage (jetons/s)   jetons")
 res = []
 for i in range(n):
-    ttft, tps, toks = run(128)
+    try:
+        ttft, tps, toks = run(128)
+    except (urllib.error.URLError, OSError) as e:
+        print("\nRien ne répond sur %s (%s)." % (url, getattr(e, "reason", e)))
+        print("Démarrez d'abord le moteur à mesurer : Strata par l'étape « Lancer », un moteur llama.cpp par l'onglet « Moteur MoE ».")
+        sys.exit(3)
     res.append(tps)
     print(f"{i+1:<7} {ttft if ttft is None else round(ttft,1)!s:<16} {tps if tps is None else round(tps,1)!s:<21} {toks}")
 ok = [x for x in res[1:] if x]  # le premier essai chauffe le cache de pages

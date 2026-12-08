@@ -1087,7 +1087,7 @@ def strata_run(data, user):
     if kind not in strata.KINDS:
         raise ValueError("tâche inconnue")
     cmd = strata_view()["install_cmd"]
-    script = strata.script(kind, cmd, data.get("url"), data.get("model"), data.get("runs", 3))
+    script = strata.script(kind, cmd, data.get("url"), data.get("model"), data.get("runs", 3), data.get("args", ""))
     print("Strata : tâche « %s » lancée par %s" % (kind, user), flush=True)
     return start_job(strata.KINDS[kind], script)
 

@@ -232,6 +232,14 @@ async function scenario(lang) {
   ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes('Niko1221/Strata')) && !calls.some((c) => c[1] === '/api/strata/run'), L('installation : confirmation d\'abord, commande affichée', 'EN: install asks first'));
   $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'install')), L('installation lancée', 'EN: install started'));
+  calls.length = 0; $('#strata-args').value = '--family qwen'; $('#strata-plan').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'plan' && c[2].args === '--family qwen')), L('plan de lancement demandé avec les options', 'EN: launch plan requested'));
+  calls.length = 0; $('#strata-launch-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  ok(await until(() => !$('#modal').classList.contains('hidden')) && !calls.some((c) => c[1] === '/api/strata/run'), L('lancement : confirmation d\'abord', 'EN: launch asks first'));
+  $('#modal-ok').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'launch' && c[2].args === '--family qwen')), L('lancement envoyé', 'EN: launch sent'));
+  calls.length = 0; $('#strata-status').click(); $('#strata-stop').click();
+  ok(await until(() => calls.filter((c) => c[1] === '/api/strata/run').map((c) => c[2].kind).join() === 'status,stop'), L('état et arrêt', 'EN: status and stop'));
   $('#strata-target').value = 'eng:qwen3-30b-a3b'; calls.length = 0; $('#strata-bench-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
   ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'bench' && c[2].url === 'http://127.0.0.1:11700' && c[2].model === 'qwen3:30b-a3b')), L('mesure du moteur llama.cpp démarré (référence)', 'EN: reference measurement'));
   $('#strata-target').value = 'strata'; calls.length = 0; $('#strata-bench-form').dispatchEvent(new w.Event('submit', { cancelable: true }));

@@ -9,8 +9,10 @@ SCRIPT = "/usr/local/lib/ollamabuntu/strata-phase0.sh"
 STATE_DIR = "/var/lib/ollamabuntu/strata"
 HOME_DIR = STATE_DIR + "/home"      # Strata s'installe « par utilisateur » : on lui donne un dossier à lui, supprimable, hors du compte root
 BIN = HOME_DIR + "/.local/bin/strata"
-KINDS = {"check": "strata-check", "install": "strata-install", "bench": "strata-bench"}
-TITLES = {"strata-check": "Strata : vérification de la machine", "strata-install": "Strata : installation", "strata-bench": "Strata : mesure du débit"}
+KINDS = {"check": "strata-check", "install": "strata-install", "bench": "strata-bench", "plan": "strata-plan", "launch": "strata-launch", "status": "strata-status", "stop": "strata-stop"}
+TITLES = {"strata-check": "Strata : vérification de la machine", "strata-install": "Strata : installation", "strata-bench": "Strata : mesure du débit",
+          "strata-plan": "Strata : plan de lancement (ce qui manque)", "strata-launch": "Strata : lancement", "strata-status": "Strata : état", "strata-stop": "Strata : arrêt"}
+ARGS_RE = re.compile(r"^[A-Za-z0-9 ._=:/@-]{0,200}$")
 
 # Une seule forme de commande d'installation est acceptée : télécharger l'installateur publié par le dépôt de Strata
 # (et, éventuellement, le passer à sh ou bash). Aucun enchaînement, aucune redirection, aucune substitution.
@@ -53,7 +55,19 @@ def bench_clean(url, model, n=3):
     return url, model, min(max(n, 2), 6)
 
 
-def script(kind, cmd="", url="", model="", n=3):
+def args_clean(args):
+    """Options de « strata launch » (--family, --model, --data-dir...) : lettres, chiffres et . _ = : / @ - seulement, aucun enchaînement possible."""
+    args = " ".join(str(args or "").split())
+    if not ARGS_RE.match(args) or any(a in ("--stop", "--status", "--plan", "--open") for a in args.split()):
+        raise ValueError("options de lancement : lettres, chiffres et . _ = : / @ - seulement (sans --stop, --status, --plan ni --open, qui ont leur bouton)")
+    return args
+
+
+def _env():
+    return "export HOME=%s XDG_DATA_HOME=%s/.local/share PATH=%s/.local/bin:$PATH\nmkdir -p $HOME && cd $HOME\n" % (HOME_DIR, HOME_DIR, HOME_DIR)
+
+
+def script(kind, cmd="", url="", model="", n=3, args=""):
     """Texte du script de la tâche (shell). Les valeurs sont déjà validées."""
     if kind == "check":
         return 'exec bash %s check\n' % SCRIPT
@@ -72,4 +86,15 @@ def script(kind, cmd="", url="", model="", n=3):
                 "%s || { echo '>>> Échec de l installation (voir ci-dessus).'; exit 1; }\n"
                 "echo '>>> Installation terminée. Vérification de la machine :'\n"
                 "bash %s check\n") % (HOME_DIR, HOME_DIR, HOME_DIR, HOME_DIR, HOME_DIR, cmd.replace("'", ""), cmd, SCRIPT)
+    run = _env() + 'command -v strata >/dev/null || { echo ">>> Strata n\'est pas installé : lancez d\'abord l\'étape 2."; exit 1; }\n'
+    if kind == "plan":
+        return run + "strata launch --plan %s\n" % args_clean(args)
+    if kind == "launch":
+        return (run + 'echo ">>> Lancement de Strata (le serveur reste actif ensuite, adresse http://127.0.0.1:8080)"\n'
+                "strata launch --no-tui %s || { echo '>>> Échec du lancement (voir ci-dessus).'; exit 1; }\n"
+                "sleep 3; strata launch --status\n") % args_clean(args)
+    if kind == "status":
+        return run + "strata launch --status\n"
+    if kind == "stop":
+        return run + "strata launch --stop\n"
     raise ValueError("tâche inconnue")

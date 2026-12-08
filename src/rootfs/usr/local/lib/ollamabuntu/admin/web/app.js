@@ -2408,6 +2408,15 @@ async function strataRun(body) {
   try { const d = await api('/api/strata/run', { json: body }); followJob(d.job); } catch (e) { fail(e.message); }
 }
 $('#strata-check').addEventListener('click', () => strataRun({ kind: 'check' }));
+const strataArgs = () => $('#strata-args').value;
+$('#strata-plan').addEventListener('click', () => strataRun({ kind: 'plan', args: strataArgs() }));
+$('#strata-status').addEventListener('click', () => strataRun({ kind: 'status' }));
+$('#strata-stop').addEventListener('click', () => strataRun({ kind: 'stop' }));
+$('#strata-launch-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!(await ask('Lancer Strata ? Il utilise la carte graphique : arrêtez d\'abord les moteurs llama.cpp et déchargez les modèles d\'Ollama. Un modèle compatible peut être téléchargé.'))) return;
+  strataRun({ kind: 'launch', args: strataArgs() });
+});
 $('#strata-install-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   try { await api('/api/strata/config', { json: { install_cmd: $('#strata-cmd').value } }); notify('Commande enregistrée.'); } catch (e) { fail(e.message); }
