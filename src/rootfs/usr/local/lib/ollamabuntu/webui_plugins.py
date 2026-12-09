@@ -15,7 +15,7 @@ import subprocess
 import urllib.error
 import urllib.request
 
-MAX_SIZE = 300_000
+MAX_SIZE = 2_000_000
 MAX_CANDIDATES = 8
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 REF_RE = re.compile(r"^[A-Za-z0-9_./-]{1,100}$")
@@ -58,7 +58,7 @@ def parse_source(source):
 
 
 def default_fetch(url, timeout=20):
-    """Télécharge une ressource GitHub (texte, 300 Ko au plus). RuntimeError si le serveur n'a pas d'accès Internet."""
+    """Télécharge une ressource GitHub (texte, 2 Mo au plus). RuntimeError si le serveur n'a pas d'accès Internet."""
     if not re.match(r"^https://(github\.com|api\.github\.com|raw\.githubusercontent\.com)/", url):
         raise ValueError("adresse non autorisée")
     req = urllib.request.Request(url, headers={"User-Agent": "OllamaBuntu", "Accept": "application/vnd.github+json, text/plain, */*"})
@@ -70,7 +70,7 @@ def default_fetch(url, timeout=20):
     except OSError as e:
         raise RuntimeError("GitHub est injoignable depuis le serveur (%s)" % getattr(e, "reason", e))
     if len(raw) > MAX_SIZE:
-        raise ValueError("fichier trop gros (%d Ko au plus)" % (MAX_SIZE // 1000))
+        raise ValueError("fichier trop gros (%d Mo au plus)" % (MAX_SIZE // 1_000_000))
     return raw.decode("utf-8", "replace")
 
 
@@ -145,7 +145,18 @@ def fetch_content(source, file, sha256, fetch=default_fetch):
 
 # ------------------------------------------------------------------ Open WebUI
 MINT_SCRIPT = r"""
-import sys, sqlite3, datetime
+import os, sys, sqlite3, datetime
+# Open WebUI génère sa clé de signature au démarrage (start.sh) et ne l'exporte que pour son processus principal :
+# un « docker exec » ne la voit pas et signerait avec la clé par défaut (jeton refusé : « Invalid token »).
+if not (os.environ.get("WEBUI_SECRET_KEY") or os.environ.get("WEBUI_JWT_SECRET_KEY")):
+    for kf in (".webui_secret_key", "/app/backend/.webui_secret_key"):
+        try:
+            key = open(kf).read().strip()
+        except OSError:
+            continue
+        if key:
+            os.environ["WEBUI_SECRET_KEY"] = key
+            break
 con = sqlite3.connect(sys.argv[1], timeout=20)
 row = con.execute("SELECT id FROM user WHERE role = 'admin' ORDER BY created_at LIMIT 1").fetchone()
 if not row:

@@ -5650,6 +5650,10 @@
 "{1} KB"
 ],
 [
+"fichier trop gros \\((\\d+) Mo au plus\\)",
+"file too large ({1} MB at most)"
+],
+[
 "Mot de passe réinitialisé pour (.+)\\.",
 "Password reset for {1}."
 ],
