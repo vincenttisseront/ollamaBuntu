@@ -196,35 +196,68 @@
         <p class="muted small">Le fichier est téléchargé depuis GitHub (ggml-org/llama.cpp) et vérifié par sa somme SHA-256 publiée avec la version ; aucun fichier n'est installé s'il ne peut pas être vérifié. Cette version n'est pas signée par OllamaBuntu : c'est celle de l'éditeur de llama.cpp.</p>
         <pre id="eng-install-log" class="logbox hidden"></pre>
       </div>
-      <div class="card wide" data-admin data-panel="engine" data-label="Moteur MoE" id="strata-card">
-        <h2>Strata (test de faisabilité)</h2>
-        <p class="muted small">Strata garde les experts d'un modèle MoE dans un cache en mémoire vidéo qui s'adapte à la conversation, et peut garder le cache de contexte en mémoire système. Avant de l'intégrer, ce test dit si la carte le fait tourner et à quelle vitesse. Chaque étape est une tâche dont le résultat reste dans la liste des tâches du système ; rien n'est installé ni lancé sans votre clic.</p>
-        <div id="strata-msg" class="small" aria-live="polite"></div>
+      <div class="card wide" data-admin data-panel="strata" data-label="Strata" id="strata-card">
+        <div class="card-head"><h2>Strata d'abord</h2><button id="strata-refresh" class="btn" type="button">Actualiser</button></div>
+        <p class="muted small">Strata sert le modèle Qwen3 des applications en gardant sur la carte les experts les plus utilisés, les autres en mémoire système. Le profil réserve la carte graphique à Strata ; Ollama passe sur le processeur, avec un plafond de mémoire, pour les petits modèles (embeddings, documents). Les applications et Open WebUI gardent la même adresse et les mêmes clés : le routeur envoie à Strata les demandes du modèle présenté.</p>
+        <div id="strata-msg" class="small row" aria-live="polite"></div>
+        <form id="strata-profile-form" class="row" autocomplete="off">
+          <label>Modèle <select id="strata-model" name="model"></select></label>
+          <label>Contexte <select id="strata-ctx" name="ctx"></select></label>
+          <label>Requêtes simultanées <select id="strata-parallel" name="parallel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+          <label>Images <select id="strata-vision" name="vision"><option value="off">Désactivées</option><option value="cpu">Lecteur sur processeur</option></select></label>
+          <label class="check"><input id="strata-mtp" name="mtp" type="checkbox" checked> Brouillon MTP (réponses plus rapides, 1 Go de mémoire vidéo)</label>
+          <details id="strata-expert" class="fold">
+            <summary>Mode expert</summary>
+            <div class="row">
+              <label>Marge de mémoire système (Go) <input id="strata-headroom" name="headroom" type="number" min="1" max="8" step="0.5"></label>
+              <label>Plafond d'Ollama (Go) <input id="strata-ollama-cap" name="ollama_cap" type="number" min="1" max="8" step="0.5"></label>
+              <label>Nom présenté aux applications <input id="strata-name" name="name" maxlength="100" placeholder="qwen3.6:35b-a3b"></label>
+              <label class="check"><input id="strata-webui" name="webui" type="checkbox" checked> Compter Open WebUI</label>
+            </div>
+          </details>
+          <label>Calculer pour <select id="strata-for" name="for"><option value="">ce serveur</option><option value="rx7800xt-16">Radeon RX 7800 XT 16 Go + 16 Go de RAM</option></select></label>
+        </form>
+        <div id="strata-plan-view" aria-live="polite"></div>
+        <div class="row">
+          <button id="strata-enable" class="btn primary" type="button">Activer le profil</button>
+          <button id="strata-disable" class="btn" type="button">Désactiver</button>
+          <button id="strata-svc-restart" class="btn" type="button">Redémarrer le service</button>
+          <button id="strata-svc-stop" class="btn" type="button">Arrêter le service</button>
+        </div>
+      </div>
+      <div class="card wide" data-admin data-panel="strata" data-label="Strata" id="strata-tools">
+        <h2>Installation et mesures</h2>
+        <p class="muted small">Chaque étape est une tâche dont le résultat reste dans la liste des tâches du système. Strata s'installe et tourne sous un compte de service dédié (« strata »), jamais en administrateur ; il n'écoute que sur ce serveur (127.0.0.1).</p>
         <h3>1. Vérifier la machine</h3>
-        <p class="muted small">Carte graphique, bibliothèques ROCm, mémoire, disque et moteurs en cours. Ne modifie rien.</p>
         <div class="row"><button id="strata-check" class="btn" type="button">Vérifier la machine</button></div>
         <h3>2. Installer Strata</h3>
         <form id="strata-install-form" class="row" autocomplete="off">
-          <label>Commande d'installation (copiée du README de github.com/Niko1221/Strata) <input id="strata-cmd" name="cmd" maxlength="300" placeholder="curl -fsSL https://github.com/Niko1221/Strata/... | bash"></label>
+          <label>Commande d'installation (README de github.com/Niko1221/Strata) <input id="strata-cmd" name="cmd" maxlength="300" placeholder="curl -fsSL https://github.com/Niko1221/Strata/... -o install.sh &amp;&amp; sh install.sh"></label>
+          <button id="strata-official" class="btn" type="button">Commande officielle</button>
           <button id="strata-save" class="btn" type="submit">Enregistrer</button>
           <button id="strata-install" class="btn primary" type="button">Installer</button>
         </form>
-        <p class="muted small">Seule une commande « curl » ou « wget » vers un fichier du dépôt Niko1221/Strata sur GitHub est acceptée, éventuellement suivie de « | sh » ou « | bash ». Elle s'exécute en tant qu'administrateur du serveur, une fois, à votre demande.</p>
-        <h3>3. Lancer Strata</h3>
-        <form id="strata-launch-form" class="row" autocomplete="off">
-          <label>Options de lancement (facultatif, ex. --family et --model) <input id="strata-args" name="args" maxlength="200" placeholder="--family ... --model ..."></label>
-          <button id="strata-plan" class="btn" type="button">Voir le plan</button>
-          <button id="strata-launch" class="btn primary" type="submit">Lancer</button>
-          <button id="strata-status" class="btn" type="button">État</button>
-          <button id="strata-stop" class="btn" type="button">Arrêter</button>
-        </form>
-        <p class="muted small">« Voir le plan » indique, sans rien télécharger, ce qui manque (modèle, composants). Strata a besoin de la carte graphique : arrêtez d'abord les moteurs llama.cpp et déchargez les modèles d'Ollama. Au lancement, il propose et télécharge un modèle compatible ; le serveur reste actif ensuite sur http://127.0.0.1:8080.</p>
+        <p class="muted small">Seule une commande « curl » ou « wget » vers un fichier du dépôt Niko1221/Strata sur GitHub est acceptée, suivie de « | sh », « | bash » ou de « -o fichier &amp;&amp; sh fichier ».</p>
+        <h3>3. Préparer le modèle</h3>
+        <div class="row"><button id="strata-prepare" class="btn primary" type="button">Préparer le modèle</button></div>
+        <p class="muted small">Télécharge le moteur de Strata pour cette carte et le modèle choisi ci-dessus (plusieurs dizaines de Go), le démarre une fois avec le plan mémoire, puis l'arrête. Ensuite, « Activer le profil ».</p>
+        <details class="fold">
+          <summary>Lancement manuel (mode expert)</summary>
+          <form id="strata-launch-form" class="row" autocomplete="off">
+            <label>Options de lancement (ex. --family et --model) <input id="strata-args" name="args" maxlength="200" placeholder="--family ... --model ..."></label>
+            <button id="strata-plan" class="btn" type="button">Voir le plan</button>
+            <button id="strata-launch" class="btn primary" type="submit">Lancer</button>
+            <button id="strata-status" class="btn" type="button">État</button>
+            <button id="strata-stop" class="btn" type="button">Arrêter</button>
+          </form>
+          <p class="muted small">« Voir le plan » indique, sans rien télécharger, ce qui manque. Strata a besoin de la carte graphique : arrêtez d'abord les moteurs llama.cpp et déchargez les modèles d'Ollama.</p>
+        </details>
         <h3>4. Mesurer le débit</h3>
         <form id="strata-bench-form" class="row" autocomplete="off">
           <label>Moteur à mesurer <select id="strata-target" name="target"></select></label>
           <button id="strata-bench" class="btn primary" type="submit">Mesurer</button>
         </form>
-        <p class="muted small">Contexte d'environ 8 000 jetons, réponses sans réflexion. Le critère de passage est d'au moins 25 jetons par seconde au décodage ; mesurez d'abord le moteur llama.cpp actuel pour avoir la référence. Un moteur llama.cpp doit être démarré pour être mesuré.</p>
+        <p class="muted small">Contexte d'environ 8 000 jetons, réponses sans réflexion. Critère : au moins 25 jetons par seconde au décodage ; mesurez aussi le moteur llama.cpp actuel pour avoir la référence.</p>
       </div>
       <div class="card wide" data-admin data-panel="engine" data-label="Moteur MoE">
         <h2>Moteurs</h2>

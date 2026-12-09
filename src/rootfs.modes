@@ -15,3 +15,4 @@
 0755 usr/local/sbin/ollamabuntu-crypt
 0755 usr/local/sbin/ollamabuntu-setup
 0755 usr/local/sbin/ollamabuntu-update
+0755 usr/local/lib/ollamabuntu/strata-serve.sh

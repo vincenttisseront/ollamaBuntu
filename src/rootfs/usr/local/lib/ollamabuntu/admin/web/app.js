@@ -246,7 +246,7 @@ function route() {
   $('#job-card').classList.toggle('hidden', !(['gpu', 'system', 'webui'].includes(v) && jobs.current));
   clearInterval(state.timer); state.timer = null;
   if (v === 'dashboard') { loadDashboard(); loadPerf(); state.timer = setInterval(() => { loadDashboard(); loadPerf(); }, 10000); }
-  if (v === 'models') { loadModels(); if (isAdmin()) { loadCustom(); loadContext(); loadRedirects(); if (currentTab('models') === 'fit') loadFit(); if (currentTab('models') === 'engine') loadEngines(); if (currentTab('models') === 'disk') loadModelsDisk(); if (currentTab('models') === 'updates') loadMu(); } }
+  if (v === 'models') { loadModels(); if (isAdmin()) { loadCustom(); loadContext(); loadRedirects(); if (currentTab('models') === 'fit') loadFit(); if (currentTab('models') === 'engine') loadEngines(); if (currentTab('models') === 'strata') loadStrata(); if (currentTab('models') === 'disk') loadModelsDisk(); if (currentTab('models') === 'updates') loadMu(); } }
   if (v === 'chat') { loadChatModels(); loadChatRag(); }
   if (v === 'gpu') loadGpu();
   if (v === 'perf') { loadPerformance(); loadAccel(); }
@@ -2325,7 +2325,6 @@ async function loadEngines() {
   sel.replaceChildren(...names.map((n) => el('option', { value: n, text: n + (cands.has(n) ? ' (modèle à experts trop gros)' : '') })));
   if (names.includes(cur)) sel.value = cur;
   renderGgufLocal(d.local || []);
-  loadStrata();
   if (running || busy) eng.timer = setTimeout(() => { if (location.hash.startsWith('#models/engine')) loadEngines(); }, 1500);
 }
 function renderGgufLocal(local) {
@@ -2458,16 +2457,114 @@ async function engEdit(e) {
   try { await api('/api/llama/save', { json: Object.assign({ id: e.id }, form.read()) }); } catch (x) { fail(x.message); }
   loadEngines();
 }
-/* ---- Strata : test de faisabilité (tâches visibles dans la liste des tâches du système) */
+/* ---- Strata d'abord : plan mémoire (carte, mémoire système, disque), profil, service ; installation et mesures (tâches du système) */
+const strata = { data: null, plan: null, seq: 0 };
+const STRATA_SVC = { active: ['Service actif', 'ok'], activating: ['Démarrage du service', 'info'], deactivating: ['Arrêt du service', 'info'], failed: ['Service en échec', 'err'] };
+const STRATA_VERDICT = { ok: 'ok', warn: 'warn', bad: 'err' };
+/* Une couleur par nature de mémoire, la même dans les deux barres : les experts toujours en orange */
+const STRATA_COLOR = { experts: 'c1', dense: 'c2', strata: 'c2', kv: 'c3', ollama: 'c3', reserve: 'c4', compute: 'c4', system: 'c4', mtp: 'c5', webui: 'c5', vision: 'c6', headroom: 'hr' };
+const GIO = (x) => DEC((Math.round(x * 10) / 10).toFixed(1)) + (I18N.lang === 'en' ? ' GiB' : ' Gio');
+const CTX_LABEL = (n) => (n >= 1024 ? (n / 1024) + 'K' : String(n));
+function strataBar(title, total, parts, free) {
+  const sum = parts.reduce((a, p) => a + p.gib, 0) + (free || 0), scale = Math.max(total, sum) || 1;
+  const col = (p, i) => STRATA_COLOR[p.key] || 'c' + ((i % 6) + 1);
+  const segs = parts.map((p, i) => { const s = el('i', { class: col(p, i) }); s.style.width = (100 * p.gib / scale).toFixed(2) + '%'; return s; });
+  return el('div', { class: 'stack-block' },
+    el('div', { class: 'stack-head' }, el('b', { text: title }), el('span', { class: 'muted small', text: GIO(total) })),
+    el('div', { class: 'stack', 'aria-hidden': 'true' }, ...segs),   /* la légende, juste dessous, donne les mêmes valeurs en texte */
+    el('ul', { class: 'stack-legend' }, ...parts.map((p, i) => el('li', {}, el('i', { class: col(p, i) }), p.label + ' ', el('b', { text: GIO(p.gib) }))),
+      free ? el('li', {}, el('i', { class: 'free' }), 'Libre ', el('b', { text: GIO(free) })) : null));
+}
+function renderStrataPlan(p, forLabel) {
+  const box = $('#strata-plan-view');
+  if (!p) { box.replaceChildren(el('p', { class: 'muted small', text: 'Aucune carte graphique détectée : choisissez « Calculer pour » un profil matériel connu.' })); return; }
+  const x = p.experts;
+  box.replaceChildren(
+    el('div', { class: 'row' }, pill(p.verdict === 'ok' ? 'Plan recommandé' : p.verdict === 'warn' ? 'Plan possible' : 'Plan déconseillé', STRATA_VERDICT[p.verdict]),
+      el('span', { class: 'small', text: p.label + ' — ' + forLabel })),
+    el('p', { class: 'small', text: p.verdict_text }),
+    el('div', { class: 'stacks' }, strataBar('Mémoire vidéo', p.vram.total, p.vram.parts, p.vram.free), strataBar('Mémoire système', p.ram.total, p.ram.parts, p.ram.free)),
+    el('p', { class: 'small' }, el('b', { text: 'Experts (' + GIO(x.total) + ') : ' }),
+      GIO(x.vram) + ' sur la carte (' + x.vram_pct + ' %), ' + GIO(x.ram) + ' en mémoire système (' + x.ram_pct + ' %), ' + GIO(x.disk) + ' lus sur le disque (' + x.disk_pct + ' %).'),
+    p.ram.short ? el('p', { class: 'small error', text: 'Mémoire système insuffisante de ' + GIO(p.ram.short) + ' : réduisez le plafond d\'Ollama ou la marge.' }) : null,
+    ...p.notes.map((n) => el('p', { class: 'muted small', text: n })),
+    el('p', { class: 'muted small', text: 'Prévision tirée de la taille des fichiers publiés, pas une mesure : « Mesurer le débit » tranche. Modèle à télécharger : ' + GIO(p.disk_gib) + '.' }));
+}
+function strataForm() {
+  const f = $('#strata-profile-form').elements;
+  return { model: f.model.value, ctx: Number(f.ctx.value), parallel: Number(f.parallel.value), vision: f.vision.value, mtp: f.mtp.checked,
+    headroom: f.headroom.value, ollama_cap: f.ollama_cap.value, name: f.name.value.trim(), webui: f.webui.checked };
+}
+async function strataReplan() {
+  const n = ++strata.seq, body = strataForm(), pre = $('#strata-for').value;
+  if (pre) body.preset = pre;
+  try {
+    const d = await api('/api/strata/plan', { json: body });
+    if (n !== strata.seq) return;
+    strata.plan = d.plan;
+    renderStrataPlan(d.plan, pre ? $('#strata-for').selectedOptions[0].textContent : 'ce serveur');
+  } catch (e) { if (n === strata.seq) $('#strata-plan-view').replaceChildren(el('p', { class: 'small error', text: e.message })); }
+}
 async function loadStrata() {
   let d;
-  try { d = await api('/api/strata'); } catch (e) { $('#strata-msg').className = 'small error'; $('#strata-msg').textContent = e.message; return; }
+  try { d = await api('/api/strata'); } catch (e) { $('#strata-msg').className = 'small row error'; $('#strata-msg').textContent = e.message; return; }
+  strata.data = d;
   const c = $('#strata-cmd'); if (w_active() !== c) c.value = d.install_cmd || '';
-  $('#strata-msg').className = 'small'; $('#strata-msg').replaceChildren(d.installed ? pill('Strata installé', 'ok') : pill('Strata non installé', 'info'));
-  const sel = $('#strata-target'), cur = sel.value, ready = ((eng.data && eng.data.engines) || []).filter((e) => e.status && e.status.state === 'ready' && e.backend_port);
-  sel.replaceChildren(el('option', { value: 'strata', text: 'Strata (127.0.0.1:8080)' }), ...ready.map((e) => el('option', { value: 'eng:' + e.id, text: 'llama.cpp : ' + e.model })));
+  const prof = d.profile || {}, f = $('#strata-profile-form').elements;
+  const svc = STRATA_SVC[d.service] || ['Service arrêté', 'info'];
+  const hw = d.hw || {};
+  $('#strata-msg').className = 'small row';
+  $('#strata-msg').replaceChildren(d.installed ? pill('Strata installé', 'ok') : pill('Strata non installé', 'info'),
+    prof.enabled ? pill('Profil « Strata d\'abord » actif', 'ok') : pill('Profil inactif : Ollama garde la carte', 'info'),
+    prof.enabled ? pill(svc[0], svc[1]) : null, prof.enabled && d.health ? pill('Modèle servi : ' + d.name, 'ok') : null,
+    hw.vram_mib ? el('span', { class: 'muted', text: (hw.gpu || 'Carte graphique') + ' : ' + GIO(hw.vram_mib / 1024) + ' de mémoire vidéo, ' + GIO(hw.ram_mib / 1024) + ' de mémoire système' }) : null);
+  if (!$('#strata-profile-form').contains(document.activeElement)) {
+    const models = d.models || [];
+    f.model.replaceChildren(...models.map((m) => el('option', { value: m.key, text: m.label })));
+    f.ctx.replaceChildren(...(d.ctx_choices || [8192, 16384, 32768, 65536]).map((n) => el('option', { value: String(n), text: CTX_LABEL(n) })));
+    if (prof.model) f.model.value = prof.model;
+    if (prof.ctx) f.ctx.value = String(prof.ctx);
+    if (prof.parallel) f.parallel.value = String(prof.parallel);
+    if (prof.vision) f.vision.value = prof.vision;
+    f.mtp.checked = prof.mtp !== false; f.webui.checked = prof.webui !== false;
+    f.headroom.value = prof.headroom ?? 3; f.ollama_cap.value = prof.ollama_cap ?? 2; f.name.value = prof.name || '';
+    if (!hw.vram_mib && !$('#strata-for').value) $('#strata-for').value = 'rx7800xt-16';
+    else if (hw.preset && !$('#strata-for').value) $('#strata-for').value = '';
+  }
+  $('#strata-enable').textContent = prof.enabled ? 'Appliquer les réglages' : 'Activer le profil';
+  $('#strata-disable').disabled = !prof.enabled; $('#strata-svc-restart').disabled = !prof.enabled; $('#strata-svc-stop').disabled = !prof.enabled;
+  if ($('#strata-for').value) strataReplan(); else renderStrataPlan(d.plan, 'ce serveur');
+  let engines = [];
+  try { engines = ((await api('/api/llama')).engines || []).filter((e) => e.id !== 'strata' && e.status && e.status.state === 'ready' && e.backend_port); } catch (e) { engines = []; }
+  const sel = $('#strata-target'), cur = sel.value;
+  sel.replaceChildren(el('option', { value: 'strata', text: 'Strata (127.0.0.1:' + (d.port || 11790) + ')' }), ...engines.map((e) => el('option', { value: 'eng:' + e.id, text: 'llama.cpp : ' + e.model })));
+  sel._engines = engines;
   if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
 }
+$('#strata-profile-form').addEventListener('change', strataReplan);
+$('#strata-profile-form').addEventListener('submit', (ev) => ev.preventDefault());
+$('#strata-for').addEventListener('change', strataReplan);
+$('#strata-refresh').addEventListener('click', loadStrata);
+$('#strata-enable').addEventListener('click', async () => {
+  const p = strata.plan || (strata.data && strata.data.plan);
+  const msg = 'Activer le profil « Strata d\'abord » ? La carte graphique est réservée à Strata ; Ollama redémarre sur le processeur (plafond de ' + DEC($('#strata-ollama-cap').value) + ' Go), les modèles qu\'il servait sur la carte deviennent plus lents. '
+    + 'Les applications qui demandent « ' + ($('#strata-name').value.trim() || (strata.data && strata.data.name) || 'qwen3.6:35b-a3b') + ' » sont servies par Strata. Le chargement du modèle prend une à trois minutes.'
+    + (p && p.verdict !== 'ok' ? '\n\n' + p.verdict_text : '');
+  if (!(await ask(msg, { ok: 'Activer' }))) return;
+  try { await api('/api/strata/profile', { json: Object.assign(strataForm(), { enabled: true }) }); notify('Profil activé : Strata démarre (suivez l\'état ici).'); } catch (e) { fail(e.message); }
+  loadStrata();
+});
+$('#strata-disable').addEventListener('click', async () => {
+  if (!(await ask('Désactiver le profil « Strata d\'abord » ? Strata s\'arrête, Ollama reprend la carte graphique et le modèle servi par Strata disparaît de la liste des applications.', { ok: 'Désactiver', danger: true }))) return;
+  try { await api('/api/strata/profile', { json: { enabled: false } }); } catch (e) { fail(e.message); }
+  loadStrata();
+});
+$('#strata-svc-restart').addEventListener('click', async () => { try { await api('/api/strata/service', { json: { action: 'restart' } }); } catch (e) { fail(e.message); } loadStrata(); });
+$('#strata-svc-stop').addEventListener('click', async () => {
+  if (!(await ask('Arrêter le service Strata ? Les applications reçoivent une erreur pour ce modèle jusqu\'au redémarrage.', { ok: 'Arrêter', danger: true }))) return;
+  try { await api('/api/strata/service', { json: { action: 'stop' } }); } catch (e) { fail(e.message); }
+  loadStrata();
+});
 async function strataRun(body) {
   try { const d = await api('/api/strata/run', { json: body }); followJob(d.job); } catch (e) { fail(e.message); }
 }
@@ -2481,6 +2578,7 @@ $('#strata-launch-form').addEventListener('submit', async (ev) => {
   if (!(await ask('Lancer Strata ? Il utilise la carte graphique : arrêtez d\'abord les moteurs llama.cpp et déchargez les modèles d\'Ollama. Un modèle compatible peut être téléchargé.'))) return;
   strataRun({ kind: 'launch', args: strataArgs() });
 });
+$('#strata-official').addEventListener('click', () => { $('#strata-cmd').value = (strata.data && strata.data.official_install) || ''; $('#strata-cmd').focus(); });
 $('#strata-install-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   try { await api('/api/strata/config', { json: { install_cmd: $('#strata-cmd').value } }); notify('Commande enregistrée.'); } catch (e) { fail(e.message); }
@@ -2488,13 +2586,20 @@ $('#strata-install-form').addEventListener('submit', async (ev) => {
 });
 $('#strata-install').addEventListener('click', async () => {
   try { await api('/api/strata/config', { json: { install_cmd: $('#strata-cmd').value } }); } catch (e) { fail(e.message); return; }
-  if (!(await ask('Installer Strata avec cette commande ? Elle télécharge puis exécute le programme d\'installation publié par le dépôt de Strata, en tant qu\'administrateur du serveur.\n\n' + $('#strata-cmd').value))) return;
+  if (!(await modal({ title: 'Confirmation', message: 'Installer Strata avec cette commande ? Elle télécharge puis exécute le programme d\'installation publié par le dépôt de Strata, sous le compte de service « strata » (pas en administrateur).',
+    ok: 'Installer', body: el('pre', { class: 'logbox no-i18n', text: $('#strata-cmd').value }) }))) return;
   strataRun({ kind: 'install' });
+});
+$('#strata-prepare').addEventListener('click', async () => {
+  try { await api('/api/strata/profile', { json: Object.assign(strataForm(), { enabled: !!(strata.data && strata.data.profile && strata.data.profile.enabled) }) }); } catch (e) { fail(e.message); return; }
+  if (!(await ask('Préparer le modèle ? Strata télécharge son moteur et le modèle choisi (plusieurs dizaines de Go), le démarre une fois avec le plan mémoire, puis l\'arrête.'))) return;
+  strataRun({ kind: 'prepare' });
 });
 $('#strata-bench-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
-  const t = $('#strata-target').value, e = t.startsWith('eng:') ? eng.data.engines.find((x) => x.id === t.slice(4)) : null;
-  strataRun({ kind: 'bench', url: e ? 'http://127.0.0.1:' + e.backend_port : 'http://127.0.0.1:8080', model: e ? e.model : 'strata' });
+  const t = $('#strata-target').value, e = t.startsWith('eng:') ? ($('#strata-target')._engines || []).find((x) => x.id === t.slice(4)) : null;
+  const d = strata.data || {};
+  strataRun({ kind: 'bench', url: e ? 'http://127.0.0.1:' + e.backend_port : 'http://127.0.0.1:' + (d.port || 11790), model: e ? e.model : (d.name || 'strata') });
 });
 $('#eng-refresh').addEventListener('click', loadEngines);
 $('#eng-install-form').addEventListener('submit', async (ev) => {
@@ -2942,7 +3047,7 @@ function renderMuHistory(d) {
     el('tbody', {}, ...d.history.map((h) => { const s = MU_STATUS[h.status] || [h.status, '']; return el('tr', {}, el('td', { class: 'small', text: fmtDate(h.t) }), el('td', { class: 'name', text: h.model }), el('td', {}, pill(s[0], s[1])),
       el('td', { class: 'small', text: h.detail + (h.tps_before && h.tps_after ? ' (débit ' + DEC(h.tps_before) + ' → ' + DEC(h.tps_after) + ' jetons/s)' : '') }), el('td', { class: 'small', text: h.who + ' (' + h.reason + ')' })); })))) : el('p', { class: 'muted small', text: 'Aucune mise à jour enregistrée.' }));
 }
-const TAB_ORDER = { system: ['overview', 'appliance', 'updates', 'api', 'central', 'alerts', 'report', 'hardware', 'audit', 'backup'], models: ['installed', 'context', 'fit', 'engine', 'redirect', 'add', 'hf', 'tuning', 'updates', 'disk', 'catalog', 'custom'], perf: ['bench', 'profiles', 'warmup', 'predict', 'guard', 'autobench', 'kv', 'parallel', 'cache', 'tune', 'aclog'], lab: ['compare', 'tests'], gpu: ['cards', 'availability', 'placement', 'advanced'], logs: ['requests', 'stats', 'costs', 'privacy', 'system'], fleet: ['fleet', 'balance', 'queue', 'power', 'rules', 'add'] };
+const TAB_ORDER = { system: ['overview', 'appliance', 'updates', 'api', 'central', 'alerts', 'report', 'hardware', 'audit', 'backup'], models: ['strata', 'installed', 'context', 'fit', 'engine', 'redirect', 'add', 'hf', 'tuning', 'updates', 'disk', 'catalog', 'custom'], perf: ['bench', 'profiles', 'warmup', 'predict', 'guard', 'autobench', 'kv', 'parallel', 'cache', 'tune', 'aclog'], lab: ['compare', 'tests'], gpu: ['cards', 'availability', 'placement', 'advanced'], logs: ['requests', 'stats', 'costs', 'privacy', 'system'], fleet: ['fleet', 'balance', 'queue', 'power', 'rules', 'add'] };
 function setupTabs() {
   for (const sec of $$('section.view')) {
     const items = [...sec.querySelectorAll('[data-panel]')];

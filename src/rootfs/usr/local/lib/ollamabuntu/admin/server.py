@@ -46,7 +46,7 @@ import fit  # noqa: E402  ajustement d'un modèle à la mémoire : place, option
 import rcache  # noqa: E402  caches du routeur (réglages, durée)
 import llamacpp  # noqa: E402  moteur llama.cpp : fichier du modèle, ligne de commande, traduction Ollama / OpenAI
 import webui_plugins  # noqa: E402  plugins d'Open WebUI (outils, filtres, pipes, actions) : source GitHub, installation, réglages
-import strata  # noqa: E402  Strata : tâches de vérification, d'installation et de mesure (phase 0)
+import strata  # noqa: E402  Strata : profil « Strata d'abord » (plan mémoire, service, moteur du routeur) et tâches de la console
 import settings_schema  # noqa: E402  description unique des réglages (libellé, explication, défaut, courant ou avancé)
 import updater  # noqa: E402  mise à jour depuis Internet (GitHub)
 import monitor  # noqa: E402  débordement CPU/GPU, alertes, réglages recommandés
@@ -722,6 +722,8 @@ def engine_slug(model, taken):
 def engine_save(data):
     """Crée ou modifie un moteur. Source « ollama » : le modèle doit être installé dans Ollama (son fichier est lu sur place, jamais copié).
     Source « local » : le moteur sert un GGUF du magasin local, téléchargé directement (utile pour les architectures qu'Ollama ne sait pas importer)."""
+    if data.get("id") == strata.ENGINE_ID or data.get("source") == "strata":
+        raise ValueError("le moteur Strata se règle dans Modèles > Strata")
     with _engine_lock:
         engines, exclusive = engines_load()
         cur = next((e for e in engines if e.get("id") == data.get("id")), None) if data.get("id") else None
@@ -782,6 +784,8 @@ def engine_save(data):
 
 
 def engine_delete(eid):
+    if eid == strata.ENGINE_ID:
+        raise ValueError("le moteur Strata se retire en désactivant le profil (Modèles > Strata)")
     with _engine_lock:
         engines, exclusive = engines_load()
         if not any(e.get("id") == eid for e in engines):
@@ -797,7 +801,7 @@ def engine_action(eid, act):
         raise ValueError("moteur introuvable")
     if act not in ("start", "stop", "restart"):
         raise ValueError("action inconnue")
-    if act in ("start", "restart") and not llama_binary()["installed"]:
+    if act in ("start", "restart") and e.get("source") != "strata" and not llama_binary()["installed"]:
         raise ValueError("le moteur llama.cpp n'est pas installé")
     if run(["systemctl", "is-active", engine_unit(eid)], timeout=5).strip() != "active":
         run(["systemctl", "start", engine_unit(eid)], timeout=30)
@@ -1072,23 +1076,187 @@ def _llama_install(backend):
 
 
 STRATA_CONF = os.path.join(ETC, "strata.json")
+STRATA_ENV = os.environ.get("OB_STRATA_ENV", strata.ENV_FILE)
+STRATA_OLLAMA_ENV = os.environ.get("OB_OLLAMA_STRATA_ENV", strata.OLLAMA_ENV)
+STRATA_OLLAMA_DROPIN = os.environ.get("OB_OLLAMA_STRATA_DROPIN", strata.OLLAMA_DROPIN)
+_strata_lock = threading.Lock()
+
+
+def strata_profile():
+    """Profil « Strata d'abord » enregistré (valeurs par défaut s'il n'existe pas ; un fichier de l'essai de faisabilité ne contenait que la commande)."""
+    cfg = load_json_file(STRATA_CONF, {})
+    cfg = cfg if isinstance(cfg, dict) else {}
+    try:
+        return strata.profile_clean(cfg)
+    except ValueError:
+        p = strata.profile_clean({})
+        try:
+            p["install_cmd"] = strata.install_clean(cfg.get("install_cmd", ""))
+        except ValueError:
+            pass
+        return p
+
+
+def strata_hw():
+    """Mémoire de la plus grande carte graphique et mémoire système (Mio), et le profil matériel connu qui y correspond."""
+    gpus = [g for g in gpu_metrics() if g.get("mem_total")]
+    best = max(gpus, key=lambda g: g["mem_total"]) if gpus else {}
+    vram = int((best.get("mem_total") or 0) / 1048576)
+    ram = int(meminfo().get("MemTotal", 0) / 1048576)
+    name = str(best.get("name") or "")
+    preset = "rx7800xt-16" if best.get("vendor") == "AMD" and "7800" in name and 15 * 1024 <= vram <= 17 * 1024 else ""
+    return {"vram_mib": vram, "ram_mib": ram, "gpu": name, "vendor": best.get("vendor") or "", "preset": preset}
+
+
+def strata_installed():
+    return bool(os.path.exists(strata.BIN) or shutil.which("strata"))
+
+
+def strata_health():
+    try:
+        st, _ = ollama_json("GET", "/health", timeout=2, addr="127.0.0.1:%d" % strata.BACKEND_PORT)
+        return st == 200
+    except (OSError, ValueError):
+        return False
 
 
 def strata_view():
-    cfg = load_json_file(STRATA_CONF, {})
+    prof = strata_profile()
+    hw = strata_hw()
+    pre = strata.HW_PRESETS["rx7800xt-16"]
+    eng = next((e for e in engines_load()[0] if e.get("id") == strata.ENGINE_ID), None)
+    return {"install_cmd": prof["install_cmd"], "official_install": strata.OFFICIAL_INSTALL, "installed": strata_installed(), "profile": prof, "hw": hw,
+            "plan": strata.plan(hw["vram_mib"], hw["ram_mib"], prof) if hw["vram_mib"] else None,
+            "preset": {"key": "rx7800xt-16", "label": pre["label"], "plan": strata.plan(pre["vram_mib"], pre["ram_mib"], prof)},
+            "service": run(["systemctl", "is-active", strata.UNIT], timeout=5).strip() or "inactive", "health": strata_health(),
+            "engine": dict(eng, status=engine_status(eng)) if eng else None, "name": strata.served_name(prof), "port": strata.BACKEND_PORT,
+            "models": [{"key": k, "label": m["label"], "name": m["name"], "file_gib": m["file_gib"]} for k, m in strata.MODELS.items()],
+            "ctx_choices": list(strata.CTX_CHOICES)}
+
+
+def strata_plan_req(data):
+    """Plan pour des réglages proposés (sans rien enregistrer) ; « preset » calcule pour le profil matériel connu au lieu de la machine."""
+    prof = strata.profile_clean(data, strata_profile())
+    if data.get("preset"):
+        pre = strata.HW_PRESETS.get(str(data["preset"]))
+        if pre is None:
+            raise ValueError("profil matériel inconnu")
+        return strata.plan(pre["vram_mib"], pre["ram_mib"], prof)
+    hw = strata_hw()
+    if not hw["vram_mib"]:
+        raise ValueError("aucune carte graphique détectée sur ce serveur")
+    return strata.plan(hw["vram_mib"], hw["ram_mib"], prof)
+
+
+def _remove(path):
     try:
-        cmd = strata.install_clean(cfg.get("install_cmd", ""))
-    except ValueError:
-        cmd = ""
-    return {"install_cmd": cmd, "installed": bool(shutil.which("strata") or shutil.which("strata-server") or os.path.exists(strata.BIN))}
+        os.remove(path)
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def strata_apply(data, user):
+    """Enregistre le profil et réorganise l'appliance autour de lui. Activé : réglages du service Strata, Ollama sur le processeur avec un
+    plafond de mémoire, entrée « strata » dans la table des moteurs (le routeur y envoie le modèle présenté), service démarré.
+    Désactivé : tout revient comme avant (Ollama reprend la carte)."""
+    with _strata_lock:
+        prof = strata.profile_clean(data, strata_profile())
+        the_plan = None
+        if prof["enabled"]:
+            hw = strata_hw()
+            if not hw["vram_mib"]:
+                raise ValueError("aucune carte graphique détectée sur ce serveur")
+            the_plan = strata.plan(hw["vram_mib"], hw["ram_mib"], prof)
+            if the_plan["mode"] in ("none", "disk"):
+                raise ValueError(the_plan["verdict_text"])
+            if not strata_installed():
+                raise ValueError("Strata n'est pas installé : lancez d'abord « Installer », puis « Préparer le modèle »")
+        with _engine_lock:
+            engines, exclusive = engines_load()
+            others = [e for e in engines if e.get("id") != strata.ENGINE_ID]
+            cur = next((e for e in engines if e.get("id") == strata.ENGINE_ID), None)
+            if prof["enabled"]:
+                name = strata.served_name(prof)
+                if any(e.get("model") == name for e in others):
+                    raise ValueError("le modèle « %s » est déjà servi par un moteur llama.cpp : supprimez ce moteur ou choisissez un autre nom" % name)
+                entry = llamacpp.config_clean(strata.engine_entry(prof, cur))
+                atomic_write(STRATA_CONF, strata.profile_json(prof), 0o644)
+                atomic_write(STRATA_ENV, strata.env_text(prof, the_plan), 0o644)
+                atomic_write(STRATA_OLLAMA_ENV, strata.ollama_env_text(), 0o644)
+                os.makedirs(os.path.dirname(STRATA_OLLAMA_DROPIN), exist_ok=True)
+                atomic_write(STRATA_OLLAMA_DROPIN, strata.ollama_dropin_text(prof), 0o644)
+                engines_store(others + [entry], exclusive)
+            else:
+                atomic_write(STRATA_CONF, strata.profile_json(prof), 0o644)
+                for f in (STRATA_ENV, STRATA_OLLAMA_ENV, STRATA_OLLAMA_DROPIN):
+                    _remove(f)
+                if cur is not None:
+                    engines_store(others, exclusive)
+    run(["systemctl", "daemon-reload"], timeout=30)
+    run(["systemctl", "restart", "ollama.service"], timeout=60)   # Ollama passe sur le processeur (ou reprend la carte)
+    unit = engine_unit(strata.ENGINE_ID)
+    if prof["enabled"]:
+        run(["systemctl", "enable", strata.UNIT, unit], timeout=30)
+        run(["systemctl", "restart", unit], timeout=30)
+        # Chargement du modèle : une à trois minutes ; la console suit l'état sans attendre
+        threading.Thread(target=lambda: run(["systemctl", "restart", strata.UNIT], timeout=1900), daemon=True, name="strata-start").start()
+    else:
+        run(["systemctl", "disable", "--now", unit], timeout=60)
+        run(["systemctl", "disable", "--now", strata.UNIT], timeout=90)
+    webui_backends_sync()
+    print("Strata : profil « Strata d'abord » %s par %s (%s)" % ("activé" if prof["enabled"] else "désactivé", user,
+                                                                   the_plan["label"] + ", mode " + the_plan["mode"] if the_plan else "Ollama reprend la carte"), flush=True)
+    return prof
+
+
+def strata_reconcile():
+    """Au démarrage de la console : un profil actif dont l'annexe Ollama manque (restauration d'une sauvegarde, fichier effacé à la main)
+    ferait reprendre la carte à Ollama sous Strata. Les fichiers sont réécrits et Ollama relancé ; rien ne change si tout est en place."""
+    try:
+        prof = strata_profile()
+        if not prof["enabled"]:
+            return False
+        want = {STRATA_OLLAMA_ENV: strata.ollama_env_text(), STRATA_OLLAMA_DROPIN: strata.ollama_dropin_text(prof)}
+        missing = [f for f, txt in want.items() if read_text(f, None) != txt.strip()]   # read_text retire les blancs de fin
+        if not missing:
+            return False
+        os.makedirs(os.path.dirname(STRATA_OLLAMA_DROPIN), exist_ok=True)
+        for f in missing:
+            atomic_write(f, want[f], 0o644)
+        run(["systemctl", "daemon-reload"], timeout=30)
+        run(["systemctl", "restart", "ollama.service"], timeout=60)
+        print("Strata : annexe Ollama rétablie (%s)" % ", ".join(os.path.basename(f) for f in missing), flush=True)
+        return True
+    except (OSError, ValueError) as e:
+        sys.stderr.write("Strata : vérification du profil impossible : %s\n" % e)
+        return False
+
+
+def strata_service(act, user):
+    if act not in ("start", "stop", "restart"):
+        raise ValueError("action inconnue")
+    if act != "stop" and not strata_profile()["enabled"]:
+        raise ValueError("activez d'abord le profil « Strata d'abord »")
+    if act == "stop":
+        run(["systemctl", "stop", strata.UNIT], timeout=90)
+    else:
+        threading.Thread(target=lambda: run(["systemctl", act, strata.UNIT], timeout=1900), daemon=True, name="strata-" + act).start()
+    print("Strata : service %s par %s" % ({"start": "démarré", "stop": "arrêté", "restart": "redémarré"}[act], user), flush=True)
 
 
 def strata_run(data, user):
     kind = str(data.get("kind") or "")
     if kind not in strata.KINDS:
         raise ValueError("tâche inconnue")
-    cmd = strata_view()["install_cmd"]
-    script = strata.script(kind, cmd, data.get("url"), data.get("model"), data.get("runs", 3), data.get("args", ""))
+    prof = strata_profile()
+    the_plan = None
+    if kind == "prepare":
+        the_plan = strata_plan_req({})
+        if the_plan["mode"] in ("none", "disk"):
+            raise ValueError(the_plan["verdict_text"])
+    url = data.get("url") or ("http://127.0.0.1:%d" % strata.BACKEND_PORT)
+    script = strata.script(kind, prof["install_cmd"], url, data.get("model") or strata.served_name(prof), data.get("runs", 3), data.get("args", ""), prof, the_plan)
     print("Strata : tâche « %s » lancée par %s" % (kind, user), flush=True)
     return start_job(strata.KINDS[kind], script)
 
@@ -8676,12 +8844,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == "/api/fit/apply":
                 return self.send_json(200, dict(fit_apply(data), ok=True))
             if path == "/api/strata/config":
-                cmd = strata.install_clean(data.get("install_cmd", ""))
-                atomic_write(STRATA_CONF, json.dumps({"install_cmd": cmd}), 0o644)
-                print("Strata : commande d'installation %s par %s" % ("enregistrée" if cmd else "effacée", user), flush=True)
-                return self.send_json(200, {"ok": True, "install_cmd": cmd})
+                with _strata_lock:
+                    prof = strata.profile_clean({"install_cmd": data.get("install_cmd", "")}, strata_profile())
+                    atomic_write(STRATA_CONF, strata.profile_json(prof), 0o644)
+                print("Strata : commande d'installation %s par %s" % ("enregistrée" if prof["install_cmd"] else "effacée", user), flush=True)
+                return self.send_json(200, {"ok": True, "install_cmd": prof["install_cmd"]})
             if path == "/api/strata/run":
                 return self.send_json(200, {"job": strata_run(data, user)})
+            if path == "/api/strata/plan":
+                return self.send_json(200, {"ok": True, "plan": strata_plan_req(data)})
+            if path == "/api/strata/profile":
+                return self.send_json(200, {"ok": True, "profile": strata_apply(data, user)})
+            if path == "/api/strata/service":
+                strata_service(str(data.get("action") or ""), user)
+                return self.send_json(200, {"ok": True})
             if path == "/api/llama/install":
                 llama_install(str(data.get("backend") or ""))
                 return self.send_json(200, {"ok": True})
@@ -9240,6 +9416,7 @@ def main():
             sys.stderr.write("redirection HTTP indisponible : %s\n" % e)
     threading.Thread(target=queue_worker, daemon=True).start()
     threading.Thread(target=firewall_worker, daemon=True).start()
+    threading.Thread(target=strata_reconcile, daemon=True, name="strata-reconcile").start()
     threading.Thread(target=online_update_worker, daemon=True).start()
     threading.Thread(target=preload_worker, daemon=True).start()
     threading.Thread(target=fleet_worker, daemon=True).start()

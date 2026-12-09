@@ -39,6 +39,8 @@ La structure de démarrage de l'ISO Ubuntu d'origine (El Torito BIOS + UEFI, MBR
 | `ollamabuntu-admin.service` | Console d'administration web HTTPS (Python, bibliothèque standard seulement) |
 | `ollamabuntu-firewall.service` | Pare-feu `nftables` dans une table dédiée, entrée refusée par défaut |
 | `ollamabuntu-firstboot@.service` | Assistant console du premier démarrage |
+| `ollamabuntu-llama@.service` | Démon d'un moteur (llama.cpp, ou Strata pour la source `strata`) présenté au routeur comme une instance Ollama |
+| `ollamabuntu-strata.service` | Profil « Strata d'abord » : Strata sert le modèle Qwen3 des applications, la carte lui est réservée, Ollama passe en annexe sur le processeur (voir `docs/STRATA.md`) |
 
 Les réglages persistants sont dans `/etc/ollamabuntu/` (comptes, publication de l'API, politique d'usage de l'IA, parc de serveurs,
 stratégie de répartition, taille du contexte par modèle, réglage du journal des requêtes…), l'état dans `/var/lib/ollamabuntu/`.

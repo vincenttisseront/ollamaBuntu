@@ -189,8 +189,8 @@ def config_clean(data, cur=None):
     data = data if isinstance(data, dict) else {}
     if "source" in data:
         s = str(data.get("source") or "ollama").strip()
-        if s not in ("ollama", "local"):
-            raise ValueError("source du modèle : « ollama » (installé dans Ollama) ou « local » (GGUF téléchargé pour le moteur)")
+        if s not in ("ollama", "local", "strata"):
+            raise ValueError("source du modèle : « ollama » (installé dans Ollama), « local » (GGUF téléchargé pour le moteur) ou « strata » (service Strata)")
         out["source"] = s
     if "id" in data or "id" not in out:
         i = str(data.get("id") or "").strip()
@@ -276,6 +276,8 @@ def config_clean(data, cur=None):
             raise ValueError("le modèle brouillon doit être plus petit que le modèle principal, pas le même")
     if "extra" in data:
         out["extra"] = extra_clean(data["extra"])
+    if out["source"] == "strata":
+        out.update(spec="", draft_model="", extra="")   # le service Strata a ses propres réglages (profil « Strata d'abord ») : rien de llama-server ne s'applique
     if out["kv"] in ("q8_0", "q4_0") and not out["flash"]:
         raise ValueError("un cache de contexte quantifié exige la flash attention")
     for k, rng in (("port", PORT_RANGE), ("backend_port", BACKEND_RANGE)):

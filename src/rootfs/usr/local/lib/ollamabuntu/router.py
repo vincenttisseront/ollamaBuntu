@@ -800,20 +800,21 @@ def routes():
             for e in engines:
                 if isinstance(e, dict) and e.get("model") and str(e.get("port", "")).isdigit():
                     table[norm(e["model"])] = "127.0.0.1:%d" % int(e["port"])
-                    pools = pools + [{"id": "moteur-" + str(e.get("id")), "port": int(e["port"]), "models": [e["model"]], "engine": True}]
+                    pools = pools + [{"id": "moteur-" + str(e.get("id")), "port": int(e["port"]), "models": [e["model"]], "engine": True,
+                                      "family": "strata" if e.get("source") == "strata" else "llama.cpp"}]
             _routes.update(mtime=mtime, map=table, pools=pools)
         return _routes["map"], _routes["pools"]
 
 
 def engine_tags():
-    """Modèles des moteurs llama.cpp déclarés, au format de /api/tags (un moteur arrêté reste proposé : il démarre à la première demande)."""
+    """Modèles des moteurs déclarés (llama.cpp, Strata), au format de /api/tags (un moteur arrêté reste proposé : il démarre à la première demande)."""
     _, pools = routes()
     out = []
     for p in pools:
         if p.get("engine"):
             for m in p.get("models", []):
                 out.append({"name": m, "model": m, "modified_at": "1970-01-01T00:00:00Z", "size": 0, "digest": hashlib.sha256(m.encode()).hexdigest(),
-                            "details": {"format": "gguf", "family": "llama.cpp"}})
+                            "details": {"format": "gguf", "family": p.get("family") or "llama.cpp"}})
     return out
 
 
@@ -1355,7 +1356,7 @@ class Router(http.server.BaseHTTPRequestHandler):
         if path == "/v1/models":
             rows = [m for m in data.get("data", []) if ok(m.get("id"))]
             seen = {norm(m.get("id")) for m in rows}
-            rows += [{"id": m["name"], "object": "model", "created": 0, "owned_by": "llama.cpp"} for m in engines if norm(m["name"]) not in seen and ok(m["name"])]
+            rows += [{"id": m["name"], "object": "model", "created": 0, "owned_by": m["details"]["family"]} for m in engines if norm(m["name"]) not in seen and ok(m["name"])]
             data = dict(data, object="list", data=rows)
         else:
             rows = [m for m in data.get("models", []) if ok(m.get("name") or m.get("model"))]

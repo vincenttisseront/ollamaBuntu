@@ -1,0 +1,33 @@
+[Unit]
+Description=OllamaBuntu - Strata (moteur à cache d'experts, profil « Strata d'abord »)
+After=network-online.target ollama.service
+Wants=network-online.target
+# Écrit par la console (Modèles > Strata > Activer) ; absent tant que le profil n'est pas activé
+ConditionPathExists=/etc/ollamabuntu/strata.env
+
+[Service]
+# « strata launch --no-tui » rend la main quand le modèle est servi : le service reste actif et garde les processus de Strata
+Type=oneshot
+RemainAfterExit=yes
+User=strata
+Group=strata
+SupplementaryGroups=render video
+EnvironmentFile=/etc/ollamabuntu/strata.env
+Environment="HOME=/var/lib/ollamabuntu/strata/home" "XDG_DATA_HOME=/var/lib/ollamabuntu/strata/home/.local/share"
+WorkingDirectory=/var/lib/ollamabuntu/strata/home
+ExecStart=/usr/local/lib/ollamabuntu/strata-serve.sh start
+ExecStop=/usr/local/lib/ollamabuntu/strata-serve.sh stop
+# Chargement du modèle : 1 à 3 minutes ; davantage si le modèle n'a pas été préparé (téléchargement)
+TimeoutStartSec=1800
+TimeoutStopSec=60
+KillMode=control-group
+# Experts épinglés en mémoire système
+LimitMEMLOCK=infinity
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/ollamabuntu/strata
+
+[Install]
+WantedBy=multi-user.target
