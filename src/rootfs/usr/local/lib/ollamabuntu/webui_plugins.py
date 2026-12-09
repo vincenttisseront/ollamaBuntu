@@ -176,8 +176,18 @@ row = con.execute("SELECT id FROM user WHERE role = 'admin' ORDER BY created_at 
 if not row:
     print("ERR absent"); sys.exit(0)
 from open_webui.utils.auth import create_token
+payload = {"id": row[0]}
+# Versions récentes : le jeton doit porter le tampon de session du compte (is_valid_token) ; absent des versions plus anciennes.
+try:
+    import asyncio
+    from open_webui.utils.mfa import get_auth
+    stamp = asyncio.run(get_auth(row[0])).session_stamp
+    if stamp is not None:
+        payload["session_stamp"] = stamp
+except Exception:
+    pass
 print("SRC " + src)
-print("TOKEN " + create_token({"id": row[0]}, datetime.timedelta(minutes=10)))
+print("TOKEN " + create_token(payload, datetime.timedelta(minutes=10)))
 """
 
 KEY_SOURCE = {"src": ""}
