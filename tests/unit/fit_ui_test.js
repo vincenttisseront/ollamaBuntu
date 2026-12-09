@@ -4,6 +4,7 @@ const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const WEB = path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu', 'admin', 'web');
 const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(WEB, 'app.js'), 'utf8');
+const STRATA = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', 'import sys,json; sys.path.insert(0,sys.argv[1]); import strata as S; h=S.HW_PRESETS["rx7800xt-16"]; print(json.dumps({"p1": S.plan(h["vram_mib"], h["ram_mib"], {}), "p2": S.plan(h["vram_mib"], h["ram_mib"], {"parallel": 2}), "models": [{"key": k, "label": m["label"], "name": m["name"], "file_gib": m["file_gib"]} for k, m in S.MODELS.items()], "official": S.OFFICIAL_INSTALL, "profile": S.profile_clean({})}))', path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu')]).toString());
 const SCHEMA = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', 'import sys,json; sys.path.insert(0,sys.argv[1]); import settings_schema as S; print(json.dumps(S.schema("engine")))', path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu')]).toString());
 let n = 0;
 process.on('unhandledRejection', (e) => { if (process.env.DBG) console.log('REJ', e && e.stack); });
@@ -21,7 +22,7 @@ const ROWS = [
 ];
 const st = {};
 function reset() {
-  st.strataCmd = '';
+  st.strataCmd = ''; st.strataOn = false;
   Object.assign(st, { conf: { ram_gbps: 38.2, gpu_gbps: null, calib: { gpu_gbps: 644, model: 'gemma4:12b', tps: 74, t: 1 } }, calibrated: true, fitError: '', hfError: '',
     binary: { installed: true, path: '/var/lib/ollamabuntu/llama/b7001-vulkan/build/bin/llama-server', tag: 'b7001', backend: 'vulkan', asset: 'x.zip', sha256: 'abcdef0123456789abcdef', installed_at: 1790000000, repo: 'ggml-org/llama.cpp' },
     install: { state: 'idle', log: [], error: '', t: 0 }, vulkan: { loader: true, icd: ['radeon_icd.x86_64.json'] },
@@ -56,7 +57,12 @@ async function fakeFetch(p, o = {}) {
     return json({ id: 'a/b', moe: true, quants: [{ quant: 'Q2_K', size: 11 * GIB, verdict: 'gpu', label: 'Tient en mémoire vidéo', tps: 60.1, n_cpu_moe: null }, { quant: 'Q4_K_M', size: 17.3 * GIB, verdict: 'moe', label: 'Experts en mémoire système', tps: 52.7, n_cpu_moe: 11 }] });
   }
   if (p === '/api/llama') return json({ binary: st.binary, install: st.install, engines: st.engines, exclusive: true, candidates: st.candidates, all_models: ['dense30:latest', 'gemma4:12b', 'qwen3:30b-a3b'], vulkan: st.vulkan, gpus: ['AMD Radeon RX 7800 XT'], repo: 'ggml-org/llama.cpp' });
-  if (p === '/api/strata') return json({ install_cmd: st.strataCmd, installed: false });
+  if (p === '/api/strata') return json({ install_cmd: st.strataCmd, official_install: STRATA.official, installed: true, profile: Object.assign({}, STRATA.profile, { enabled: st.strataOn }),
+    hw: { vram_mib: 16368, ram_mib: 15872, gpu: 'AMD Radeon RX 7800 XT', vendor: 'AMD', preset: 'rx7800xt-16' }, plan: STRATA.p1, preset: { key: 'rx7800xt-16', label: 'x', plan: STRATA.p1 },
+    service: st.strataOn ? 'active' : 'inactive', health: st.strataOn, engine: null, name: 'qwen3.6:35b-a3b', port: 11790, models: STRATA.models, ctx_choices: [8192, 16384, 32768, 65536] });
+  if (p === '/api/strata/plan') return json({ ok: true, plan: Number(body.parallel) === 2 ? STRATA.p2 : STRATA.p1 });
+  if (p === '/api/strata/profile') { st.strataOn = !!body.enabled; return json({ ok: true, profile: Object.assign({}, STRATA.profile, body) }); }
+  if (p === '/api/strata/service') return json({ ok: true });
   if (p === '/api/strata/config') { if (!/^curl /.test(body.install_cmd) && body.install_cmd) return json({ error: 'commande d\'installation : seule une commande « curl » ou « wget » vers un fichier du dépôt Niko1221/Strata sur GitHub est acceptée (éventuellement suivie de « | sh » ou « | bash »)' }, 400); st.strataCmd = body.install_cmd; return json({ ok: true }); }
   if (p === '/api/strata/run') return json({ job: '20261208-180000-strata-' + body.kind });
   if (p === '/api/jobs') return json({ jobs: [] });
@@ -101,7 +107,7 @@ async function scenario(lang) {
   w.location.hash = '#models/fit';
   ok(await until(() => $$('#fit-table tbody tr').length === 3), L('onglet « Ajustement » chargé', 'EN: fit tab loaded'));
   const keys = [...$$('#view-models > .subtabs a')].map((a) => a.dataset.key);
-  ok(keys.slice(0, 4).join() === 'installed,context,fit,engine', L('onglets « Ajustement » et « Moteur MoE » après « Taille du contexte »', 'EN: tab order'));
+  ok(keys.slice(0, 5).join() === 'strata,installed,context,fit,engine', L('onglet « Strata » en premier ; « Ajustement » et « Moteur MoE » après « Taille du contexte »', 'EN: tab order'));
   ok($('#view-models > .subtabs a[data-key=fit]').textContent.trim() === L('Ajustement', 'Fit') && $('#view-models > .subtabs a[data-key=engine]').textContent.trim() === L('Moteur MoE', 'MoE engine'), L('libellés des onglets', 'EN: tab labels'));
   ok(T('#fit-hw').includes(L('Mémoire vidéo : ', 'Video memory: ')) && T('#fit-hw').includes('AMD Radeon RX 7800 XT') && T('#fit-hw').includes(L('13,8', '13.8')) && T('#fit-hw').includes(L('mémoire système', 'system memory')), L('matériel : mémoire vidéo, carte, mémoire système', 'EN: hardware line'));
   ok(T('#fit-hw').includes(L('calibrée sur une mesure', 'calibrated on a measurement')), L('bande passante : calibrée sur une mesure', 'EN: bandwidth calibrated'));
@@ -219,21 +225,54 @@ async function scenario(lang) {
   const ed = calls.find((c) => c[1] === '/api/llama/save')[2];
   ok(ed.id === 'qwen3-30b-a3b' && ed.ctx === '16384' && ed.n_cpu_moe === '14' && ed.idle_min === '0' && ed.kv === 'q8_0' && ed.flash === true && ed.unload_ollama === true && ed.extra === '' && !('model' in ed), L('contenu : identifiant et réglages (le modèle ne change pas)', 'EN: edit payload'));
   ok(ed.cache_reuse === '512' && ed.mlock === false && ed.spec === 'ngram' && ed.draft_model === 'gemma4:12b' && ed.draft_max === '12' && ed.cache_ram === '', L('contenu : accélération (réutilisation, verrouillage, décodage)', 'EN: acceleration payload'));
-  // Strata : test de faisabilité
-  if (lang === 'en') { const rest = leftovers(w, '#strata-card'); ok(rest.length === 0, 'EN: carte Strata entièrement traduite' + (rest.length ? ' (reste : ' + rest.slice(0, 3).join(' | ') + ')' : '')); }
-  ok(await until(() => $('#strata-card') && $('#strata-target').options.length >= 2), L('carte Strata : cibles de mesure (Strata et moteurs démarrés)', 'EN: Strata card targets'));
-  ok($('#strata-target').options[0].textContent.includes('Strata') && $$('#strata-target option').some((o) => o.textContent.includes('qwen3:30b-a3b')) && !$$('#strata-target option').some((o) => o.textContent.includes('gemma4:12b')), L('seul un moteur démarré est proposé', 'EN: only a running engine is offered'));
+  // Strata d'abord : onglet Modèles > Strata (plan mémoire de la Radeon RX 7800 XT 16 Go + 16 Go de RAM, profil, service, tâches)
+  w.location.hash = '#models/strata';
+  ok(await until(() => $$('#strata-plan-view .stack').length === 2 && $('#strata-model').options.length === 3), L('onglet Strata : deux barres (mémoire vidéo, mémoire système) et le catalogue', 'EN: Strata tab: two bars and the catalogue'));
+  ok(!$('#panel-models-strata').classList.contains('hidden') && $('#tab-models-strata') === $$('#view-models > .subtabs a')[0], L('Strata est le premier onglet de Modèles', 'EN: Strata is the first Models tab'));
+  if (lang === 'en') { await sleep(100); const rest = leftovers(w, '#strata-card').concat(leftovers(w, '#strata-tools')); ok(rest.length === 0, 'EN: onglet Strata entièrement traduit' + (rest.length ? ' (reste : ' + rest.slice(0, 4).join(' | ') + ')' : '')); }
+  ok(T('#strata-plan-view').includes(L('Plan recommandé', 'Recommended plan')) && T('#strata-plan-view').includes(L('Cache d\'experts', 'Expert cache')) && T('#strata-plan-view').includes(L('Experts en mémoire système', 'Experts in system memory')),
+     L('plan : verdict et parties nommées', 'EN: plan verdict and named parts'));
+  ok(T('#strata-plan-view').includes(STRATA.p1.experts.vram_pct + L(' %', '%')) && T('#strata-plan-view').includes(L('6,5 Gio', '6.5 GiB')), L('plan : part des experts sur la carte et budget en mémoire système', 'EN: expert shares and RAM budget'));
+  ok($('#strata-msg').textContent.includes(L('Profil inactif', 'Profile inactive')) && $('#strata-msg').textContent.includes('Radeon RX 7800 XT'), L('état : profil inactif, carte détectée', 'EN: status line'));
+  ok($('#strata-disable').disabled && $('#strata-svc-stop').disabled && $('#strata-ctx').value === '32768', L('profil inactif : désactiver et arrêter grisés ; contexte 32K', 'EN: inactive profile buttons'));
+  calls.length = 0; $('#strata-parallel').value = '2'; $('#strata-parallel').dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/plan' && c[2].parallel === 2) && T('#strata-plan-view').includes(L('Plan possible', 'Possible plan'))), L('2 requêtes : plan recalculé, seulement « possible »', 'EN: replanned for 2 requests'));
+  ok(T('#strata-plan-view').includes(L('conversations simultanées', 'simultaneous conversations')), L('la place prise par les conversations est expliquée', 'EN: slot cost explained'));
+  calls.length = 0; $('#strata-for').value = 'rx7800xt-16'; $('#strata-for').dispatchEvent(new w.Event('change'));
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/plan' && c[2].preset === 'rx7800xt-16')), L('« Calculer pour » : profil matériel connu', 'EN: plan for the known hardware'));
+  $('#strata-for').value = ''; $('#strata-parallel').value = '1'; $('#strata-parallel').dispatchEvent(new w.Event('change', { bubbles: true }));
+  calls.length = 0; $('#strata-enable').click();
+  ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes('qwen3.6:35b-a3b') && T('#modal').includes(L('processeur', 'processor'))) && !calls.some((c) => c[1] === '/api/strata/profile'), L('activation : confirmation d\'abord (carte réservée, Ollama sur le processeur, nom servi)', 'EN: enable asks first'));
+  $('#modal-ok').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/profile' && c[2].enabled === true && c[2].ctx === 32768 && c[2].parallel === 1 && c[2].model === 'qwen36-q4')), L('activation envoyée avec les réglages', 'EN: enable sent'));
+  ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes(L('Strata démarre', 'Strata is starting'))), L('activation : annoncée', 'EN: enable notified')); $('#modal-ok').click();
+  ok(await until(() => !$('#strata-disable').disabled && $('#strata-enable').textContent === L('Appliquer les réglages', 'Apply the settings') && $('#strata-msg').textContent.includes(L('Service actif', 'Service active')) && $('#strata-msg').textContent.includes('qwen3.6:35b-a3b')),
+     L('profil actif : service actif, modèle servi, boutons de gestion disponibles', 'EN: active profile'));
+  calls.length = 0; $('#strata-svc-restart').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/service' && c[2].action === 'restart')), L('redémarrage du service', 'EN: service restart'));
+  calls.length = 0; $('#strata-disable').click();
+  ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes(L('Ollama reprend la carte', 'Ollama takes the graphics card back'))) && !calls.some((c) => c[1] === '/api/strata/profile'), L('désactivation : confirmation d\'abord', 'EN: disable asks first'));
+  $('#modal-ok').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/profile' && c[2].enabled === false) && $('#strata-disable').disabled), L('désactivation envoyée', 'EN: disable sent'));
+  // installation et mesures (tâches du système)
+  ok(await until(() => $('#strata-target').options.length >= 2), L('cibles de mesure : Strata et moteurs démarrés', 'EN: measurement targets'));
+  ok($('#strata-target').options[0].textContent.includes('11790') && $$('#strata-target option').some((o) => o.textContent.includes('qwen3:30b-a3b')) && !$$('#strata-target option').some((o) => o.textContent.includes('gemma4:12b')), L('seul un moteur démarré est proposé, Strata sur son port interne', 'EN: only a running engine is offered'));
   calls.length = 0; $('#strata-check').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'check')), L('vérification lancée', 'EN: check started'));
-  ok(await until(() => $('#job-card') && !$('#job-card').classList.contains('hidden')), L('le résultat s\'affiche dans la carte des tâches', 'EN: result shown in the task card'));
+  $('#strata-official').click();
+  ok($('#strata-cmd').value === STRATA.official, L('« Commande officielle » remplit la forme du README', 'EN: official command filled'));
   $('#strata-cmd').value = 'rm -rf /'; calls.length = 0; $('#strata-install-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
   ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes(L('seule une commande', 'only a'))), L('commande invalide : refus expliqué', 'EN: invalid command refused')); $('#modal-ok').click();
-  $('#strata-cmd').value = 'curl -fsSL https://github.com/Niko1221/Strata/releases/latest/download/install.sh | bash'; calls.length = 0; $('#strata-install').click();
-  ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes('Niko1221/Strata')) && !calls.some((c) => c[1] === '/api/strata/run'), L('installation : confirmation d\'abord, commande affichée', 'EN: install asks first'));
+  $('#strata-cmd').value = STRATA.official; calls.length = 0; $('#strata-install').click();
+  ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes('Niko1221/Strata') && T('#modal').includes(L('compte de service « strata »', '"strata" service account'))) && !calls.some((c) => c[1] === '/api/strata/run'), L('installation : confirmation d\'abord, compte de service annoncé', 'EN: install asks first'));
   $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'install')), L('installation lancée', 'EN: install started'));
+  calls.length = 0; $('#strata-prepare').click();
+  ok(await until(() => !$('#modal').classList.contains('hidden') && T('#modal').includes(L('Préparer le modèle', 'Prepare the model'))) && calls.some((c) => c[1] === '/api/strata/profile' && c[2].enabled === false), L('préparation : réglages enregistrés (profil laissé inactif), puis confirmation', 'EN: prepare saves settings then asks'));
+  $('#modal-ok').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'prepare')), L('préparation lancée', 'EN: prepare started'));
   calls.length = 0; $('#strata-args').value = '--family qwen'; $('#strata-plan').click();
-  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'plan' && c[2].args === '--family qwen')), L('plan de lancement demandé avec les options', 'EN: launch plan requested'));
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'plan' && c[2].args === '--family qwen')), L('mode expert : plan de lancement demandé avec les options', 'EN: launch plan requested'));
   calls.length = 0; $('#strata-launch-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
   ok(await until(() => !$('#modal').classList.contains('hidden')) && !calls.some((c) => c[1] === '/api/strata/run'), L('lancement : confirmation d\'abord', 'EN: launch asks first'));
   $('#modal-ok').click();
@@ -243,7 +282,8 @@ async function scenario(lang) {
   $('#strata-target').value = 'eng:qwen3-30b-a3b'; calls.length = 0; $('#strata-bench-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
   ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'bench' && c[2].url === 'http://127.0.0.1:11700' && c[2].model === 'qwen3:30b-a3b')), L('mesure du moteur llama.cpp démarré (référence)', 'EN: reference measurement'));
   $('#strata-target').value = 'strata'; calls.length = 0; $('#strata-bench-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
-  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'bench' && c[2].url === 'http://127.0.0.1:8080')), L('mesure de Strata', 'EN: Strata measurement'));
+  ok(await until(() => calls.some((c) => c[1] === '/api/strata/run' && c[2].kind === 'bench' && c[2].url === 'http://127.0.0.1:11790' && c[2].model === 'qwen3.6:35b-a3b')), L('mesure de Strata (service, nom présenté)', 'EN: Strata measurement'));
+  w.location.hash = '#models/engine'; await until(() => $$('#eng-list tbody tr').length >= 2);
   // suppression
   calls.length = 0; btn($$('#eng-list tbody tr')[1], L('Supprimer', 'Delete')).click();
   ok(await until(() => !$('#modal').classList.contains('hidden')) && T('#modal').includes('gemma4:12b') && !calls.some((c) => c[1] === '/api/llama/delete'), L('suppression : confirmation d\'abord', 'EN: delete confirmation'));

@@ -66,6 +66,13 @@ Clé USB : Rufus en mode « DD », balenaEtcher ou `dd`. VM : monter l'ISO comme
    soit en démarrant le serveur sur une ISO plus récente (GRUB propose « Mettre à jour » par défaut), ou depuis la console web / le menu
    console avec une ISO ou une clé USB connectée. Comptes, réglages, certificats et modèles sont conservés.
 
+## Strata d'abord
+
+Sur une machine dont la carte ne contient pas tout le modèle (Radeon RX 7800 XT 16 Go avec 16 Go de RAM, par exemple), le profil
+« Strata d'abord » (console > Modèles > Strata) confie le modèle Qwen3 des applications à [Strata](https://github.com/Niko1221/Strata) :
+les experts les plus utilisés restent sur la carte, les autres en mémoire système. Ollama passe en annexe sur le processeur pour les petits
+modèles. La console calcule le plan mémoire avant d'activer quoi que ce soit ; détails dans `docs/STRATA.md`.
+
 ## Organisation du dépôt
 
 ```

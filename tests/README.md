@@ -57,6 +57,9 @@ python3 tests/unit/fit_test.py                 # ajustement : mémoire du modèl
 python3 tests/unit/llamacpp_test.py            # moteur llama.cpp : nom du fichier du modèle, arguments de llama-server, options détectées, traduction Ollama <-> OpenAI (flux, outils, durées), choix de l'archive
 python3 tests/unit/llama_engine_test.py        # service du moteur : démarrage à la demande (faux llama-server), arrêt sur inactivité, un moteur à la fois, annulation, erreurs, flux
 python3 tests/unit/llama_admin_test.py         # console : routes /api/fit* et /api/llama*, installation (somme SHA-256, extraction sûre), moteurs, sauvegarde, audit, routeur
+python3 tests/unit/strata_test.py              # Strata d'abord : plan mémoire (RX 7800 XT 16 Go + 16 Go de RAM…), arguments du service, commande d'installation, tâches, strata-serve.sh
+python3 tests/unit/strata_engine_test.py       # moteur « strata » de bout en bout : démon des moteurs + faux Strata, traduction, service tombé/revenu, table du routeur
+python3 tests/unit/strata_admin_test.py        # console : profil « Strata d'abord » (activation, annexe Ollama, table des moteurs, désactivation), tâches, routes, droits, audit
 python3 tests/unit/sso_test.py                   # connexion unique : jetons OIDC (RS256, nonce, aud, exp), PKCE, LDAP/AD simulé (LDAPS, StartTLS, injection de filtre), rôles par groupe, comptes SSO, routes HTTP
 python3 tests/unit/costs_test.py                 # coûts : temps de calcul, énergie, registre mensuel alimenté par le journal, équipes, export CSV, rapport hebdomadaire
 python3 tests/unit/modelupdate_test.py          # mise à jour des modèles : fenêtre de maintenance, copie de sécurité, retour arrière automatique ou manuel (Ollama simulé)

@@ -80,6 +80,11 @@ def http_json(addr, method, path, body=None, timeout=10):
         c.close()
 
 
+def family(cfg):
+    """Nom du moteur tel que le voient les applications (/api/tags, /api/show, /api/ps)."""
+    return "strata" if (cfg or {}).get("source") == "strata" else "llama.cpp"
+
+
 def ollama_addrs():
     return [OLLAMA_MAIN] + ["127.0.0.1:%d" % int(p["port"]) for p in load_json(POOLS_FILE, {}).get("pools", []) if str(p.get("port", "")).isdigit()]
 
@@ -116,6 +121,35 @@ def unload_ollama(wait=20.0):
     if pending:
         say("modèles encore chargés dans Ollama après %d s : %s" % (wait, ", ".join(n for _, n in pending)))
     return not pending
+
+
+class External:
+    """Moteur qui tourne hors du démon : le service Strata (ollamabuntu-strata.service, compte « strata »), démarré et arrêté par la console.
+    Le démon ne le lance ni ne l'arrête ; il le présente au routeur comme les autres moteurs. poll() dit s'il répond encore (None = oui),
+    comme le ferait un processus fils ; terminate/kill/wait ne font rien : arrêter le moteur côté démon ne libère pas la carte."""
+    pid = None
+
+    def __init__(self, port):
+        self.port = port
+        self._t, self._ok = time.time(), True
+
+    def poll(self):
+        if time.time() - self._t > 5:
+            self._t = time.time()
+            try:
+                st, _ = http_json("127.0.0.1:%d" % self.port, "GET", "/health", timeout=3)
+                self._ok = st == 200
+            except OSError:
+                self._ok = False
+        return None if self._ok else 1
+
+    def terminate(self):
+        pass
+
+    kill = terminate
+
+    def wait(self, timeout=None):
+        return 0
 
 
 class Engine:
@@ -228,6 +262,8 @@ class Engine:
         proc = None
         try:
             cfg = self.cfg()
+            if cfg.get("source") == "strata":
+                return self._start_external(gen, cfg, t0)
             binary = self.binary_path()
             if cfg.get("source") == "local":
                 gguf, err = L.local_first_shard(GGUF_STORE, cfg["model"])
@@ -304,6 +340,36 @@ class Engine:
                 self._kill(proc)
             self._fail("erreur inattendue : %s" % e)
 
+    def _start_external(self, gen, cfg, t0):
+        """Source « strata » : attend que le service Strata réponde (/health ne répond qu'une fois le modèle chargé). Ollama est déchargé
+        d'abord (profil « Strata d'abord » : il tourne sur le processeur, mais un modèle chargé avant le changement de profil garderait la carte)."""
+        if cfg.get("unload_ollama"):
+            unload_ollama()
+        self.args, self.warnings, self.gguf, self.binary = [], [], "", "strata"
+        bport = cfg["backend_port"]
+        limit = float(START_TIMEOUT or cfg["start_timeout"])
+        say("attente du service Strata sur 127.0.0.1:%d (jusqu'à %d s)" % (bport, limit))
+        while True:
+            if self.cancel:
+                with self.cond:
+                    self.state, self.proc, self.cancelled_gen = "stopped", None, gen
+                    self.cond.notify_all()
+                return
+            try:
+                st, _ = http_json("127.0.0.1:%d" % bport, "GET", "/health", timeout=3)
+                if st == 200:
+                    break
+            except OSError:
+                pass
+            if time.time() - t0 > limit:
+                raise EngineError("Strata ne répond pas sur 127.0.0.1:%d après %d s : vérifiez le service (Modèles > Strata)" % (bport, limit))
+            time.sleep(1)
+        with self.cond:
+            self.state, self.proc, self.started, self.start_s = "ready", External(bport), time.time(), time.time() - t0
+            self.last_used = time.time()
+            self.cond.notify_all()
+        say("Strata prêt (%.1f s)" % self.start_s)
+
     def _pump(self, proc):
         for line in proc.stdout:
             line = line.rstrip("\n")
@@ -332,7 +398,7 @@ class Engine:
                 return False
             self.state = "stopping"
             proc = self.proc
-        say("arrêt de llama-server (%s)" % why)
+        say("arrêt de %s (%s)" % ("Strata côté démon : le service continue" if self.binary == "strata" else "llama-server", why))
         self._kill(proc)
         with self.cond:
             self.state, self.proc, self.started = "stopped", None, None
@@ -361,7 +427,7 @@ class Engine:
                 continue
             with self.cond:
                 if self.state == "ready" and self.proc is not None and self.proc.poll() is not None:
-                    self._dead_locked("llama-server s'est arrêté pendant l'usage")
+                    self._dead_locked("%s s'est arrêté pendant l'usage" % ("Strata" if self.binary == "strata" else "llama-server"))
                 idle = time.time() - self.last_used
                 due = self.state == "ready" and self.inflight == 0 and cfg["idle_min"] > 0 and idle > cfg["idle_min"] * IDLE_UNIT
             if due:
@@ -453,7 +519,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/engine/status":
             return self.reply(200, ENGINE.status())
         if path == "/api/version":
-            return self.reply(200, {"version": "llama.cpp (moteur OllamaBuntu)"})
+            return self.reply(200, {"version": "%s (moteur OllamaBuntu)" % family(ENGINE.cfg())})
         if path == "/api/ps":
             return self.reply(200, self.ps())
         if path == "/api/tags":
@@ -464,14 +530,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         cfg = ENGINE.cfg()
         size = L.local_total_size(GGUF_STORE, cfg["model"]) if cfg.get("source") == "local" else 0
         return {"models": [{"name": cfg["model"], "model": cfg["model"], "modified_at": iso_time(time.time()), "size": size, "digest": model_digest(cfg["model"]),
-                            "details": {"format": "gguf", "family": "llama.cpp"}}]}
+                            "details": {"format": "gguf", "family": family(cfg)}}]}
 
     def show(self):
         """/api/show : fiche du modèle servi (les applications l'appellent après la liste pour connaître le contexte et les capacités ; Ollama ne connaît pas toujours ce modèle)."""
         cfg = ENGINE.cfg()
-        return {"modelfile": "# modèle servi par llama.cpp\nFROM %s\n" % cfg["model"], "parameters": "num_ctx %d" % int(cfg.get("ctx") or 0), "template": "",
-                "details": {"format": "gguf", "family": "llama.cpp", "families": ["llama.cpp"], "parameter_size": "", "quantization_level": ""},
-                "model_info": {"general.architecture": "llama.cpp", "llama.context_length": int(cfg.get("ctx") or 0)},
+        fam = family(cfg)
+        return {"modelfile": "# modèle servi par %s\nFROM %s\n" % (fam, cfg["model"]), "parameters": "num_ctx %d" % int(cfg.get("ctx") or 0), "template": "",
+                "details": {"format": "gguf", "family": fam, "families": [fam], "parameter_size": "", "quantization_level": ""},
+                "model_info": {"general.architecture": fam, "llama.context_length": int(cfg.get("ctx") or 0)},
                 "capabilities": ["completion", "tools"], "modified_at": iso_time(time.time())}
 
     @staticmethod
@@ -490,8 +557,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         else:
             size = os.path.getsize(st["gguf"]) if st["gguf"] and os.path.exists(st["gguf"]) else 0
         cpu = int(cfg.get("cpu_bytes") or 0)
-        return {"models": [{"name": cfg["model"], "model": cfg["model"], "size": size, "size_vram": max(0, size - cpu), "digest": model_digest(cfg["model"]), "engine": "llama.cpp",
-                            "details": {"format": "gguf", "family": "llama.cpp"}, "expires_at": self.expires_at(cfg)}]}
+        return {"models": [{"name": cfg["model"], "model": cfg["model"], "size": size, "size_vram": max(0, size - cpu), "digest": model_digest(cfg["model"]), "engine": family(cfg),
+                            "details": {"format": "gguf", "family": family(cfg)}, "expires_at": self.expires_at(cfg)}]}
 
     def do_POST(self):
         path = self.path.split("?")[0]
@@ -622,7 +689,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.reply(r.status if 400 <= r.status < 600 else 502, {"error": str(msg or "erreur de llama-server (HTTP %d)" % r.status)[:500]})
 
     def passthrough(self, path, raw):
-        """API compatible OpenAI : transmise telle quelle (flux compris), sauf le réglage « réflexion jamais » du moteur."""
+        """API compatible OpenAI : transmise telle quelle (flux compris), sauf le réglage « réflexion jamais » du moteur.
+        Vers Strata, le nom du modèle est retiré : c'est le nom présenté par l'appliance, que Strata ne connaît pas (il sert son modèle chargé)."""
+        if ENGINE.cfg().get("source") == "strata":
+            try:
+                d = json.loads(raw or b"{}")
+                if isinstance(d, dict) and "model" in d:
+                    d.pop("model")
+                    raw = json.dumps(d).encode()
+            except ValueError:
+                pass
         if ENGINE.cfg().get("think") == "off":
             try:
                 d = json.loads(raw or b"{}")

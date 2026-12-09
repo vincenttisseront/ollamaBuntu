@@ -8,6 +8,12 @@ say() { echo "[postinstall] $*"; }
 say "compte de service ollama"
 id ollama >/dev/null 2>&1 || useradd -r -s /bin/false -U -m -d /usr/share/ollama ollama
 for g in render video; do getent group "$g" >/dev/null || groupadd -r "$g"; usermod -aG "$g" ollama; done
+# Strata (profil « Strata d'abord ») : compte de service dédié, sans connexion ; il installe et sert Strata, jamais root
+id strata >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -U -d /var/lib/ollamabuntu/strata/home strata
+for g in render video; do usermod -aG "$g" strata; done
+# Essai de faisabilité (versions précédentes) : Strata était installé par root dans ce dossier ; il revient au compte « strata »
+[ -d /var/lib/ollamabuntu/strata ] && [ "$(stat -c %U /var/lib/ollamabuntu/strata)" != strata ] && chown -R strata:strata /var/lib/ollamabuntu/strata
+install -d -o strata -g strata -m 0750 /var/lib/ollamabuntu/strata /var/lib/ollamabuntu/strata/home /var/lib/ollamabuntu/strata/data
 mkdir -p /usr/share/ollama/.ollama/models
 chown -R ollama:ollama /usr/share/ollama
 chmod 0755 /usr/local/bin/ollama

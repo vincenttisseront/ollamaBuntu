@@ -40,6 +40,9 @@ test:
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/llamacpp_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/llama_engine_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/llama_admin_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/strata_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/strata_engine_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/strata_admin_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/redirect_router_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/redirect_admin_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/rcache_test.py
