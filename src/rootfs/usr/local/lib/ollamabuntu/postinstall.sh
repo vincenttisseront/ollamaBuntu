@@ -13,7 +13,7 @@ id strata >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -U -d /var/lib/olla
 for g in render video; do usermod -aG "$g" strata; done
 # Essai de faisabilité (versions précédentes) : Strata était installé par root dans ce dossier ; il revient au compte « strata »
 [ -d /var/lib/ollamabuntu/strata ] && [ "$(stat -c %U /var/lib/ollamabuntu/strata)" != strata ] && chown -R strata:strata /var/lib/ollamabuntu/strata
-install -d -o strata -g strata -m 0750 /var/lib/ollamabuntu/strata /var/lib/ollamabuntu/strata/home /var/lib/ollamabuntu/strata/data
+install -d -o strata -g strata -m 0750 /var/lib/ollamabuntu/strata /var/lib/ollamabuntu/strata/home /var/lib/ollamabuntu/strata/home/models
 mkdir -p /usr/share/ollama/.ollama/models
 chown -R ollama:ollama /usr/share/ollama
 chmod 0755 /usr/local/bin/ollama

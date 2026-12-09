@@ -131,4 +131,6 @@ for bad in ("", "serve --x", "launch --model $(id)", "launch --model a;id", "lau
 os.remove(fake)
 r = serve("start", " ".join(a))
 ok(r.returncode != 0 and "pas installé" in r.stderr, "service : Strata absent -> message clair")
+# Régression : Strata refuse un dossier de modèles sous /var/lib hors du home du compte ; le dossier doit rester sous HOME_DIR
+ok(S.DATA_DIR.startswith(S.HOME_DIR + "/"), "dossier des modèles sous le home du compte « strata » (sinon Strata : « is a system folder »)")
 print("OK")
