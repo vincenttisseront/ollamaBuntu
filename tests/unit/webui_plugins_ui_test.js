@@ -66,8 +66,8 @@ async function run(l) {
   ok(await until(() => !$('#modal').classList.contains('hidden') && $('#modal').textContent.includes('github.com/ianustec')) && !calls.some((c) => c[1] === '/api/webui/plugins/install'), lang + ' : confirmation avec la source avant installation');
   $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/install' && c[2].file === 'generate_slides.py' && c[2].sha256 === A.sha256 && c[2].replace === false)), lang + ' : installation sur l\'empreinte prévisualisée');
-  ok(await until(() => $$('#plugins-list tbody tr').length === 2), lang + ' : liste rafraîchie (outil et pipe)');
-  const tr = $$('#plugins-list tbody tr'), boxes = tr[1].querySelectorAll('input[type=checkbox]');
+  ok(await until(() => $$('#plugins-list .plugin-item').length === 2), lang + ' : liste rafraîchie (outil et pipe)');
+  const tr = $$('#plugins-list .plugin-item'), boxes = tr[1].querySelectorAll('input[type=checkbox]');
   ok(tr[0].textContent.includes(L('par modèle', 'per model')) && boxes.length === 2, lang + ' : outil : pas d\'interrupteur ; pipe : actif et global');
   calls.length = 0; boxes[0].checked = true; boxes[0].dispatchEvent(new w.Event('change'));
   ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/toggle' && c[2].id === 'gen' && c[2].field === 'active')), lang + ' : activation envoyée');
@@ -77,7 +77,7 @@ async function run(l) {
   $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/valves' && c[2].values.unsplash_access_key === 'k2' && c[2].values.emit_status === true)), lang + ' : réglages enregistrés avec leurs types');
   await sleep(100); if (!$('#modal').classList.contains('hidden')) $('#modal-ok').click();
-  calls.length = 0; $$('#plugins-list tbody tr')[0].querySelectorAll('button')[1].click();
+  calls.length = 0; $$('#plugins-list .plugin-item')[0].querySelectorAll('button')[1].click();
   ok(await until(() => !$('#modal').classList.contains('hidden')) && !calls.some((c) => c[1] === '/api/webui/plugins/delete'), lang + ' : suppression : confirmation d\'abord');
   $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/delete' && c[2].id === 'generate_slides')), lang + ' : suppression envoyée');

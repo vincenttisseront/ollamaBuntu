@@ -1618,15 +1618,15 @@ async function loadWebuiPlugins() {
   $('#plugins-catalog').replaceChildren(...d.catalog.map((c) => el('button', { class: 'btn', type: 'button', title: c.description, text: c.title, onclick: () => { $('#plugins-source').value = c.source; $('#plugins-form').requestSubmit(); } })));
   if (!d.available) { $('#plugins-list').replaceChildren(el('p', { class: 'muted small', text: d.reason || 'Open WebUI est injoignable.' })); return; }
   if (!d.items.length) { $('#plugins-list').replaceChildren(el('p', { class: 'muted small', text: 'Aucun plugin installé.' })); return; }
-  const row = (p) => el('tr', {},
-    el('td', {}, el('strong', { text: p.name }), el('div', { class: 'muted small', text: p.description || p.id })),
-    el('td', { text: PLUGIN_KINDS[p.kind] || p.kind }), el('td', { text: p.version || '-' }),
-    el('td', {}, p.family === 'function'
+  const item = (p) => el('article', { class: 'plugin-item' },
+    el('div', { class: 'plugin-head' }, el('strong', { text: p.name }), pill(PLUGIN_KINDS[p.kind] || p.kind, 'info'), p.version ? el('span', { class: 'muted small', text: p.version }) : null),
+    el('p', { class: 'plugin-desc muted small', title: p.description || '', text: p.description || p.id }),
+    el('div', { class: 'plugin-state' }, p.family === 'function'
       ? el('span', {}, el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: p.active, 'aria-label': 'Actif', onchange: () => pluginToggle(p, 'active') }), ' Actif'), ' ',
         el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: p.global, 'aria-label': 'Pour tous les modèles', onchange: () => pluginToggle(p, 'global') }), ' Pour tous les modèles'))
       : el('span', { class: 'muted small', text: 'S\'active par modèle ou par conversation, dans Open WebUI' })),
-    el('td', {}, el('button', { class: 'btn', type: 'button', text: 'Réglages', onclick: () => pluginValves(p) }), ' ', el('button', { class: 'btn danger', type: 'button', text: 'Supprimer', onclick: () => pluginDelete(p) })));
-  $('#plugins-list').replaceChildren(el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ...['Plugin', 'Type', 'Version', 'État', ''].map((t) => el('th', { text: t })))), el('tbody', {}, ...d.items.map(row))));
+    el('div', { class: 'row plugin-actions' }, el('button', { class: 'btn sm', type: 'button', text: 'Réglages', onclick: () => pluginValves(p) }), el('button', { class: 'btn sm danger', type: 'button', text: 'Supprimer', onclick: () => pluginDelete(p) })));
+  $('#plugins-list').replaceChildren(el('div', { class: 'plugin-grid' }, ...d.items.map(item)));
 }
 async function pluginToggle(p, field) {
   try { await api('/api/webui/plugins/toggle', { json: { family: p.family, id: p.id, field } }); } catch (e) { fail(e.message); }

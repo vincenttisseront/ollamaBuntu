@@ -297,3 +297,17 @@ ul.items li{padding:10px 14px;border:1px solid var(--line);border-radius:10px;fo
 .linkbtn{background:none;border:0;color:var(--info);cursor:pointer;padding:0;text-decoration:underline;font:inherit}
 .linkbtn:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 details.adv{flex:1 1 100%;margin-top:8px}details.adv>summary{cursor:pointer;font-weight:600;padding:8px 0}
+
+/* Plugins d'Open WebUI : une carte par plugin, sur toute la largeur */
+#webui-plugins>p.muted{max-width:80ch}
+.plugin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin:8px 0 18px}
+.plugin-item{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.plugin-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plugin-head strong{font-size:15px}
+.plugin-desc{margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.plugin-state{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.plugin-actions{margin-top:auto;padding-top:4px}
+#plugins-catalog{margin-bottom:10px}
+#plugins-form{align-items:flex-end}
+#plugins-form label{flex:1 1 320px}
+#plugins-preview .setting{max-width:720px}
