@@ -45,6 +45,7 @@ import power  # noqa: E402  réveil (Wake-on-LAN) et mise en veille des serveurs
 import fit  # noqa: E402  ajustement d'un modèle à la mémoire : place, options, vitesse estimée
 import rcache  # noqa: E402  caches du routeur (réglages, durée)
 import llamacpp  # noqa: E402  moteur llama.cpp : fichier du modèle, ligne de commande, traduction Ollama / OpenAI
+import webui_plugins  # noqa: E402  plugins d'Open WebUI (outils, filtres, pipes, actions) : source GitHub, installation, réglages
 import strata  # noqa: E402  Strata : tâches de vérification, d'installation et de mesure (phase 0)
 import settings_schema  # noqa: E402  description unique des réglages (libellé, explication, défaut, courant ou avancé)
 import updater  # noqa: E402  mise à jour depuis Internet (GitHub)
@@ -7682,6 +7683,62 @@ def webui_exec_cmd():
     return ["docker", "exec", "-i", "open-webui", "python3", "-c", WEBUI_PWD_SCRIPT, "/app/backend/data/webui.db"]
 
 
+def webui_plugin_client():
+    """Client de l'API d'Open WebUI (jeton fabriqué à la demande dans le conteneur). LookupError / RuntimeError avec un message clair sinon."""
+    if not webui_deployed():
+        raise LookupError("Open WebUI n'est pas déployé.")
+    if run(["docker", "inspect", "-f", "{{.State.Running}}", "open-webui"], timeout=15).strip() != "true":
+        raise RuntimeError("Le conteneur Open WebUI est arrêté.")
+    return webui_plugins.Client("http://127.0.0.1:%d" % WEBUI_PORT)
+
+
+def webui_plugins_view():
+    out = {"catalog": webui_plugins.CATALOG, "available": False, "items": [], "reason": ""}
+    try:
+        out["items"] = webui_plugins.list_plugins(webui_plugin_client())
+        out["available"] = True
+    except (LookupError, RuntimeError) as e:
+        out["reason"] = str(e)
+    return out
+
+
+def webui_plugins_post(path, data, user):
+    """Actions sur les plugins. Renvoie (code, corps)."""
+    try:
+        if path == "/api/webui/plugins/preview":
+            return 200, {"plugins": webui_plugins.resolve(str(data.get("source", "")))}
+        cl = webui_plugin_client()
+        fam, pid = str(data.get("family", "")), str(data.get("id", ""))
+        if path == "/api/webui/plugins/install":
+            src, file = str(data.get("source", "")), str(data.get("file", ""))
+            content = webui_plugins.fetch_content(src, file, str(data.get("sha256", "")))
+            a = next((x for x in webui_plugins.resolve(src) if x["file"] == file), None)
+            if not a:
+                raise LookupError("fichier introuvable à cette adresse")
+            res = webui_plugins.install(cl, a, content, bool(data.get("replace")))
+            print("Open WebUI : plugin « %s » (%s) %s depuis %s (par %s, sha256 %s)" % (a["id"], a["kind"], "mis à jour" if res == "updated" else "installé", src, user, a["sha256"][:12]), flush=True)
+            return 200, {"ok": True, "result": res, "id": a["id"], "requirements": a["requirements"]}
+        if path == "/api/webui/plugins/toggle":
+            webui_plugins.toggle(cl, fam, pid, str(data.get("field", "")))
+            print("Open WebUI : plugin « %s » %s basculé (par %s)" % (pid, data.get("field"), user), flush=True)
+            return 200, {"ok": True}
+        if path == "/api/webui/plugins/delete":
+            webui_plugins.delete(cl, fam, pid)
+            print("Open WebUI : plugin « %s » supprimé (par %s)" % (pid, user), flush=True)
+            return 200, {"ok": True}
+        if path == "/api/webui/plugins/valves":
+            r = webui_plugins.valves_save(cl, fam, pid, data.get("values"))
+            print("Open WebUI : réglages du plugin « %s » modifiés (par %s)" % (pid, user), flush=True)
+            return 200, r
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    except LookupError as e:
+        return 404, {"error": str(e)}
+    except RuntimeError as e:
+        return 502, {"error": str(e)}
+    return 404, {"error": "inconnu"}
+
+
 def webui_reset_password(email, password):
     """Réinitialise le mot de passe d'un compte Open WebUI (par défaut son premier administrateur) dans sa base."""
     email = (email or "").strip()
@@ -7935,7 +7992,7 @@ def start_webui_proxy(ctx):
 
 # ---------------------------------------------------------------- serveur ---
 ADMIN_GET = {"/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
-             "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
+             "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -8163,6 +8220,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, llama_view())
             if path == "/api/strata":
                 return self.send_json(200, strata_view())
+            if path == "/api/webui/plugins":
+                return self.send_json(200, webui_plugins_view())
+            if path == "/api/webui/plugins/valves":
+                try:
+                    return self.send_json(200, webui_plugins.valves(webui_plugin_client(), (query.get("family") or [""])[0], (query.get("id") or [""])[0]))
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
+                except LookupError as e:
+                    return self.send_json(404, {"error": str(e)})
+                except RuntimeError as e:
+                    return self.send_json(502, {"error": str(e)})
             if path == "/api/settings/schema":
                 try:
                     return self.send_json(200, {"fields": settings_schema.schema((query.get("page") or [""])[0]), "max_common": settings_schema.MAX_COMMON})
@@ -8727,6 +8795,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200, {"ok": True, "mode": webui_backends_mode(), "job": start_job("webui-apply-url")})
                 except (OSError, subprocess.SubprocessError) as e:
                     return self.send_json(500, {"error": "réglage enregistré, mais impossible d'appliquer : %s" % e})
+            if path.startswith("/api/webui/plugins/"):
+                code, body = webui_plugins_post(path, data, user)
+                return self.send_json(code, body)
             if path == "/api/webui/password":
                 try:
                     done = webui_reset_password(str(data.get("email", "")), str(data.get("password", "")))

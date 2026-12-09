@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Plugins Open WebUI : source GitHub, prévisualisation, installation, activation, réglages (faux Open WebUI et faux GitHub)."""
+import http.server, json, os, subprocess, sys, threading
+sys.dont_write_bytecode = True
+LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "rootfs", "usr", "local", "lib", "ollamabuntu")
+sys.path.insert(0, LIB)
+import webui_plugins as W
+n = 0
+def ok(c, m):
+    global n; n += 1; print(("[%02d] OK   - " if c else "[%02d] ÉCHEC - ") % n + m, flush=True)
+    if not c: sys.exit(1)
+def raises(exc, f, *a, **k):
+    try: f(*a, **k)
+    except exc as e: return str(e)
+    return None
+
+# ---- faux GitHub
+PLUGIN = '"""\ntitle: Generate Slides\nversion: 0.3.1\nrequirements: python-pptx, pillow\ndescription: Crée un pptx\n"""\nimport httpx\nclass Tools:\n    class Valves:\n        pass\n'
+OTHER = "def helper():\n    return 1\n"
+FILES = {"https://api.github.com/repos/o/r/contents": json.dumps([
+            {"type": "file", "name": "generate_slides.py", "download_url": "https://raw.githubusercontent.com/o/r/main/generate_slides.py"},
+            {"type": "file", "name": "helper.py", "download_url": "https://raw.githubusercontent.com/o/r/main/helper.py"},
+            {"type": "dir", "name": "examples"}]),
+         "https://raw.githubusercontent.com/o/r/main/generate_slides.py": PLUGIN, "https://raw.githubusercontent.com/o/r/main/helper.py": OTHER,
+         "https://raw.githubusercontent.com/o/r/HEAD/generate_slides.py": PLUGIN}
+fetch = lambda url, timeout=20: FILES[url]
+for bad in ("https://evil.example/o/r", "http://github.com/o/r", "https://github.com/o", "https://github.com/o/r/blob/main/../x.py", "file:///etc/passwd"):
+    ok(raises(ValueError, W.parse_source, bad) is not None, "source refusée : " + bad)
+ok(W.parse_source("https://github.com/o/r.git") == ("o", "r", None, None), "adresse de dépôt")
+found = W.resolve("https://github.com/o/r", fetch)
+ok(len(found) == 1 and found[0]["id"] == "generate_slides" and found[0]["family"] == "tool" and found[0]["requirements"] == ["python-pptx", "pillow"], "dépôt : seul le fichier qui est un plugin est retenu")
+ok("accès réseau" in found[0]["sensitive"] and found[0]["version"] == "0.3.1", "appels sensibles et version relevés")
+ok(raises(LookupError, W.resolve, "https://github.com/o/r/blob/main/helper.py", lambda u, timeout=20: OTHER) is not None, "fichier qui n'est pas un plugin : refusé")
+ok(W.fetch_content("https://github.com/o/r", "generate_slides.py", found[0]["sha256"], fetch) == PLUGIN, "installation : même empreinte que la prévisualisation")
+ok("a changé" in (raises(ValueError, W.fetch_content, "https://github.com/o/r", "generate_slides.py", "0" * 64, fetch) or ""), "fichier modifié depuis la prévisualisation : refusé")
+ok(raises(ValueError, W.fetch_content, "https://github.com/o/r", "../x.py", "x", fetch) is not None, "chemin hors du dépôt refusé")
+ok(W.analyze("class Pipe:\n pass\n", "Mon Pipe.py")["family"] == "function" and W.analyze("class Pipe:\n pass\n", "9x.py")["id"].startswith("p_"), "pipe = fonction ; identifiant valide")
+
+# ---- faux Open WebUI
+STATE = {"tools": {}, "functions": {}, "valves": {"gen": {"unsplash_access_key": "k1", "emit_status": True}}, "calls": []}
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _send(self, code, obj):
+        raw = json.dumps(obj).encode(); self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
+    def _go(self, method):
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or "null")
+        STATE["calls"].append((method, self.path, self.headers.get("Authorization")))
+        if self.headers.get("Authorization") != "Bearer tok": return self._send(401, {"detail": "Not authenticated"})
+        p = self.path
+        if p == "/api/v1/tools/": return self._send(200, [dict(v, id=k) for k, v in STATE["tools"].items()])
+        if p == "/api/v1/functions/": return self._send(200, [dict(v, id=k) for k, v in STATE["functions"].items()])
+        for fam, coll in (("tools", STATE["tools"]), ("functions", STATE["functions"])):
+            if p == "/api/v1/%s/create" % fam:
+                if body["id"] in coll: return self._send(400, {"detail": "ID already taken"})
+                coll[body["id"]] = {"name": body["name"], "meta": body["meta"], "type": "pipe", "is_active": False, "is_global": False}; return self._send(200, coll[body["id"]])
+            if p.startswith("/api/v1/%s/id/" % fam):
+                rest = p[len("/api/v1/%s/id/" % fam):]; pid, _, op = rest.partition("/")
+                if op == "update": coll[pid].update(name=body["name"]); return self._send(200, coll[pid])
+                if op == "delete": coll.pop(pid); return self._send(200, True)
+                if op == "toggle": coll[pid]["is_active"] = not coll[pid]["is_active"]; return self._send(200, coll[pid])
+                if op == "toggle/global": coll[pid]["is_global"] = not coll[pid]["is_global"]; return self._send(200, coll[pid])
+                if op == "valves/spec": return self._send(200, {"required": [], "properties": {"unsplash_access_key": {"title": "Unsplash", "type": "string"}, "emit_status": {"title": "Statut", "type": "boolean", "default": True},
+                                                                                              "max_image_px": {"title": "Pixels", "anyOf": [{"type": "integer"}, {"type": "null"}], "default": 1600}}})
+                if op == "valves": return self._send(200, STATE["valves"].get(pid, {}))
+                if op == "valves/update": STATE["valves"][pid] = body; return self._send(200, body)
+        self._send(404, {"detail": "Not Found"})
+    do_GET = lambda s: s._go("GET"); do_POST = lambda s: s._go("POST"); do_DELETE = lambda s: s._go("DELETE")
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+cl = W.Client("http://127.0.0.1:%d" % srv.server_address[1], token_fn=lambda: "tok")
+a = found[0]
+ok(W.install(cl, a, PLUGIN) == "installed" and "generate_slides" in STATE["tools"], "outil installé")
+ok("déjà installé" in (raises(ValueError, W.install, cl, a, PLUGIN) or ""), "réinstallation sans « Remplacer » : refusée avec explication")
+ok(W.install(cl, a, PLUGIN, replace=True) == "updated", "réinstallation avec « Remplacer » : mise à jour")
+pipe = W.analyze("class Pipe:\n pass\n", "gen.py"); W.install(cl, pipe, "class Pipe:\n pass\n")
+lst = W.list_plugins(cl)
+ok([(p["family"], p["id"]) for p in lst] == [("function", "gen"), ("tool", "generate_slides")] and lst[0]["active"] is False and lst[1]["active"] is None, "liste : fonctions et outils")
+W.toggle(cl, "function", "gen", "active"); W.toggle(cl, "function", "gen", "global")
+ok(STATE["functions"]["gen"]["is_active"] and STATE["functions"]["gen"]["is_global"], "fonction activée et globale")
+ok(raises(ValueError, W.toggle, cl, "tool", "generate_slides", "active") is not None and raises(ValueError, W.toggle, cl, "function", "../x", "active") is not None, "outil non activable ici ; identifiant piégé refusé")
+v = W.valves(cl, "function", "gen")["fields"]
+ok([f["key"] for f in v] == ["unsplash_access_key", "emit_status", "max_image_px"] and v[0]["secret"] and v[1]["type"] == "bool" and v[2]["type"] == "int" and v[0]["value"] == "k1", "réglages : champs, types, secret repéré")
+W.valves_save(cl, "function", "gen", {"unsplash_access_key": "k2", "emit_status": False, "max_image_px": "800"})
+ok(STATE["valves"]["gen"] == {"unsplash_access_key": "k2", "emit_status": False, "max_image_px": 800}, "réglages enregistrés avec les bons types")
+ok(raises(ValueError, W.valves_save, cl, "function", "gen", {"inconnu": 1}) is not None, "réglage inconnu refusé")
+W.delete(cl, "function", "gen"); W.delete(cl, "tool", "generate_slides")
+ok(W.list_plugins(cl) == [], "plugins supprimés")
+ok(all(c[2] == "Bearer tok" for c in STATE["calls"]), "chaque appel porte le jeton")
+bad = W.Client("http://127.0.0.1:%d" % srv.server_address[1], token_fn=lambda: "mauvais")
+ok("Not authenticated" in (raises(RuntimeError, W.list_plugins, bad) or ""), "refus d'Open WebUI expliqué")
+ok("ne répond pas" in (raises(RuntimeError, W.Client("http://127.0.0.1:9", token_fn=lambda: "t").call, "GET", "/x") or ""), "Open WebUI arrêté : message clair")
+# ---- jeton fabriqué dans le conteneur
+class R:  # faux résultat de docker exec
+    def __init__(s, out, rc=0): s.stdout, s.returncode = out, rc
+ok(W.mint_token(lambda *a, **k: R("bruit\nTOKEN abc.def\n")) == "abc.def", "jeton lu dans la sortie du conteneur")
+ok(raises(LookupError, W.mint_token, lambda *a, **k: R("ERR absent\n")) is not None and raises(RuntimeError, W.mint_token, lambda *a, **k: R("", 1)) is not None, "pas d'administrateur / conteneur arrêté : messages")
+ok(subprocess.run([sys.executable, "-c", "import ast,sys; ast.parse(sys.argv[1])", W.MINT_SCRIPT]).returncode == 0, "script du conteneur : syntaxe valide")
+print("OK")

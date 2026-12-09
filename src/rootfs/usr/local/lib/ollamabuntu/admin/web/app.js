@@ -1560,6 +1560,8 @@ async function loadWebui() {
     deployed ? el('p', { class: 'muted small', text: 'SearXNG est le moteur de recherche d\'Open WebUI : installé, mis à jour et supprimé avec lui, il ne s\'arrête pas séparément et la console le relance s\'il tombe. Il n\'est joignable que depuis ce serveur.' }) : null);
   $('#webui-deploy').classList.toggle('hidden', deployed);
   $('#webui-url').classList.toggle('hidden', !deployed);
+  $('#webui-plugins').classList.toggle('hidden', !(deployed && w.running));
+  if (deployed && w.running) loadWebuiPlugins();
   $('#webui-backends').classList.toggle('hidden', !deployed);
   $('#webui-pwd').classList.toggle('hidden', !deployed);
   $('#webui-sso').classList.toggle('hidden', !deployed);
@@ -1607,6 +1609,68 @@ const ssoRedirect = () => {
   const b = $('#webui-sso-form').elements.redirect_base.value.trim().replace(/\/+$/, '');
   $('#webui-sso-redirect').textContent = b ? b + '/oauth/oidc/callback' : '-';
 };
+/* ---- Plugins d'Open WebUI : installer depuis GitHub, activer, régler, supprimer */
+const PLUGIN_KINDS = { tool: 'Outil', pipe: 'Pipe', filter: 'Filtre', action: 'Action' };
+function pluginMsg(text, cls) { const m = $('#plugins-msg'); m.className = 'small ' + (cls || ''); m.textContent = text || ''; }
+async function loadWebuiPlugins() {
+  let d;
+  try { d = await api('/api/webui/plugins'); } catch (e) { pluginMsg(e.message, 'error'); return; }
+  $('#plugins-catalog').replaceChildren(...d.catalog.map((c) => el('button', { class: 'btn', type: 'button', title: c.description, text: c.title, onclick: () => { $('#plugins-source').value = c.source; $('#plugins-form').requestSubmit(); } })));
+  if (!d.available) { $('#plugins-list').replaceChildren(el('p', { class: 'muted small', text: d.reason || 'Open WebUI est injoignable.' })); return; }
+  if (!d.items.length) { $('#plugins-list').replaceChildren(el('p', { class: 'muted small', text: 'Aucun plugin installé.' })); return; }
+  const row = (p) => el('tr', {},
+    el('td', {}, el('strong', { text: p.name }), el('div', { class: 'muted small', text: p.description || p.id })),
+    el('td', { text: PLUGIN_KINDS[p.kind] || p.kind }), el('td', { text: p.version || '-' }),
+    el('td', {}, p.family === 'function'
+      ? el('span', {}, el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: p.active, 'aria-label': 'Actif', onchange: () => pluginToggle(p, 'active') }), ' Actif'), ' ',
+        el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: p.global, 'aria-label': 'Pour tous les modèles', onchange: () => pluginToggle(p, 'global') }), ' Pour tous les modèles'))
+      : el('span', { class: 'muted small', text: 'S\'active par modèle ou par conversation, dans Open WebUI' })),
+    el('td', {}, el('button', { class: 'btn', type: 'button', text: 'Réglages', onclick: () => pluginValves(p) }), ' ', el('button', { class: 'btn danger', type: 'button', text: 'Supprimer', onclick: () => pluginDelete(p) })));
+  $('#plugins-list').replaceChildren(el('table', { class: 'tbl' }, el('thead', {}, el('tr', {}, ...['Plugin', 'Type', 'Version', 'État', ''].map((t) => el('th', { text: t })))), el('tbody', {}, ...d.items.map(row))));
+}
+async function pluginToggle(p, field) {
+  try { await api('/api/webui/plugins/toggle', { json: { family: p.family, id: p.id, field } }); } catch (e) { fail(e.message); }
+  loadWebuiPlugins();
+}
+async function pluginDelete(p) {
+  if (!(await ask('Supprimer le plugin « ' + p.name + ' » d\'Open WebUI ? Ses réglages sont supprimés avec lui.'))) return;
+  try { await api('/api/webui/plugins/delete', { json: { family: p.family, id: p.id } }); } catch (e) { fail(e.message); }
+  loadWebuiPlugins();
+}
+async function pluginValves(p) {
+  let d;
+  try { d = await api('/api/webui/plugins/valves?family=' + p.family + '&id=' + encodeURIComponent(p.id)); } catch (e) { fail(e.message); return; }
+  if (!d.fields.length) { notify('Ce plugin n\'a aucun réglage.'); return; }
+  const fields = d.fields.map((f) => ({ key: f.key, type: f.type === 'int' ? 'int' : f.type === 'bool' ? 'bool' : f.type === 'enum' ? 'enum' : 'text', label: f.label, help: f.help || ' ', default: f.default, secret: f.secret,
+    options: f.options.map((o) => [o, String(o)]), min: -1e9, max: 1e9, advanced: false, recommended: '' }));
+  const form = obForm(fields, Object.fromEntries(d.fields.map((f) => [f.key, f.value])));
+  if (!(await modal({ title: 'Réglages de « ' + p.name + ' »', body: form.node, ok: 'Enregistrer' }))) return;
+  try { await api('/api/webui/plugins/valves', { json: { family: p.family, id: p.id, values: form.read() } }); notify('Réglages enregistrés.'); } catch (e) { fail(e.message); }
+}
+$('#plugins-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const src = $('#plugins-source').value.trim(), box = $('#plugins-preview');
+  box.replaceChildren(el('p', { class: 'muted small', text: 'Recherche du plugin sur GitHub...' }));
+  let d;
+  try { d = await api('/api/webui/plugins/preview', { json: { source: src } }); } catch (e) { box.replaceChildren(el('p', { class: 'error', text: e.message })); return; }
+  box.replaceChildren(...d.plugins.map((a) => {
+    const rep = el('input', { type: 'checkbox', 'aria-label': 'Remplacer' });
+    return el('div', { class: 'setting' },
+      el('h4', {}, a.title + ' ', pill(PLUGIN_KINDS[a.kind] || a.kind, 'info'), a.version ? ' ' + a.version : ''),
+      el('p', { class: 'muted small', text: a.description || a.file }),
+      kv([['Fichier', a.file], ['Taille', Math.ceil(a.size / 1000) + ' Ko'], ['Empreinte SHA-256', a.sha256.slice(0, 16) + '...'], ['Dépendances Python', a.requirements.length ? a.requirements.join(', ') : 'aucune'],
+        ['Appels à vérifier', a.sensitive.length ? a.sensitive.join(', ') : 'aucun repéré']]),
+      el('p', { class: 'muted small', text: 'Les dépendances sont téléchargées par Open WebUI à l\'installation (accès Internet du conteneur nécessaire) ; cela peut durer plusieurs minutes.' }),
+      el('div', { class: 'row' }, el('label', { class: 'check' }, rep, ' Remplacer s\'il est déjà installé'),
+        el('button', { class: 'btn primary', type: 'button', text: 'Installer', onclick: async (e) => {
+          if (!(await ask('Installer « ' + a.title + ' » ? Ce code s\'exécutera dans le conteneur Open WebUI, avec accès à ses données.\n\nSource : ' + src))) return;
+          e.target.disabled = true; pluginMsg('Installation en cours (les dépendances peuvent prendre plusieurs minutes)...');
+          try { const r = await api('/api/webui/plugins/install', { json: { source: src, file: a.file, sha256: a.sha256, replace: rep.checked } }); pluginMsg(r.result === 'updated' ? 'Plugin mis à jour.' : 'Plugin installé.', 'ok'); box.replaceChildren(); }
+          catch (x) { pluginMsg(x.message, 'error'); } finally { e.target.disabled = false; }
+          loadWebuiPlugins();
+        } })));
+  }));
+});
 async function loadWebuiSso(w) {
   const f = $('#webui-sso-form'), out = $('#webui-sso-msg');
   let c;
@@ -2351,7 +2415,7 @@ function obForm(fields, values, opts = {}) {
     const v = cur(f);
     if (f.type === 'bool') { const c = el('input', { type: 'checkbox', 'aria-label': f.label }); c.checked = v; return c; }
     if (f.type === 'int') return el('input', { type: 'number', value: String(v), min: String(f.min), max: String(f.max), 'aria-label': f.label });
-    if (f.type === 'text') return el('input', { type: 'text', value: String(v), maxlength: String(f.maxlength || 300), placeholder: f.placeholder || '', 'aria-label': f.label });
+    if (f.type === 'text') return el('input', { type: f.secret ? 'password' : 'text', autocomplete: 'off', value: String(v), maxlength: String(f.maxlength || 300), placeholder: f.placeholder || '', 'aria-label': f.label });
     let options = f.options || [];
     if (f.type === 'model') { const names = [...new Set([String(v)].concat(opts.models || []))]; options = names.map((n) => [n, n || 'Choisir un modèle']); }
     const c = el('select', { 'aria-label': f.label }, ...options.map(([val, txt]) => el('option', { value: val, text: txt })));

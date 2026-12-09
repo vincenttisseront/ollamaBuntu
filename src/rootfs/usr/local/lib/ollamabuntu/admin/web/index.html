@@ -719,7 +719,21 @@
       <div class="section-title"><h1>Open WebUI</h1><button id="webui-refresh" class="btn" type="button">Actualiser</button></div>
       <div class="grid">
         <div id="webui-status" class="card"></div>
-        <div id="webui-url" class="card hidden">
+        <div id="webui-plugins" class="card hidden">
+        <h2>Plugins</h2>
+        <p class="muted small">Les plugins ajoutent des capacités aux modèles dans Open WebUI : des outils (par exemple créer une présentation PowerPoint), des filtres, des actions ou des pipes. Un plugin est du code Python qui s'exécute dans le conteneur Open WebUI, avec accès à ses données : n'installez que des sources que vous connaissez. Seules les adresses GitHub sont acceptées, et l'installation porte sur le fichier exact que vous avez prévisualisé.</p>
+        <div id="plugins-msg" class="small" aria-live="polite"></div>
+        <h3>Installés</h3>
+        <div id="plugins-list"></div>
+        <h3>Installer un plugin</h3>
+        <div id="plugins-catalog" class="row"></div>
+        <form id="plugins-form" class="row" autocomplete="off">
+          <label>Adresse GitHub du plugin (dépôt ou fichier) <input id="plugins-source" name="source" maxlength="300" placeholder="https://github.com/propriétaire/dépôt" required></label>
+          <button class="btn" type="submit">Prévisualiser</button>
+        </form>
+        <div id="plugins-preview"></div>
+      </div>
+      <div id="webui-url" class="card hidden">
           <h2>Adresse publique</h2>
           <p class="muted small">Adresse sous laquelle les utilisateurs ouvrent Open WebUI, par exemple un nom DNS ou un reverse proxy placé devant ce serveur (https://ia.entreprise.com). Elle sert au bouton « Ouvrir Open WebUI » et est transmise à Open WebUI (WEBUI_URL). Ce nom doit joindre le port 8443 de ce serveur, en HTTPS. Laissez vide pour utiliser l'adresse du serveur et le port 8443.</p>
           <form id="webui-url-form" autocomplete="off">
