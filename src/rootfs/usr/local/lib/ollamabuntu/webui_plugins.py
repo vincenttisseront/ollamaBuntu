@@ -148,22 +148,39 @@ MINT_SCRIPT = r"""
 import os, sys, sqlite3, datetime
 # Open WebUI génère sa clé de signature au démarrage (start.sh) et ne l'exporte que pour son processus principal :
 # un « docker exec » ne la voit pas et signerait avec la clé par défaut (jeton refusé : « Invalid token »).
+# Source de référence : l'environnement du processus principal ; à défaut le fichier de clé.
+src = "env"
 if not (os.environ.get("WEBUI_SECRET_KEY") or os.environ.get("WEBUI_JWT_SECRET_KEY")):
-    for kf in (".webui_secret_key", "/app/backend/.webui_secret_key"):
-        try:
-            key = open(kf).read().strip()
-        except OSError:
-            continue
-        if key:
-            os.environ["WEBUI_SECRET_KEY"] = key
-            break
+    src = "defaut"
+    try:
+        for kv in open("/proc/1/environ", "rb").read().split(b"\0"):
+            k, _, v = kv.decode("utf-8", "replace").partition("=")
+            if k in ("WEBUI_SECRET_KEY", "WEBUI_JWT_SECRET_KEY") and v:
+                os.environ[k] = v
+                src = "processus"
+                break
+    except OSError:
+        pass
+    if src == "defaut":
+        for kf in (".webui_secret_key", "/app/backend/.webui_secret_key"):
+            try:
+                key = open(kf).read().strip()
+            except OSError:
+                continue
+            if key:
+                os.environ["WEBUI_SECRET_KEY"] = key
+                src = "fichier"
+                break
 con = sqlite3.connect(sys.argv[1], timeout=20)
 row = con.execute("SELECT id FROM user WHERE role = 'admin' ORDER BY created_at LIMIT 1").fetchone()
 if not row:
     print("ERR absent"); sys.exit(0)
 from open_webui.utils.auth import create_token
+print("SRC " + src)
 print("TOKEN " + create_token({"id": row[0]}, datetime.timedelta(minutes=10)))
 """
+
+KEY_SOURCE = {"src": ""}
 
 
 def mint_token(run=subprocess.run):
@@ -174,6 +191,9 @@ def mint_token(run=subprocess.run):
         raise RuntimeError("Open WebUI injoignable : %s" % e)
     out = (r.stdout or "").strip().splitlines()
     last = out[-1] if out else ""
+    for line in out:
+        if line.startswith("SRC "):
+            KEY_SOURCE["src"] = line[4:].strip()
     if r.returncode != 0 or not last:
         raise RuntimeError("Open WebUI ne répond pas (conteneur arrêté ?)")
     if last.startswith("ERR"):
@@ -207,7 +227,10 @@ class Client:
             payload = None
         if status >= 400:
             detail = payload.get("detail") if isinstance(payload, dict) else None
-            e = RuntimeError("Open WebUI : %s" % (detail if isinstance(detail, str) else "erreur %d" % status))
+            msg = detail if isinstance(detail, str) else "erreur %d" % status
+            if status == 401 and KEY_SOURCE["src"]:
+                msg += " (clé de signature : %s)" % KEY_SOURCE["src"]
+            e = RuntimeError("Open WebUI : %s" % msg)
             e.status = status
             raise e
         return payload

@@ -5650,6 +5650,10 @@
 "{1} KB"
 ],
 [
+"(.+) \\(clé de signature : (.+)\\)",
+"{1} (signing key: {2})"
+],
+[
 "fichier trop gros \\((\\d+) Mo au plus\\)",
 "file too large ({1} MB at most)"
 ],

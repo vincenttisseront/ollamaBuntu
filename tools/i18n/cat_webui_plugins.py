@@ -60,5 +60,6 @@ P = [
 (r"Réglages de « (.+) »", "Settings of \"{1}\""),
 (r"Installer « (.+) » \? Ce code s'exécutera dans le conteneur Open WebUI, avec accès à ses données\.", "Install \"{1}\"? This code will run inside the Open WebUI container, with access to its data."),
 (r"(\d+) Ko", "{1} KB"),
+(r"(.+) \(clé de signature : (.+)\)", "{1} (signing key: {2})"),
 (r"fichier trop gros \((\d+) Mo au plus\)", "file too large ({1} MB at most)"),
 ]
