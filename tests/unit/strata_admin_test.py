@@ -28,7 +28,8 @@ server.save_users({"admin": dict(server.hash_password("Secret-123"), role="admin
 # --- matériel simulé : Radeon RX 7800 XT 16 Go (amdgpu : mem_info_vram_total), 16 Go de RAM
 GPUS = [{"pci": "0000:03:00.0", "vendor": "AMD", "name": "AMD Radeon RX 7800 XT", "mem_total": 16368 * 1048576, "mem_used": 0}]
 server.gpu_metrics = lambda: GPUS
-server.meminfo = lambda: {"MemTotal": 15872 * 1048576, "MemAvailable": 13 * GIB}
+RAMMIB = {"v": 15872}
+server.meminfo = lambda: {"MemTotal": RAMMIB["v"] * 1048576, "MemAvailable": 13 * GIB}
 RUN = []
 SVC = {"state": "inactive"}
 server.run = lambda cmd, timeout=10, **kw: (RUN.append(list(cmd)), SVC["state"] + "\n" if cmd[:2] == ["systemctl", "is-active"] else "")[1]
@@ -47,7 +48,7 @@ def wait_ran(*cmd):
 # ---------------------------------------------------------------- vue
 v = server.strata_view()
 ok(v["hw"]["preset"] == "rx7800xt-16" and v["hw"]["vram_mib"] == 16368 and v["hw"]["ram_mib"] == 15872, "matériel : la Radeon RX 7800 XT 16 Go et ses 16 Go de RAM sont reconnus")
-ok(v["plan"]["mode"] == "budget" and v["plan"]["verdict"] == "ok" and v["preset"]["plan"]["experts"] == v["plan"]["experts"], "plan de la machine (identique au profil matériel connu)")
+ok(v["plan"]["mode"] == "short" and v["plan"]["verdict"] == "bad" and v["preset"]["plan"]["experts"] == v["plan"]["experts"], "plan de la machine (identique au profil matériel connu)")
 ok(v["profile"]["enabled"] is False and v["name"] == "qwen3.6:35b-a3b" and v["port"] == strata.BACKEND_PORT and v["service"] == "inactive" and v["health"] is False and v["engine"] is None,
    "au départ : profil inactif, aucun moteur Strata, service arrêté")
 ok("install.sh && sh install.sh" in v["official_install"] and len(v["models"]) == 3 and v["ctx_choices"] == [8192, 16384, 32768, 65536], "commande officielle, catalogue et contextes proposés")
@@ -56,7 +57,7 @@ json.dump({"install_cmd": "curl -fsSL https://github.com/Niko1221/Strata/release
 ok(server.strata_profile()["install_cmd"].endswith("| bash") and server.strata_profile()["ctx"] == 32768, "fichier de l'essai précédent repris : commande conservée, réglages par défaut")
 
 # ---------------------------------------------------------------- plan à la demande
-ok(server.strata_plan_req({"parallel": 2, "ctx": 16384})["verdict"] == "ok", "plan proposé : 2 requêtes à 16K")
+ok(server.strata_plan_req({"parallel": 2, "ctx": 16384})["verdict"] == "bad", "plan proposé sur 16 Go de RAM : non viable, quelles que soient les requêtes")
 ok(server.strata_plan_req({"preset": "rx7800xt-16", "model": "qwen36-q8"})["verdict"] == "bad", "plan pour le profil matériel connu (Q8_0 : déconseillé)")
 ok(raises(server.strata_plan_req, {"preset": "zzz"}) == "profil matériel inconnu", "profil matériel inconnu : refusé")
 GPUS[:] = []
@@ -65,6 +66,11 @@ ok("aucune carte" in (raises(server.strata_apply, {"enabled": True}, "admin") or
 GPUS[:] = [{"pci": "0000:03:00.0", "vendor": "AMD", "name": "AMD Radeon RX 7800 XT", "mem_total": 16368 * 1048576, "mem_used": 0}]
 
 # ---------------------------------------------------------------- activation
+INST_BAK = INST["v"]; INST["v"] = True
+ok("Non viable" in (raises(server.strata_apply, {"enabled": True}, "admin") or ""), "16 Go de RAM : activation refusée (copie de tous les experts impossible), rien n'est écrit")
+ok(not os.path.exists(os.environ["OB_STRATA_ENV"]), "refus de viabilité : aucun fichier écrit")
+INST["v"] = INST_BAK
+RAMMIB["v"] = 32768      # le reste du scénario : une machine à 32 Go, où le plan est viable
 ok("pas installé" in (raises(server.strata_apply, {"enabled": True}, "admin") or ""), "Strata non installé : activation refusée (installer puis préparer d'abord)")
 ok(not os.path.exists(os.environ["OB_STRATA_ENV"]), "rien n'est écrit après un refus")
 INST["v"] = True
@@ -75,7 +81,7 @@ RUN.clear()
 prof = server.strata_apply({"enabled": True, "ctx": 32768, "parallel": 1}, "admin")
 ok(prof["enabled"] is True and json.load(open(server.STRATA_CONF))["enabled"] is True, "profil activé et enregistré")
 env = open(os.environ["OB_STRATA_ENV"]).read()
-ok('STRATA_ARGS="launch --family qwen36 --model ud-q4_k_xl' in env and "resident-budget-gib=6.5" in env and "--port %d" % strata.BACKEND_PORT in env, "strata.env : arguments du plan (budget de 6,5 Gio, port interne)")
+ok('STRATA_ARGS="launch --family qwen36 --model ud-q4_k_xl' in env and "resident-budget-gib" not in env and "--port %d" % strata.BACKEND_PORT in env, "strata.env : arguments du plan (port interne, pas de budget que le moteur ignorerait)")
 ok("ROCR_VISIBLE_DEVICES=-1" in open(os.environ["OB_OLLAMA_STRATA_ENV"]).read() and "MemoryMax=2048M" in open(os.environ["OB_OLLAMA_STRATA_DROPIN"]).read(), "annexe Ollama : processeur seulement, plafond de 2 Go")
 eng = json.load(open(server.ENGINES_FILE))
 ids = [e["id"] for e in eng["engines"]]
@@ -144,7 +150,7 @@ def login(u, p):
     st, ck, d = req("POST", "/api/login", body={"user": u, "password": p}); return next(c.split(";")[0] for c in ck if c.startswith("ob_session="))
 adm, usr = login("admin", "Secret-123"), login("jean", "Secret-456")
 st, _, d = req("GET", "/api/strata", adm)
-ok(st == 200 and d["plan"]["mode"] == "budget" and d["hw"]["preset"] == "rx7800xt-16", "GET /api/strata")
+ok(st == 200 and d["plan"]["mode"] == "resident" and d["hw"]["preset"] == "rx7800xt-16", "GET /api/strata")
 st, _, d = req("POST", "/api/strata/plan", adm, {"parallel": 2, "ctx": 32768})
 ok(st == 200 and d["plan"]["verdict"] == "warn", "POST /api/strata/plan")
 ok(req("POST", "/api/strata/plan", adm, {"ctx": 1234})[0] == 400, "réglage invalide : 400")

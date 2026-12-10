@@ -2485,7 +2485,7 @@ function renderStrataPlan(p, forLabel) {
     el('p', { class: 'small', text: p.verdict_text }),
     el('div', { class: 'stacks' }, strataBar('Mémoire vidéo', p.vram.total, p.vram.parts, p.vram.free), strataBar('Mémoire système', p.ram.total, p.ram.parts, p.ram.free)),
     el('p', { class: 'small' }, el('b', { text: 'Experts (' + GIO(x.total) + ') : ' }),
-      GIO(x.vram) + ' sur la carte (' + x.vram_pct + ' %), ' + GIO(x.ram) + ' en mémoire système (' + x.ram_pct + ' %), ' + GIO(x.disk) + ' lus sur le disque (' + x.disk_pct + ' %).'),
+      GIO(x.vram) + ' sur la carte (' + x.vram_pct + ' %)' + (x.ram ? ', copie de tous les experts (' + GIO(x.ram) + ') en mémoire système' : '') + '.'),
     p.ram.short ? el('p', { class: 'small error', text: 'Mémoire système insuffisante de ' + GIO(p.ram.short) + ' : réduisez le plafond d\'Ollama ou la marge.' }) : null,
     ...p.notes.map((n) => el('p', { class: 'muted small', text: n })),
     el('p', { class: 'muted small', text: 'Prévision tirée de la taille des fichiers publiés, pas une mesure : « Mesurer le débit » tranche. Modèle à télécharger : ' + GIO(p.disk_gib) + '.' }));

@@ -68,10 +68,11 @@ Clé USB : Rufus en mode « DD », balenaEtcher ou `dd`. VM : monter l'ISO comme
 
 ## Strata d'abord
 
-Sur une machine dont la carte ne contient pas tout le modèle (Radeon RX 7800 XT 16 Go avec 16 Go de RAM, par exemple), le profil
-« Strata d'abord » (console > Modèles > Strata) confie le modèle Qwen3 des applications à [Strata](https://github.com/Niko1221/Strata) :
-les experts les plus utilisés restent sur la carte, les autres en mémoire système. Ollama passe en annexe sur le processeur pour les petits
-modèles. La console calcule le plan mémoire avant d'activer quoi que ce soit ; détails dans `docs/STRATA.md`.
+Le profil « Strata d'abord » (console > Modèles > Strata) confie le modèle Qwen3 des applications à [Strata](https://github.com/Niko1221/Strata) :
+les experts les plus utilisés restent sur la carte, et une copie de tous les experts est gardée en mémoire système (17,5 Gio pour UD-Q4_K_XL :
+**32 Go de RAM recommandés** ; sur 16 Go le chargement ne se termine pas, mesuré sur une RX 7800 XT). Ollama passe en annexe sur le processeur
+pour les petits modèles. La console calcule le plan mémoire avant d'activer quoi que ce soit et refuse une machine non viable ; détails dans
+`docs/STRATA.md`.
 
 ## Organisation du dépôt
 

@@ -189,10 +189,11 @@ def plan(vram_mib, ram_mib, profile=None):
     vision = RAM_VISION_GIB if p["vision"] == "cpu" else 0.0
     others = RAM_SYSTEM_GIB + RAM_STRATA_HOST_GIB + webui + p["ollama_cap"] + vision
     ram_room = max(0.0, ram - others - p["headroom"])
-    budget = 0.0
-    if rest > 0:
-        budget = rest if ram_room >= rest else int(ram_room * 2) / 2.0   # tout ce qui manque à la carte, sinon par demi-Gio, vers le bas
-    ssd = max(0.0, rest - budget)
+    # Le moteur Qwen3.6 de Strata garde en mémoire système une copie de TOUS les experts dès qu'ils ne tiennent pas tous sur la carte (la carte
+    # en garde les plus utilisés) ; il ignore resident-budget-gib (« not an option of this engine », mesuré sur RX 7800 XT 16 Go + 15 Go de RAM :
+    # chargement bloqué jusqu'au délai de 10 minutes). Il n'y a donc pas de mode « une partie sur le disque » : la copie tient, ou ce n'est pas viable.
+    budget = m["experts_gib"] if rest > 0 else 0.0
+    ssd = 0.0
     notes = []
     if vram <= 0:
         mode = "none"
@@ -200,35 +201,32 @@ def plan(vram_mib, ram_mib, profile=None):
         mode = "none"
     elif rest <= 0.01:
         mode = "gpu"
-    elif ssd <= 0.01:
+    elif ram_room >= budget:
         mode = "resident"
-    elif budget >= 1.0:
-        mode = "budget"
     else:
-        mode = "disk"
+        mode = "short"
     tot = m["experts_gib"]
     share = lambda x: round(100.0 * x / tot) if tot else 0
     ssd_pct = share(ssd)
     if mode == "none":
         verdict, text = "bad", "La carte est trop petite pour ce modèle avec ces réglages : réduisez le contexte ou le nombre de requêtes simultanées."
-    elif mode == "disk":
-        verdict, text = "bad", "Presque tous les experts absents de la carte seraient lus sur le disque : très lent. Choisissez une quantification plus petite."
-    elif ssd_pct > 35:
-        verdict, text = "bad", "Plus d'un tiers des experts serait lu sur le disque : déconseillé sur cette machine."
-    elif ssd_pct > 15:
-        verdict, text = "warn", "Une part notable des experts serait lue sur le disque : possible, plus lent quand les sujets varient beaucoup."
+    elif mode == "short":
+        manque = budget - ram_room
+        verdict, text = "bad", ("Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (%s Gio) et il manque environ "
+                                "%s Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne "
+                                "démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur." % (
+                                    fmt(budget), fmt(manque)))
     elif mode == "gpu":
         verdict, text = "ok", "Tout le modèle tient sur la carte."
     else:
-        verdict, text = "ok", "Recommandé : les experts les plus utilisés restent sur la carte, les autres en mémoire système%s." % (
-            "" if ssd <= 0.01 else ", une petite part est lue sur le disque")
+        verdict, text = "ok", "Recommandé : les experts les plus utilisés restent sur la carte, une copie de tous les experts est gardée en mémoire système."
     slot_cost = kv if p["parallel"] > 1 else 0.0
-    if mode in ("resident", "budget", "disk") and p["parallel"] > 1 and slot_cost > SLOT_SHARE_MAX * max(room, 0.01):
+    if mode in ("resident", "short") and p["parallel"] > 1 and slot_cost > SLOT_SHARE_MAX * max(room, 0.01):
         notes.append("Les %d conversations simultanées prennent %s Gio de la place des experts (plus de %d %%) : Strata le signale au démarrage ; "
                      "réduisez le contexte ou le nombre de requêtes." % (p["parallel"], fmt(kv), int(SLOT_SHARE_MAX * 100)))
         if verdict == "ok":
             verdict = "warn"
-    if mode in ("resident", "budget"):
+    if mode == "resident":
         notes.append("Les experts sont classés par fréquence d'usage : la carte garde les plus demandés et s'adapte à la conversation, "
                      "si bien que la part des calculs faite sur la carte dépasse nettement sa part des octets.")
     if p["vision"] == "cpu":
@@ -248,8 +246,8 @@ def plan(vram_mib, ram_mib, profile=None):
                 "free": _round(max(0.0, free_ram), 0.01), "short": _round(max(0.0, -free_ram), 0.01)},
         "experts": {"total": tot, "vram": _round(exp_vram, 0.01), "ram": _round(budget, 0.01), "disk": _round(ssd, 0.01),
                     "vram_pct": share(exp_vram), "ram_pct": share(budget), "disk_pct": ssd_pct},
-        "settings": {"ctx": p["ctx"], "parallel": p["parallel"], "kv": "int8", "vision": p["vision"], "mtp": p["mtp"],
-                     "headroom": p["headroom"], "ollama_cap": p["ollama_cap"], "budget": _round(budget, 0.01) if mode in ("budget", "resident") else None},
+        "settings": {"ctx": p["ctx"], "parallel": p["parallel"], "vision": p["vision"], "mtp": p["mtp"],
+                     "headroom": p["headroom"], "ollama_cap": p["ollama_cap"], "budget": None},
         "disk_gib": m["file_gib"],
     }
 
@@ -265,12 +263,10 @@ def launch_args(profile, the_plan):
     p = profile_clean({}, profile)
     m = model_info(p["model"])
     s = the_plan["settings"]
-    args = ["launch", "--family", m["family"], "--model", m["model"], "--context", str(p["ctx"]), "--kv", "int8", "--parallel", str(p["parallel"]),
+    args = ["launch", "--family", m["family"], "--model", m["model"], "--context", str(p["ctx"]), "--parallel", str(p["parallel"]),
             "--vision", p["vision"], "--mtp", "on" if p["mtp"] else "off", "--access", "local", "--port", str(BACKEND_PORT), "--data-dir", DATA_DIR,
             "--no-tui", "--yes", "--restart",
             "--set", "STRATA_RESIDENT_HEADROOM_GIB=%g" % p["headroom"]]
-    if the_plan["mode"] in ("budget", "resident") and s.get("budget"):
-        args += ["--set", "resident-budget-gib=%g" % (math.ceil(s["budget"] * 10) / 10.0)]
     for a in args:
         if not TOKEN_RE.match(a):
             raise ValueError("argument de lancement invalide : %r" % a)

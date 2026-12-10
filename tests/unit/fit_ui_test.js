@@ -4,7 +4,7 @@ const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
 const WEB = path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu', 'admin', 'web');
 const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(WEB, 'app.js'), 'utf8');
-const STRATA = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', 'import sys,json; sys.path.insert(0,sys.argv[1]); import strata as S; h=S.HW_PRESETS["rx7800xt-16"]; print(json.dumps({"p1": S.plan(h["vram_mib"], h["ram_mib"], {}), "p2": S.plan(h["vram_mib"], h["ram_mib"], {"parallel": 2}), "models": [{"key": k, "label": m["label"], "name": m["name"], "file_gib": m["file_gib"]} for k, m in S.MODELS.items()], "official": S.OFFICIAL_INSTALL, "profile": S.profile_clean({})}))', path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu')]).toString());
+const STRATA = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', 'import sys,json; sys.path.insert(0,sys.argv[1]); import strata as S; h=S.HW_PRESETS["rx7800xt-16"]; print(json.dumps({"p1": S.plan(h["vram_mib"], 32768, {}), "p2": S.plan(h["vram_mib"], 32768, {"parallel": 2}), "models": [{"key": k, "label": m["label"], "name": m["name"], "file_gib": m["file_gib"]} for k, m in S.MODELS.items()], "official": S.OFFICIAL_INSTALL, "profile": S.profile_clean({})}))', path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu')]).toString());
 const SCHEMA = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', 'import sys,json; sys.path.insert(0,sys.argv[1]); import settings_schema as S; print(json.dumps(S.schema("engine")))', path.join(__dirname, '..', '..', 'src', 'rootfs', 'usr', 'local', 'lib', 'ollamabuntu')]).toString());
 let n = 0;
 process.on('unhandledRejection', (e) => { if (process.env.DBG) console.log('REJ', e && e.stack); });
@@ -58,7 +58,7 @@ async function fakeFetch(p, o = {}) {
   }
   if (p === '/api/llama') return json({ binary: st.binary, install: st.install, engines: st.engines, exclusive: true, candidates: st.candidates, all_models: ['dense30:latest', 'gemma4:12b', 'qwen3:30b-a3b'], vulkan: st.vulkan, gpus: ['AMD Radeon RX 7800 XT'], repo: 'ggml-org/llama.cpp' });
   if (p === '/api/strata') return json({ install_cmd: st.strataCmd, official_install: STRATA.official, installed: true, profile: Object.assign({}, STRATA.profile, { enabled: st.strataOn }),
-    hw: { vram_mib: 16368, ram_mib: 15872, gpu: 'AMD Radeon RX 7800 XT', vendor: 'AMD', preset: 'rx7800xt-16' }, plan: STRATA.p1, preset: { key: 'rx7800xt-16', label: 'x', plan: STRATA.p1 },
+    hw: { vram_mib: 16368, ram_mib: 32768, gpu: 'AMD Radeon RX 7800 XT', vendor: 'AMD', preset: 'rx7800xt-16' }, plan: STRATA.p1, preset: { key: 'rx7800xt-16', label: 'x', plan: STRATA.p1 },
     service: st.strataOn ? 'active' : 'inactive', health: st.strataOn, engine: null, name: 'qwen3.6:35b-a3b', port: 11790, models: STRATA.models, ctx_choices: [8192, 16384, 32768, 65536] });
   if (p === '/api/strata/plan') return json({ ok: true, plan: Number(body.parallel) === 2 ? STRATA.p2 : STRATA.p1 });
   if (p === '/api/strata/profile') { st.strataOn = !!body.enabled; return json({ ok: true, profile: Object.assign({}, STRATA.profile, body) }); }
@@ -232,7 +232,7 @@ async function scenario(lang) {
   if (lang === 'en') { await sleep(100); const rest = leftovers(w, '#strata-card').concat(leftovers(w, '#strata-tools')); ok(rest.length === 0, 'EN: onglet Strata entièrement traduit' + (rest.length ? ' (reste : ' + rest.slice(0, 4).join(' | ') + ')' : '')); }
   ok(T('#strata-plan-view').includes(L('Plan recommandé', 'Recommended plan')) && T('#strata-plan-view').includes(L('Cache d\'experts', 'Expert cache')) && T('#strata-plan-view').includes(L('Experts en mémoire système', 'Experts in system memory')),
      L('plan : verdict et parties nommées', 'EN: plan verdict and named parts'));
-  ok(T('#strata-plan-view').includes(STRATA.p1.experts.vram_pct + L(' %', '%')) && T('#strata-plan-view').includes(L('6,5 Gio', '6.5 GiB')), L('plan : part des experts sur la carte et budget en mémoire système', 'EN: expert shares and RAM budget'));
+  ok(T('#strata-plan-view').includes(STRATA.p1.experts.vram_pct + L(' %', '%')) && T('#strata-plan-view').includes(L('17,5 Gio', '17.5 GiB')), L('plan : part des experts sur la carte et copie des experts en mémoire système', 'EN: expert shares and RAM copy'));
   ok($('#strata-msg').textContent.includes(L('Profil inactif', 'Profile inactive')) && $('#strata-msg').textContent.includes('Radeon RX 7800 XT'), L('état : profil inactif, carte détectée', 'EN: status line'));
   ok($('#strata-disable').disabled && $('#strata-svc-stop').disabled && $('#strata-ctx').value === '32768', L('profil inactif : désactiver et arrêter grisés ; contexte 32K', 'EN: inactive profile buttons'));
   calls.length = 0; $('#strata-parallel').value = '2'; $('#strata-parallel').dispatchEvent(new w.Event('change', { bubbles: true }));

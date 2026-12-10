@@ -17,25 +17,30 @@ plafonds, journal des requêtes et répartition s'appliquent comme aux autres mo
 
 ## Plan mémoire
 
-Le plan est calculé pour la machine détectée, ou pour un profil matériel connu (« Calculer pour »). Pour une **Radeon RX 7800 XT 16 Go
-avec 16 Go de RAM** et les réglages par défaut (Qwen3.6-35B-A3B UD-Q4_K_XL, contexte 32K, une requête à la fois, brouillon MTP, images désactivées) :
+Le plan est calculé pour la machine détectée, ou pour un profil matériel connu (« Calculer pour »).
+
+**Ce que le moteur de Qwen3.6 exige de la mémoire système.** Dès que les experts ne tiennent pas tous sur la carte, Strata garde en mémoire
+système une copie de **tous** les experts (17,5 Gio pour UD-Q4_K_XL) ; la carte en garde les plus utilisés. Il n'existe pas de mode « une part
+lue sur le disque » pour ce moteur : il ignore `resident-budget-gib` (« not an option of this engine ») et, quand la copie ne tient pas, le
+chargement reste bloqué jusqu'au délai de 10 minutes. Cela a été **mesuré sur une RX 7800 XT 16 Go avec 15 Go de RAM** : le service échoue au
+chargement. Cette configuration est donc affichée « non viable » et l'activation est refusée.
+
+Pour une carte de 16 Go avec **32 Go de RAM** et les réglages par défaut (UD-Q4_K_XL, contexte 32K, une requête, brouillon MTP, images désactivées) :
 
 | Mémoire | Répartition prévue |
 |---|---|
 | Vidéo (16 Go) | réserve du moteur 0,8 · tampons 0,6 · poids fixes 3,0 · brouillon MTP 1,0 · cache de contexte 1,5 · **cache d'experts 9,1 Gio** |
-| Système (15,5 Gio visibles) | système 1,5 · serveur Strata 1,5 · Open WebUI 1,0 · Ollama 2,0 (plafond) · **experts 6,5 Gio** · marge 3,0 |
-| Experts (17,5 Gio) | 52 % sur la carte, 37 % en mémoire système, 11 % lus sur le disque |
-
-Les experts sont classés par fréquence d'usage : la part des calculs faite sur la carte dépasse sa part des octets. Variantes calculées par la console :
-deux requêtes simultanées à 16K restent recommandées ; deux requêtes à 32K ou un contexte de 64K passent en « possible » ; Q6_K et Q8_0 sont déconseillés
-sur 16 Go de RAM (plus d'un tiers des experts sur le disque).
+| Système | système 1,5 · serveur Strata 1,5 · Open WebUI 1,0 · Ollama 2,0 (plafond) · **copie des experts 17,5 Gio** · marge 3,0 |
 
 Ce sont des **prévisions** tirées de la taille des fichiers publiés et de la géométrie du modèle (`strata.py`, `MODELS`), pas des mesures.
-La tâche « Mesurer le débit » (critère : au moins 25 jetons/s au décodage, 15,5 avec llama.cpp sur cette machine) tranche.
+La tâche « Mesurer le débit » (référence : 15,5 jetons/s avec llama.cpp sur la RX 7800 XT) tranche.
 
-Le plan est appliqué avec des options documentées de `strata launch` : `--context`, `--kv int8`, `--parallel`, `--vision`, `--mtp`,
-`--access local`, `--port 11790`, et pour le moteur `--set resident-budget-gib=N` (experts gardés en mémoire système) et
-`--set STRATA_RESIDENT_HEADROOM_GIB=N` (marge). Le mode expert règle la marge, le plafond d'Ollama et le nom présenté aux applications.
+Le plan est appliqué avec des options documentées de `strata launch` : `--context`, `--parallel`, `--vision`, `--mtp`, `--access local`,
+`--port 11790` et `--set STRATA_RESIDENT_HEADROOM_GIB=N` (marge). Le format du cache (`--kv`) n'est pas imposé : ce moteur garde fp32.
+Le mode expert règle la marge, le plafond d'Ollama et le nom présenté aux applications.
+
+Les modèles de Strata sont stockés sous `/var/lib/ollamabuntu/strata/home/models` : Strata refuse tout dossier sous `/var/lib` hors du dossier
+personnel du compte qui le lance (« system folder »).
 
 ## Mise en route
 

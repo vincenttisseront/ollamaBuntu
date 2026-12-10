@@ -1168,7 +1168,7 @@ def strata_apply(data, user):
             if not hw["vram_mib"]:
                 raise ValueError("aucune carte graphique détectée sur ce serveur")
             the_plan = strata.plan(hw["vram_mib"], hw["ram_mib"], prof)
-            if the_plan["mode"] in ("none", "disk"):
+            if the_plan["mode"] in ("none", "short"):
                 raise ValueError(the_plan["verdict_text"])
             if not strata_installed():
                 raise ValueError("Strata n'est pas installé : lancez d'abord « Installer », puis « Préparer le modèle »")
@@ -1253,7 +1253,7 @@ def strata_run(data, user):
     the_plan = None
     if kind == "prepare":
         the_plan = strata_plan_req({})
-        if the_plan["mode"] in ("none", "disk"):
+        if the_plan["mode"] in ("none", "short"):
             raise ValueError(the_plan["verdict_text"])
     url = data.get("url") or ("http://127.0.0.1:%d" % strata.BACKEND_PORT)
     script = strata.script(kind, prof["install_cmd"], url, data.get("model") or strata.served_name(prof), data.get("runs", 3), data.get("args", ""), prof, the_plan)
