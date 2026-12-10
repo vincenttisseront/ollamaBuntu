@@ -8293,6 +8293,7 @@ def codeinterp_deploy():
     conf = librechat.files_clean({"code_local": True}, librechat_files_load())
     atomic_write(LIBRECHAT_FILES, json.dumps(conf), 0o600)
     librechat_write_env()
+    librechat_write_files(conf)
     return start_job("codeinterp-install")
 
 
@@ -8304,9 +8305,41 @@ def codeinterp_unlink():
         os.rename(librechat.CODE_ENV_FILE, librechat.CODE_ENV_FILE + ".old")   # librechat_write_env ne voit plus de clé
     try:
         librechat_write_env()
+        librechat_write_files(conf)   # les assistants qui utilisent le code sont retirés du yaml : le service n'existe plus
     finally:
         if os.path.exists(librechat.CODE_ENV_FILE + ".old"):
             os.rename(librechat.CODE_ENV_FILE + ".old", librechat.CODE_ENV_FILE)
+
+
+def librechat_assistants_load():
+    try:
+        d = json.loads(read_text(librechat.ASSISTANTS_FILE) or "{}")
+        return librechat.assistants_clean(d if isinstance(d, dict) else {})
+    except (ValueError, TypeError):
+        return {"enforce": False, "list": []}
+
+
+def librechat_assistants_models():
+    """Modèles de discussion proposés aux assistants : ceux d'Ollama, hors modèles d'embedding et de reclassement."""
+    code, data = ollama_json("GET", "/api/tags")
+    names = [m.get("name", "") for m in (data.get("models") or [])] if code == 200 and isinstance(data, dict) else []
+    return sorted(n for n in names if n and not re.search(r"embed|rerank|bge-|-prev", n, re.I) and not modelupdate.is_prev(n))
+
+
+def librechat_assistants_view():
+    conf = librechat_files_load()
+    caps = {"code": bool((conf["code_local"] and codeinterp_deployed()) or conf["code_url"]), "rag": bool(conf["rag"])}
+    return dict(librechat_assistants_load(), caps=caps, templates=librechat.ASSISTANT_TEMPLATES, models=librechat_assistants_models())
+
+
+def librechat_assistants_save(data):
+    """Enregistre les assistants, réécrit librechat.yaml et recrée LibreChat (données conservées). Renvoie l'identifiant de tâche."""
+    if not librechat_deployed():
+        raise LookupError("LibreChat n'est pas déployé.")
+    conf = librechat.assistants_clean(data, librechat_assistants_load())
+    atomic_write(librechat.ASSISTANTS_FILE, json.dumps(conf), 0o600)
+    librechat_write_files(librechat_files_load())
+    return start_job("librechat-apply")
 
 
 def librechat_files_view():
@@ -8317,7 +8350,8 @@ def librechat_files_view():
 def librechat_write_files(conf):
     """librechat.yaml (tailles), environnement de l'API RAG (secrets créés une fois) ou son retrait, selon les réglages."""
     os.makedirs(librechat.DIR, mode=0o755, exist_ok=True)
-    atomic_write(os.path.join(librechat.DIR, "librechat.yaml"), librechat.yaml_text(max_mb=conf["max_mb"]), 0o644)
+    caps = {"code": bool((conf["code_local"] and codeinterp_deployed()) or conf["code_url"]), "rag": bool(conf["rag"])}
+    atomic_write(os.path.join(librechat.DIR, "librechat.yaml"), librechat.yaml_text(max_mb=conf["max_mb"], assistants=librechat_assistants_load(), caps=caps), 0o644)
     if conf["rag"]:
         cur = librechat.parse_env(read_text(librechat.RAG_ENV_FILE))
         pw = cur.get("POSTGRES_PASSWORD") if re.fullmatch(r"[0-9a-f]{32,64}", cur.get("POSTGRES_PASSWORD", "")) else secrets.token_hex(24)
@@ -8419,7 +8453,7 @@ def librechat_status():
 
 
 # ---------------------------------------------------------------- serveur ---
-ADMIN_GET = {"/api/librechat", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
+ADMIN_GET = {"/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
              "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
@@ -8708,6 +8742,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, webui_status())
             if path == "/api/librechat":
                 return self.send_json(200, librechat_status())
+            if path == "/api/librechat/assistants":
+                return self.send_json(200, librechat_assistants_view())
             if path == "/api/librechat/sso":
                 return self.send_json(200, librechat_sso_view())
             if path == "/api/webui/sso":
@@ -9285,6 +9321,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 f = librechat_files_load()
                 print("fichiers LibreChat : %d Mo, RAG %s, exécution de code %s (par %s)" % (f["max_mb"], "oui" if f["rag"] else "non", "oui" if f["code_url"] else "non", user), flush=True)
                 return self.send_json(200, {"ok": True, "job": job, "files": librechat_files_view()})
+            if path == "/api/librechat/assistants":
+                try:
+                    job = librechat_assistants_save(data)
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
+                except LookupError as e:
+                    return self.send_json(404, {"error": str(e)})
+                except (OSError, subprocess.SubprocessError) as e:
+                    return self.send_json(500, {"error": "enregistré, mais impossible de l'appliquer : %s" % e})
+                n = len(librechat_assistants_load()["list"])
+                print("assistants LibreChat : %d (par %s)" % (n, user), flush=True)
+                return self.send_json(200, {"ok": True, "job": job})
             if path == "/api/librechat/code/deploy":
                 try:
                     job = codeinterp_deploy()

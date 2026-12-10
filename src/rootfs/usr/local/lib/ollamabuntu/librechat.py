@@ -70,10 +70,10 @@ def env_text(sec, origin, registration, extra=None):
     return "\n".join(lines) + "\n"
 
 
-def yaml_text(router="127.0.0.1:11434", max_mb=100):
+def yaml_text(router="127.0.0.1:11434", max_mb=100, assistants=None, caps=None):
     """librechat.yaml : un seul point d'accès, le routeur OllamaBuntu (API compatible OpenAI). La liste des modèles est lue à chaque ouverture."""
     return """# LibreChat (géré par la console OllamaBuntu)
-version: 1.2.8
+version: 1.3.19
 cache: true
 endpoints:
   custom:
@@ -98,7 +98,7 @@ fileConfig:
       supportedMimeTypes: [".*"]
   serverFileSizeLimit: %(mb)d
   avatarSizeLimit: 4
-""" % {"r": router, "mb": int(max_mb), "tot": int(max_mb) * 5}
+""" % {"r": router, "mb": int(max_mb), "tot": int(max_mb) * 5} + modelspecs_yaml(assistants, caps)
 
 
 def admin_env_text(email, name, password):
@@ -275,3 +275,96 @@ def code_env_text(sec):
         if not re.fullmatch(r"[0-9a-zA-Z]{24,64}", str(sec.get(k, ""))):
             raise ValueError("secret %s absent ou invalide" % k)
     return "# Service d'exécution de code (géré par la console OllamaBuntu)\n" + "".join("%s=%s\n" % (k, sec[k]) for k in CODE_KEYS)
+
+
+# ---------------------------------------------------------------- assistants prêts à l'emploi (« model specs » de LibreChat)
+# Un assistant = un modèle + des consignes + des outils activés d'avance (code, recherche dans les documents). LibreChat l'affiche dans son
+# menu de modèles ; l'assistant par défaut est sélectionné à l'ouverture, sans réglage ni création d'agent côté utilisateur. Tout est dans
+# librechat.yaml : pas de base de données à toucher.
+ASSISTANTS_FILE = "/etc/ollamabuntu/librechat-assistants.json"
+ENDPOINT_NAME = "OllamaBuntu"
+MAX_ASSISTANTS = 20
+ASSISTANT_TEMPLATES = [
+    {"label": "Assistant général", "description": "Répond aux questions du quotidien, rédige et reformule.",
+     "instructions": "Tu es l'assistant de l'entreprise. Réponds en français, de façon claire et concise. Si une information te manque ou si tu n'es pas sûr, dis-le au lieu d'inventer.",
+     "code": False, "rag": False, "starters": ["Reformule ce texte de façon plus claire", "Rédige un e-mail professionnel"]},
+    {"label": "Atelier Office", "description": "Modifie un fichier PowerPoint, Excel ou Word déposé et le renvoie.",
+     "instructions": "Tu modifies des fichiers Office (pptx, xlsx, docx) avec l'outil d'exécution de code et les bibliothèques python-pptx, openpyxl et python-docx. Procédure : 1) ouvre le fichier fourni et liste son contenu réel (diapositives, feuilles, paragraphes) ; 2) si le fichier est vide ou illisible, dis-le et arrête-toi, ne produis jamais un fichier vide ; 3) applique la modification demandée en conservant la mise en forme existante ; 4) enregistre le résultat dans un NOUVEAU fichier du dossier de travail, avec un nom explicite, et annonce ce nom ; 5) relis le fichier produit pour vérifier qu'il contient bien le contenu attendu avant de répondre.",
+     "code": True, "rag": False, "starters": ["Améliore le rendu de cette présentation", "Corrige les fautes et harmonise ce document"]},
+    {"label": "Analyste de documents", "description": "Répond en s'appuyant sur les documents déposés, avec leurs sources.",
+     "instructions": "Tu réponds uniquement à partir des documents fournis. Cite le document et le passage utilisés. Si la réponse n'y figure pas, dis-le clairement.",
+     "code": False, "rag": True, "starters": ["Résume ce document", "Quelles sont les échéances mentionnées ?"]},
+]
+
+
+def _text(v, n):
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", str(v or "")).strip()[:n]
+
+
+def _slug(label, used):
+    import unicodedata
+    base = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode().lower()).strip("-")[:30] or "assistant"
+    name, i = base, 2
+    while name in used:
+        name, i = "%s-%d" % (base, i), i + 1
+    return name
+
+
+def assistants_clean(data, cur=None):
+    """Assistants validés : {"enforce": bool, "list": [...]}. Au plus un assistant par défaut (le premier coché). Lève ValueError si invalide."""
+    data = data if isinstance(data, dict) else {}
+    items = data.get("list", (cur or {}).get("list", []))
+    if not isinstance(items, list) or len(items) > MAX_ASSISTANTS:
+        raise ValueError("au plus %d assistants" % MAX_ASSISTANTS)
+    out, used, has_default = [], set(), False
+    for it in items:
+        if not isinstance(it, dict):
+            raise ValueError("assistant invalide")
+        label = _text(it.get("label"), 60)
+        if not label:
+            raise ValueError("chaque assistant doit avoir un nom")
+        model = _text(it.get("model"), 200)
+        if not re.fullmatch(r"[\w.:/@+-]{1,200}", model):
+            raise ValueError("assistant « %s » : choisissez un modèle" % label)
+        name = str(it.get("name") or "")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", name) or name in used:
+            name = _slug(label, used)
+        used.add(name)
+        starters = [_text(x, 120) for x in (it.get("starters") or []) if _text(x, 120)][:4]
+        default = bool(it.get("default")) and not has_default and bool(it.get("enabled", True))
+        has_default = has_default or default
+        out.append({"name": name, "label": label, "description": _text(it.get("description"), 200), "instructions": _text(it.get("instructions"), 4000),
+                    "model": model, "code": bool(it.get("code")), "rag": bool(it.get("rag")), "starters": starters,
+                    "default": default, "enabled": bool(it.get("enabled", True))})
+    return {"enforce": bool(data.get("enforce", (cur or {}).get("enforce", False))), "list": out}
+
+
+def modelspecs_yaml(conf, caps=None):
+    """Bloc modelSpecs de librechat.yaml. caps : {"code": bool, "rag": bool} : un outil n'est activé que si son service existe.
+    Chaînes écrites en JSON (valide en YAML) : aucun caractère ne peut casser le fichier."""
+    import json
+    conf = conf or {}
+    caps = caps or {}
+    specs = [a for a in conf.get("list", []) if a.get("enabled", True)]
+    if not specs:
+        return ""
+    q = lambda v: json.dumps(v, ensure_ascii=False)
+    lines = ["# Assistants prêts à l'emploi (gérés par la console OllamaBuntu)", "modelSpecs:", "  enforce: %s" % ("true" if conf.get("enforce") else "false"),
+             "  prioritize: true", "  list:"]
+    for a in specs:
+        lines += ["    - name: %s" % q(a["name"]), "      label: %s" % q(a["label"])]
+        if a.get("description"):
+            lines.append("      description: %s" % q(a["description"]))
+        if a.get("default"):
+            lines.append("      default: true")
+        lines.append("      hideBadgeRow: true")   # l'utilisateur n'a aucun interrupteur d'outil à régler
+        if a.get("code") and caps.get("code"):
+            lines.append("      executeCode: true")
+        if a.get("rag") and caps.get("rag"):
+            lines.append("      fileSearch: true")
+        if a.get("starters"):
+            lines.append("      conversation_starters: [%s]" % ", ".join(q(x) for x in a["starters"]))
+        lines += ["      preset:", "        endpoint: %s" % q(ENDPOINT_NAME), "        model: %s" % q(a["model"])]
+        if a.get("instructions"):
+            lines.append("        promptPrefix: %s" % q(a["instructions"]))
+    return "\n".join(lines) + "\n"

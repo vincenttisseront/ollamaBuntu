@@ -1570,6 +1570,62 @@ function librechatSsoCard(sso) {
     kv([['Adresse de retour (Keycloak)', sso.redirect_uri || '-'], ['Adresse d\'entrée (bastion)', sso.entry_url || '-']]),
     el('p', { class: 'small warn', text: 'Attention : si l\'adresse e-mail de l\'administrateur du déploiement est la même que celle de votre compte SSO, LibreChat refuse la connexion (« registered with local provider »). Supprimez d\'abord ce compte local dans « Comptes » ci-dessous.' }), f, status);
 }
+/* LibreChat : assistants prêts à l'emploi (modèle + consignes + outils activés d'avance ; l'assistant par défaut est choisi à l'ouverture). */
+function librechatAssistantsCard() {
+  const box = el('div', { class: 'card-sub' }, el('h2', { text: 'Assistants' }),
+    el('p', { class: 'muted small', text: 'Un assistant est un modèle avec ses consignes et ses outils déjà activés. Les utilisateurs le choisissent dans le menu de LibreChat ; celui marqué « par défaut » est sélectionné à l\'ouverture : personne n\'a d\'agent à créer ni d\'outil à régler.' }));
+  const body = el('div', {}, el('p', { class: 'muted small', text: 'Chargement...' }));
+  box.append(body);
+  let st = null, items = [], enforce = false, sel = -1;
+  const msg = el('p', { class: 'muted small', role: 'status' });
+  const render = () => {
+    const rows = items.map((a, i) => el('tr', {},
+      el('td', {}, el('strong', { text: a.label }), a.default ? pill('par défaut', 'ok') : null, a.enabled ? null : pill('désactivé', '')),
+      el('td', { class: 'small', text: a.model }),
+      el('td', { class: 'small', text: [a.code ? 'code' : null, a.rag ? 'documents' : null].filter(Boolean).join(', ') || '-' }),
+      el('td', {}, el('button', { class: 'btn', type: 'button', text: 'Modifier', onclick: () => { sel = i; render(); } }),
+        el('button', { class: 'btn danger', type: 'button', text: 'Supprimer', onclick: () => { items.splice(i, 1); sel = -1; render(); } }))));
+    const add = el('select', {}, el('option', { value: '', text: 'Ajouter un assistant...' }), ...st.templates.map((t, i) => el('option', { value: String(i), text: t.label })), el('option', { value: 'new', text: 'Vide' }));
+    add.addEventListener('change', () => {
+      if (!add.value) return;
+      const t = add.value === 'new' ? { label: 'Nouvel assistant', description: '', instructions: '', code: false, rag: false, starters: [] } : st.templates[Number(add.value)];
+      items.push(Object.assign({ model: st.models[0] || '', default: false, enabled: true }, JSON.parse(JSON.stringify(t))));
+      sel = items.length - 1; render();
+    });
+    const editor = sel >= 0 ? assistantEditor(items[sel], st, () => { sel = -1; render(); }, (cur, on) => { items.forEach((x) => { x.default = on && x === cur; }); }) : null;
+    const save = el('button', { class: 'btn primary', type: 'button', text: 'Enregistrer et appliquer', onclick: async () => {
+      msg.className = 'muted small'; msg.textContent = '';
+      try { const d = await api('/api/librechat/assistants', { json: { enforce, list: items } }); msg.className = 'okmsg small'; msg.textContent = 'Enregistré : LibreChat est recréé (voir la tâche).'; if (d.job) followJob(d.job); }
+      catch (e) { msg.className = 'error small'; msg.textContent = e.message; }
+    } });
+    const enf = el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: enforce || null, onchange: (ev) => { enforce = ev.target.checked; } }),
+      el('span', { text: 'Réserver aux assistants (les utilisateurs ne voient pas les modèles bruts)' }));
+    body.replaceChildren(items.length ? el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Assistant', 'Modèle', 'Outils', ''].map((h) => el('th', { text: h })))), el('tbody', {}, ...rows)))
+      : el('p', { class: 'muted small', text: 'Aucun assistant : LibreChat propose directement les modèles.' }),
+      el('div', { class: 'row' }, add), editor, enf, !st.models.length ? el('p', { class: 'small warn', text: 'Aucun modèle de discussion installé : ajoutez-en un (Modèles).' }) : null,
+      el('div', { class: 'row' }, save), msg);
+  };
+  api('/api/librechat/assistants').then((d) => { st = d; items = d.list; enforce = d.enforce; render(); }).catch((e) => body.replaceChildren(el('p', { class: 'error small', text: e.message })));
+  return box;
+}
+function assistantEditor(a, st, close, setDefault) {
+  const field = (label, node) => el('label', {}, el('span', { text: label }), node);
+  const inp = (k, attrs) => el('input', Object.assign({ value: a[k] || '', oninput: (ev) => { a[k] = ev.target.value; } }, attrs || {}));
+  const chk = (label, k, on, hint) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: a[k] || null, disabled: on === false || null, onchange: (ev) => { a[k] = ev.target.checked; if (k === 'default') setDefault(a, ev.target.checked); } }),
+    el('span', { text: label + (on === false ? ' (' + hint + ')' : '') }));
+  const models = st.models.includes(a.model) || !a.model ? st.models : st.models.concat([a.model]);
+  const model = el('select', { onchange: (ev) => { a.model = ev.target.value; } }, ...models.map((m) => el('option', { value: m, text: m, selected: m === a.model || null })));
+  const instr = el('textarea', { rows: '6', maxlength: '4000', oninput: (ev) => { a.instructions = ev.target.value; } }); instr.value = a.instructions || '';
+  const starters = el('textarea', { rows: '3', oninput: (ev) => { a.starters = ev.target.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 4); } }); starters.value = (a.starters || []).join('\n');
+  return el('div', { class: 'card-sub' }, el('h3', { text: a.label }),
+    field('Nom affiché', inp('label', { maxlength: '60' })), field('Description', inp('description', { maxlength: '200' })), field('Modèle', model),
+    field('Consignes (ce que l\'assistant doit toujours savoir et faire)', instr),
+    field('Suggestions de départ (une par ligne, 4 au plus)', starters),
+    chk('Exécuter du code (fichiers Office en retour)', 'code', st.caps.code, 'service d\'exécution de code non déployé'),
+    chk('Rechercher dans les documents déposés', 'rag', st.caps.rag, 'recherche dans les documents non activée'),
+    chk('Assistant par défaut', 'default', true), chk('Actif', 'enabled', true),
+    el('div', { class: 'row' }, el('button', { class: 'btn', type: 'button', text: 'Fermer', onclick: close })));
+}
 /* LibreChat : service d'exécution de code local (LibreCodeInterpreter), pour recevoir un pptx, xlsx ou docx modifié. */
 function librechatCodeBlock(fl) {
   const c = fl.code || {};
@@ -1655,7 +1711,7 @@ function renderLibrechat(lc) {
       lc.running ? btn('Arrêter', 'librechat-stop') : btn('Démarrer', 'librechat-start'),
       btn('Supprimer (garder les données)', 'librechat-remove', 'danger'), btn('Tout supprimer', 'librechat-purge', 'danger')),
     el('p', { class: 'muted small', text: 'Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).' }),
-    librechatSsoCard(lc.sso || {}), librechatFilesCard(lc.files || {}), librechatAccountsCard());
+    librechatSsoCard(lc.sso || {}), librechatFilesCard(lc.files || {}), librechatAssistantsCard(), librechatAccountsCard());
   for (const id of ['plugins', 'backends', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
   $('#webui-url').classList.remove('hidden');
   $('#webui-url-form').elements.url.value = lc.public_url || '';

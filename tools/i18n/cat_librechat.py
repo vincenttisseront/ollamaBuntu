@@ -22,7 +22,6 @@ E = {
 "Adresse e-mail de l'administrateur LibreChat invalide.": "Invalid LibreChat administrator e-mail address.",
 "Mot de passe LibreChat refusé (8 caractères minimum).": "LibreChat password rejected (8 characters minimum).",
 "adresse publique invalide": "invalid public address",
-"Installation de Docker (paquet docker.io d'Ubuntu)": "Installing Docker (Ubuntu docker.io package)",
 "Démarrage de MongoDB...": "Starting MongoDB...",
 "MongoDB répond.": "MongoDB is responding.",
 "ERREUR : MongoDB ne répond pas. Dernières lignes de son journal :": "ERROR: MongoDB is not responding. Last lines of its log:",
@@ -32,24 +31,18 @@ E = {
 "Création du compte administrateur": "Creating the administrator account",
 "Compte administrateur créé ; inscription libre fermée.": "Administrator account created; open sign-up closed.",
 "LibreChat est prêt : https://<adresse-du-serveur>:8443/": "LibreChat is ready: https://<server-address>:8443/",
-"Mise à jour terminée.": "Update complete.",
 "Application de la configuration (recréation du conteneur, données conservées)": "Applying the configuration (recreating the container, data kept)",
 "Configuration appliquée.": "Configuration applied.",
 "LibreChat et toutes ses données ont été supprimés.": "LibreChat and all its data have been removed.",
 }
 E.update({
-"Comptes": "Accounts",
-"Compte (e-mail)": "Account (e-mail)",
-"Action": "Action",
 "Passer administrateur": "Make administrator",
 "Passer utilisateur": "Make user",
 "Supprimer le compte local (pour permettre le SSO)": "Delete the local account (to allow SSO)",
-"Appliquer": "Apply",
 "Compte local supprimé : connectez-vous par SSO.": "Local account deleted: sign in with SSO.",
 "Rôle modifié (reconnectez-vous pour qu'il soit pris en compte).": "Role changed (sign in again for it to take effect).",
 "Un compte créé par e-mail et mot de passe (dont l'administrateur du déploiement) bloque la connexion SSO de même adresse. Supprimez-le, puis connectez-vous par SSO : le compte est recréé sans droits, et vous pouvez le passer administrateur ici. Le compte doit déjà exister pour changer son rôle.": "An account created with e-mail and password (including the deployment administrator) blocks SSO sign-in with the same address. Delete it, then sign in with SSO: the account is recreated without rights, and you can make it administrator here. The account must already exist to change its role.",
 "Attention : si l'adresse e-mail de l'administrateur du déploiement est la même que celle de votre compte SSO, LibreChat refuse la connexion (« registered with local provider »). Supprimez d'abord ce compte local dans « Comptes » ci-dessous.": "Warning: if the deployment administrator's e-mail is the same as your SSO account's, LibreChat refuses the sign-in (“registered with local provider”). Delete this local account first in “Accounts” below.",
-"Adresse e-mail invalide.": "Invalid e-mail address.",
 "Action inconnue.": "Unknown action.",
 "LibreChat n'est pas déployé.": "LibreChat is not deployed.",
 "Aucun compte LibreChat avec cette adresse (il est créé à la première connexion).": "No LibreChat account with this address (it is created at first sign-in).",
@@ -59,7 +52,6 @@ E.update({
 })
 
 E.update({
-"Fichiers": "Files",
 "Taille maximale par fichier (Mo)": "Maximum size per file (MB)",
 "Service d'exécution de code (adresse, facultatif)": "Code execution service (address, optional)",
 "Clé du service d'exécution de code": "Code execution service key",
@@ -91,7 +83,6 @@ E.update({
 "Déployer le service d'exécution de code": "Deploy the code execution service",
 "Déployer le service d'exécution de code ?\nIl télécharge plusieurs Go et recrée LibreChat (données conservées).": "Deploy the code execution service?\nIt downloads several GB and recreates LibreChat (data kept).",
 "Relié à LibreChat": "Linked to LibreChat",
-"oui": "yes",
 "non (adresse saisie à la main)": "no (address entered by hand)",
 "Dans LibreChat : Agent > outil « Exécuter du code ». Les clés du service sont propres à ce serveur et jamais affichées.": "In LibreChat: Agent > “Execute code” tool. The service keys are specific to this server and never displayed.",
 "Ou un service externe d'exécution de code (adresse, facultatif)": "Or an external code execution service (address, optional)",
@@ -107,6 +98,35 @@ E.update({
 "impossible de détacher LibreChat : %s": "unable to detach LibreChat: %s",
 })
 
+E.update({
+"Assistants": "Assistants",
+"Un assistant est un modèle avec ses consignes et ses outils déjà activés. Les utilisateurs le choisissent dans le menu de LibreChat ; celui marqué « par défaut » est sélectionné à l'ouverture : personne n'a d'agent à créer ni d'outil à régler.": "An assistant is a model with its instructions and tools already enabled. Users pick it in LibreChat's menu; the one marked “default” is selected on opening: nobody has to create an agent or set a tool.",
+"Outils": "Tools",
+"code": "code",
+"documents": "documents",
+"Ajouter un assistant...": "Add an assistant...",
+"Vide": "Empty",
+"Nouvel assistant": "New assistant",
+"Assistant général": "General assistant",
+"Atelier Office": "Office workshop",
+"Analyste de documents": "Document analyst",
+"Répond aux questions du quotidien, rédige et reformule.": "Answers everyday questions, writes and rephrases.",
+"Modifie un fichier PowerPoint, Excel ou Word déposé et le renvoie.": "Edits an uploaded PowerPoint, Excel or Word file and sends it back.",
+"Répond en s'appuyant sur les documents déposés, avec leurs sources.": "Answers from the uploaded documents, with their sources.",
+"Réserver aux assistants (les utilisateurs ne voient pas les modèles bruts)": "Restrict to assistants (users do not see raw models)",
+"Aucun assistant : LibreChat propose directement les modèles.": "No assistant: LibreChat offers the models directly.",
+"Aucun modèle de discussion installé : ajoutez-en un (Modèles).": "No chat model installed: add one (Models).",
+"Modèle": "Model",
+"Consignes (ce que l'assistant doit toujours savoir et faire)": "Instructions (what the assistant must always know and do)",
+"Suggestions de départ (une par ligne, 4 au plus)": "Starter suggestions (one per line, 4 at most)",
+"Exécuter du code (fichiers Office en retour)": "Run code (Office files returned)",
+"Rechercher dans les documents déposés": "Search the uploaded documents",
+"Assistant par défaut": "Default assistant",
+"au plus %d assistants": "at most %d assistants",
+"assistant invalide": "invalid assistant",
+"chaque assistant doit avoir un nom": "every assistant must have a name",
+})
+
 P = [
 ("ERREUR : moins de 6 Go libres pour Docker \\((\\d+) Mo\\)\\.", "ERROR: less than 6 GB free for Docker ({1} MB)."),
 ("Téléchargement de l'image (.+)", "Downloading image {1}"),
@@ -119,4 +139,8 @@ P = [
 (r"Version de l'image : (.+)", "Image version: {1}"),
 (r"Conteneurs supprimés\. Les fichiers restent dans (.+)\.", "Containers removed. Files remain in {1}."),
 (r"impossible de détacher LibreChat : (.+)", "unable to detach LibreChat: {1}"),
+(r"Exécuter du code \(fichiers Office en retour\) \((.+)\)", "Run code (Office files returned) ({1})"),
+(r"Rechercher dans les documents déposés \((.+)\)", "Search the uploaded documents ({1})"),
+(r"au plus (\d+) assistants", "at most {1} assistants"),
+(r"assistant « (.+) » : choisissez un modèle", "assistant \"{1}\": choose a model"),
 ]
