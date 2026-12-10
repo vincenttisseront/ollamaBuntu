@@ -16,7 +16,6 @@ Les tailles du catalogue sont des estimations tirées des fichiers publiés (tai
 prévision, pas une mesure. La mesure (tâche « Mesurer ») tranche.
 """
 import json
-import math
 import re
 
 SCRIPT = "/usr/local/lib/ollamabuntu/strata-phase0.sh"
@@ -262,7 +261,6 @@ def launch_args(profile, the_plan):
     le routeur de l'appliance est la seule porte d'entrée (clés d'API, politique d'usage, journal)."""
     p = profile_clean({}, profile)
     m = model_info(p["model"])
-    s = the_plan["settings"]
     args = ["launch", "--family", m["family"], "--model", m["model"], "--context", str(p["ctx"]), "--parallel", str(p["parallel"]),
             "--vision", p["vision"], "--mtp", "on" if p["mtp"] else "off", "--access", "local", "--port", str(BACKEND_PORT), "--data-dir", DATA_DIR,
             "--no-tui", "--yes", "--restart",
