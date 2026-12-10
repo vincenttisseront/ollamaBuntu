@@ -120,6 +120,10 @@ E = {
 ">>> Modèle prêt. Activez le profil « Strata d'abord » pour que le service le serve en continu.": ">>> Model ready. Enable the \"Strata first\" profile so that the service serves it continuously.",
 ">>> Échec du lancement (voir ci-dessus).": ">>> Start failed (see above).",
 }
+E.update({
+"Recommandé : les experts les plus utilisés restent sur la carte, une copie de tous les experts est gardée en mémoire système.": "Recommended: the most-used experts stay on the card, a copy of all experts is kept in system memory.",
+})
+
 P = [
 (r"Modèle servi : (.+)", "Served model: {1}"),
 (r"(.+) : (.+) de mémoire vidéo, (.+) de mémoire système", "{1}: {2} of video memory, {3} of system memory"),
@@ -138,4 +142,6 @@ P = [
 (r"Strata ne répond pas sur 127\.0\.0\.1:(\d+) après (\d+) s : vérifiez le service \(Modèles > Strata\)", "Strata does not answer on 127.0.0.1:{1} after {2} s: check the service (Models > Strata)"),
 (r"Strata \(127\.0\.0\.1:(\d+)\)", "Strata (127.0.0.1:{1})"),
 (r'>>> Lancement de Strata \(adresse interne http://127\.0\.0\.1:(\d+)\)', ">>> Starting Strata (internal address http://127.0.0.1:{1})"),
+(r"Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts \((.+) Gio\) et il manque environ (.+) Gio de mémoire système \(système, Open WebUI, Ollama et marge déduits\)\. Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai\. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur\.", "Not viable on this machine: Strata keeps a copy of all experts ({1} GiB) in system memory and about {2} GiB of system memory is missing (system, Open WebUI, Ollama and margin deducted). The engine would page from disk and would not start in time. You need more system memory, a card that holds the whole model, or another engine."),
+(r"(.+) sur la carte \((\d+) %\), copie de tous les experts \((.+)\) en mémoire système\.", "{1} on the card ({2}%), copy of all experts ({3}) in system memory."),
 ]
