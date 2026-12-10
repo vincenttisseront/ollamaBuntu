@@ -20,29 +20,34 @@ HW = S.HW_PRESETS["rx7800xt-16"]
 p = S.plan(HW["vram_mib"], HW["ram_mib"], {})
 x = p["experts"]
 ok(p["model"] == "qwen36-q4" and p["name"] == "qwen3.6:35b-a3b", "16/16, réglages par défaut : Qwen3.6-35B-A3B UD-Q4_K_XL, présenté sous « qwen3.6:35b-a3b »")
-ok(p["mode"] == "budget" and p["verdict"] == "ok", "16/16 : mode « budget » (les plus utilisés en mémoire système, le reste lu sur le disque), plan recommandé")
-ok(abs(x["vram"] + x["ram"] + x["disk"] - x["total"]) < 0.02, "les experts sont tous placés quelque part (carte + mémoire système + disque = total)")
-ok(x["vram_pct"] >= 45 and x["disk_pct"] <= 15, "16/16 : environ la moitié des experts sur la carte (%d %%), au plus 15 %% lus sur le disque (%d %%)" % (x["vram_pct"], x["disk_pct"]))
+# Mesuré sur la machine cible (RX 7800 XT 16 Go + 15 Go de RAM) : le moteur ignore resident-budget-gib et garde une copie de tous les experts en
+# mémoire système ; le chargement reste bloqué. Le plan doit le dire au lieu de promettre un débit.
+ok(p["mode"] == "short" and p["verdict"] == "bad" and "Non viable" in p["verdict_text"], "16/16 : « non viable » (copie de tous les experts en mémoire système impossible), plan déconseillé")
+ok(p["ram"]["short"] > 0 and abs(x["ram"] - x["total"]) < 0.02 and x["disk"] == 0, "16/16 : il manque de la mémoire système, dit en Gio ; aucune part « lue sur le disque » n'est promise")
 vsum = sum(q["gib"] for q in p["vram"]["parts"]) + p["vram"]["free"]
 ok(abs(vsum - p["vram"]["total"]) < 0.05, "mémoire vidéo : la somme des parties égale la carte (%.2f / %.2f Gio)" % (vsum, p["vram"]["total"]))
-rsum = sum(q["gib"] for q in p["ram"]["parts"]) + p["ram"]["free"]
-ok(abs(rsum - p["ram"]["total"]) < 0.6 and p["ram"]["short"] == 0, "mémoire système : rien n'est promis au-delà de la mémoire présente (budget arrondi au demi-Gio)")
 keys = [q["key"] for q in p["ram"]["parts"]]
 ok(keys == ["system", "strata", "webui", "ollama", "experts", "headroom"], "mémoire système : système, Strata, Open WebUI, annexe Ollama, experts, marge (pas de lecteur d'images par défaut)")
-ok(p["settings"]["budget"] == 6.5 and p["settings"]["kv"] == "int8", "budget d'experts en mémoire système : 6,5 Gio ; cache int8")
+ok(p["settings"]["budget"] is None and "kv" not in p["settings"], "aucun budget d'experts ni format de cache imposé (le moteur Qwen3.6 les ignore)")
 
-# variantes
-p2 = S.plan(HW["vram_mib"], HW["ram_mib"], {"parallel": 2})
-ok(p2["verdict"] == "warn" and p2["experts"]["vram"] < x["vram"], "2 requêtes à 32K : moins de place aux experts, plan seulement « possible »")
-p3 = S.plan(HW["vram_mib"], HW["ram_mib"], {"parallel": 2, "ctx": 16384})
+# machine à 32 Go : la copie de tous les experts tient
+m32 = S.plan(HW["vram_mib"], 32768, {})
+ok(m32["mode"] == "resident" and m32["verdict"] == "ok" and m32["ram"]["short"] == 0 and abs(m32["experts"]["ram"] - m32["experts"]["total"]) < 0.02,
+   "16 Go de mémoire vidéo + 32 Go de RAM : viable, copie de tous les experts en mémoire système")
+rsum = sum(q["gib"] for q in m32["ram"]["parts"]) + m32["ram"]["free"]
+ok(abs(rsum - m32["ram"]["total"]) < 0.05, "mémoire système (32 Go) : la somme des parties égale la mémoire présente")
+ok(m32["experts"]["vram_pct"] >= 45, "32 Go de RAM : environ la moitié des experts sur la carte (%d %%)" % m32["experts"]["vram_pct"])
+
+# variantes (machine à 32 Go)
+p2 = S.plan(HW["vram_mib"], 32768, {"parallel": 2})
+ok(p2["verdict"] == "warn" and p2["experts"]["vram"] < m32["experts"]["vram"], "2 requêtes à 32K : moins de place aux experts, plan seulement « possible »")
+p3 = S.plan(HW["vram_mib"], 32768, {"parallel": 2, "ctx": 16384})
 ok(p3["verdict"] == "ok", "2 requêtes à 16K : recommandé (alternative pour plusieurs applications)")
-ok(S.plan(HW["vram_mib"], HW["ram_mib"], {"model": "qwen36-q8"})["verdict"] == "bad", "Q8_0 sur 16/16 : déconseillé (plus d'un tiers lu sur le disque)")
-pv = S.plan(HW["vram_mib"], HW["ram_mib"], {"vision": "cpu"})
-ok(pv["experts"]["ram"] < x["ram"] and any("lecteur sur processeur" in t for t in pv["notes"]), "images sur processeur : 1 Gio de mémoire système en moins pour les experts, et c'est dit")
-ok(S.plan(HW["vram_mib"], HW["ram_mib"], {"ollama_cap": 1, "headroom": 2})["experts"]["ram"] > x["ram"], "mode expert : plafond d'Ollama et marge plus bas -> plus d'experts en mémoire système")
+ok(S.plan(HW["vram_mib"], 32768, {"model": "qwen36-q8"})["verdict"] == "bad", "Q8_0 sur 16 Go + 32 Go : non viable (copie de 31,9 Gio d'experts)")
 big = S.plan(24576, 65536, {})
-ok(big["mode"] == "resident" and big["experts"]["disk"] == 0, "24 Go + 64 Go : tout ce qui manque à la carte tient en mémoire système (mode « resident »)")
+ok(big["mode"] == "resident" and big["experts"]["disk"] == 0, "24 Go + 64 Go : copie de tous les experts en mémoire système (mode « resident »)")
 ok(S.plan(49152, 65536, {})["mode"] == "gpu", "48 Go de mémoire vidéo : tout le modèle sur la carte")
+ok(S.plan(49152, 8192, {})["mode"] == "gpu", "tout sur la carte : la mémoire système ne limite plus")
 ok(S.plan(6144, 16384, {})["mode"] == "none" and S.plan(0, 16384, {})["mode"] == "none", "carte de 6 Go ou aucune carte : impossible, dit clairement")
 ok(S.plan(16368, 8192, {})["verdict"] == "bad", "16 Go de mémoire vidéo mais 8 Go de RAM : déconseillé")
 
@@ -53,15 +58,14 @@ for bad in ({"ctx": 12345}, {"parallel": 9}, {"vision": "gpu"}, {"model": "incon
 ok(S.served_name(S.profile_clean({"name": "qwen3:default"})) == "qwen3:default", "nom présenté aux applications personnalisable")
 
 # ------------------------------------------------------------------ arguments du service et fichiers écrits
-a = S.launch_args({}, p)
+a = S.launch_args({}, m32)
 ok(a[:5] == ["launch", "--family", "qwen36", "--model", "ud-q4_k_xl"] and a[a.index("--port") + 1] == str(S.BACKEND_PORT) and a[a.index("--access") + 1] == "local",
    "lancement : famille et taille du modèle, port interne, accès local seulement")
 ok("--no-tui" in a and "--yes" in a and "--restart" in a and a[a.index("--context") + 1] == "32768" and a[a.index("--parallel") + 1] == "1", "lancement : sans écran, sans question, relance si les réglages changent ; contexte et requêtes du plan")
-ok("resident-budget-gib=6.5" in a and "STRATA_RESIDENT_HEADROOM_GIB=3" in a, "lancement : budget d'experts en mémoire système et marge transmis au moteur (--set)")
-ok("resident-budget-gib=" not in " ".join(S.launch_args({}, S.plan(49152, 65536, {}))), "tout sur la carte : pas de budget de mémoire système")
+ok("STRATA_RESIDENT_HEADROOM_GIB=3" in a and "--kv" not in a and "resident-budget-gib=" not in " ".join(a), "lancement : marge transmise au moteur ; ni --kv int8 ni budget d'experts (ignorés par le moteur Qwen3.6)")
 ok(all(S.TOKEN_RE.match(t) for t in a), "chaque argument est un mot sans espace ni caractère du shell")
-env = S.env_text({}, p)
-ok('STRATA_ARGS="launch --family qwen36' in env and "STRATA_PORT=%d" % S.BACKEND_PORT in env and "mode budget" in env, "strata.env : arguments du service, port et résumé du plan")
+env = S.env_text({}, m32)
+ok('STRATA_ARGS="launch --family qwen36' in env and "STRATA_PORT=%d" % S.BACKEND_PORT in env and "mode resident" in env, "strata.env : arguments du service, port et résumé du plan")
 oe = S.ollama_env_text()
 ok("ROCR_VISIBLE_DEVICES=-1" in oe and "HIP_VISIBLE_DEVICES=-1" in oe and "OLLAMA_MAX_LOADED_MODELS=1" in oe, "annexe Ollama : processeur seulement, un modèle à la fois")
 di = S.ollama_dropin_text({"ollama_cap": 2.5})
