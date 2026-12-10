@@ -54,7 +54,7 @@ def env_text(sec, origin, registration, extra=None):
         "HOST": "127.0.0.1", "PORT": str(PORT), "NO_INDEX": "true", "TRUST_PROXY": "0",
         "DOMAIN_CLIENT": origin, "DOMAIN_SERVER": origin,
         "MONGO_URI": "mongodb://127.0.0.1:%d/LibreChat" % MONGO_PORT,
-        "ENDPOINTS": "custom", "SEARCH": "false", "SCHEDULES_SINGLE_PROCESS": "true",   # un seul processus : sans cela les planifications sont refusées (503)
+        "ENDPOINTS": "custom", "SEARCH": "false", "SCHEDULES_SINGLE_PROCESS": "true", "SCHEDULES_SINGLE_PROCESS": "true",   # un seul processus : sans cela les planifications sont refusées (503)
        
         "ALLOW_EMAIL_LOGIN": "true", "ALLOW_REGISTRATION": "true" if registration else "false",
         "ALLOW_SOCIAL_LOGIN": "false", "ALLOW_SOCIAL_REGISTRATION": "false",
