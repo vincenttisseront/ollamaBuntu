@@ -9,7 +9,7 @@
 # =============================================================================
 set -Eeuo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-IMAGE=${OB_LIBRECHAT_IMAGE:-registry.librechat.ai/danny-avila/librechat-dev:latest}
+IMAGE=${OB_LIBRECHAT_IMAGE:-ghcr.io/danny-avila/librechat-dev:latest}
 MONGO_IMAGE=${OB_LIBRECHAT_MONGO_IMAGE:-docker.io/library/mongo:8.0.17}
 NAME=librechat
 DB_NAME=librechat-mongodb

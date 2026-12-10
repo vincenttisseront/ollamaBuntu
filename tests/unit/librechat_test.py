@@ -34,7 +34,7 @@ ok("baseURL: \"http://127.0.0.1:11434/v1/\"" in y and "fetch: true" in y and "Ol
 a = L.admin_env_text("a@b.fr", "Jean Dupont", "motdepasse1")
 ok(L.parse_env(a) == {"ADMIN_EMAIL": "a@b.fr", "ADMIN_NAME": "Jean Dupont", "ADMIN_PASSWORD": "motdepasse1"}, "compte administrateur : trois variables")
 ok(raises(ValueError, L.admin_env_text, "pas-un-mail", "x", "motdepasse1") and raises(ValueError, L.admin_env_text, "a@b.fr", "x", "court") and raises(ValueError, L.admin_env_text, "a@b.fr", "x", "mot\nde passe"), "compte administrateur : e-mail et mot de passe contrôlés")
-ok(L.tag_version("registry.librechat.ai/danny-avila/librechat-dev:latest") == "latest" and L.tag_version("x:5000/img") == "latest" and L.tag_version("a/b:v0.8.1") == "v0.8.1", "version : étiquette de l'image")
+ok(L.tag_version("ghcr.io/danny-avila/librechat-dev:latest") == "latest" and L.tag_version("x:5000/img") == "latest" and L.tag_version("a/b:v0.8.1") == "v0.8.1", "version : étiquette de l'image")
 
 # --- console
 server.LIBRECHAT_ENV = os.path.join(ETC, "librechat.env")
