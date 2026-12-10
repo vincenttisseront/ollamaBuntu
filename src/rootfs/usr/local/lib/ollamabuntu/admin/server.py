@@ -45,6 +45,7 @@ import power  # noqa: E402  réveil (Wake-on-LAN) et mise en veille des serveurs
 import fit  # noqa: E402  ajustement d'un modèle à la mémoire : place, options, vitesse estimée
 import rcache  # noqa: E402  caches du routeur (réglages, durée)
 import llamacpp  # noqa: E402  moteur llama.cpp : fichier du modèle, ligne de commande, traduction Ollama / OpenAI
+import librechat  # noqa: E402  LibreChat : seconde interface de chat possible (à la place d'Open WebUI)
 import webui_plugins  # noqa: E402  plugins d'Open WebUI (outils, filtres, pipes, actions) : source GitHub, installation, réglages
 import strata  # noqa: E402  Strata : profil « Strata d'abord » (plan mémoire, service, moteur du routeur) et tâches de la console
 import settings_schema  # noqa: E402  description unique des réglages (libellé, explication, défaut, courant ou avancé)
@@ -239,6 +240,11 @@ exit $rc
     "webui-update": ("Mise à jour d'Open WebUI", "exec /bin/bash /usr/local/lib/ollamabuntu/open-webui.sh update\n"),
     "webui-remove": ("Suppression du conteneur Open WebUI", "exec /bin/bash /usr/local/lib/ollamabuntu/open-webui.sh remove\n"),
     "webui-purge": ("Suppression d'Open WebUI et de ses données", "exec /bin/bash /usr/local/lib/ollamabuntu/open-webui.sh purge\n"),
+    "librechat-install": ("Déploiement de LibreChat", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh install\n"),
+    "librechat-apply": ("Application de la configuration de LibreChat", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh apply\n"),
+    "librechat-update": ("Mise à jour de LibreChat", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh update\n"),
+    "librechat-remove": ("Suppression des conteneurs LibreChat", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh remove\n"),
+    "librechat-purge": ("Suppression de LibreChat et de ses données", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh purge\n"),
 })
 
 _sessions = {}
@@ -2579,7 +2585,7 @@ def set_publication(data):
                 port = int(data["port"])
             except (TypeError, ValueError):
                 raise ValueError("port invalide")
-            reserved = {11400, HTTPS_PORT, 3000, int(os.environ.get("OB_WEBUI_TLS_PORT", "8443"))} | \
+            reserved = {11400, HTTPS_PORT, 3000, librechat.PORT, librechat.MONGO_PORT, int(os.environ.get("OB_WEBUI_TLS_PORT", "8443"))} | \
                        {int(p["port"]) for p in load_pools()} | set(range(POOL_BASE_PORT, POOL_BASE_PORT + 100))
             if not 1024 <= port <= 65535 or port in reserved:
                 raise ValueError("port %s indisponible (1024-65535, hors ports de la console, d'Open WebUI et des instances Ollama)" % data["port"])
@@ -2797,6 +2803,19 @@ def webui_deployed():
     return os.path.exists(os.path.join(ETC, "open-webui.env"))
 
 
+def librechat_deployed():
+    return os.path.exists(os.path.join(ETC, "librechat.env"))
+
+
+def chat_deployed():
+    """Une interface de chat (Open WebUI ou LibreChat) est installée : le port 8443 est ouvert et relayé."""
+    return webui_deployed() or librechat_deployed()
+
+
+def chat_kind():
+    return "librechat" if librechat_deployed() else ("openwebui" if webui_deployed() else None)
+
+
 def firewall_ports(cfg=None):
     """Ouvertures en entrée : port, rôle, origines autorisées (vide = toutes)."""
     cfg = cfg or load_firewall()
@@ -2805,8 +2824,8 @@ def firewall_ports(cfg=None):
            {"port": HTTPS_PORT, "service": "Console d'administration (HTTPS)", "sources": admin}]
     if HTTP_PORT:
         out.append({"port": HTTP_PORT, "service": "Console : redirection HTTP vers HTTPS", "sources": admin})
-    if webui_deployed():
-        out.append({"port": WEBUI_TLS_PORT, "service": "Open WebUI (HTTPS)", "sources": []})
+    if chat_deployed():
+        out.append({"port": WEBUI_TLS_PORT, "service": "%s (HTTPS)" % ("LibreChat" if librechat_deployed() else "Open WebUI"), "sources": []})
     pub = load_publication()
     if pub.get("enabled"):
         out.append({"port": int(pub["port"]), "service": "API Ollama publiée (%s%s)" % ("HTTPS" if pub["tls"] else "HTTP", ", clé d'API" if pub["auth"] else ", sans clé"),
@@ -8133,6 +8152,8 @@ _webui_trust_cache = {"mtime": None, "nets": None}
 def webui_proxy_allowed(ip):
     """Connexion au port d'Open WebUI : sans connexion par en-tête, tout le monde ; avec, seulement les reverse proxy déclarés
     (sinon n'importe qui pourrait envoyer lui-même l'en-tête d'identité et se connecter en n'importe quel compte)."""
+    if librechat_deployed():   # LibreChat ne lit pas d'en-tête d'identité : aucune restriction à appliquer
+        return True
     try:
         mt = os.stat(WEBUI_SSO_FILE).st_mtime
     except OSError:
@@ -8156,7 +8177,7 @@ async def _webui_client(cr, cw):
     import asyncio
     peer = (cw.get_extra_info("peername") or ("",))[0]
     if not webui_proxy_allowed(peer):
-        msg = "Accès refusé : Open WebUI n'est joignable que par le reverse proxy déclaré.\n".encode()
+        msg = "Accès refusé : l'interface de chat n'est joignable que par le reverse proxy déclaré.\n".encode()
         cw.write(b"HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n"
                  b"Content-Length: " + str(len(msg)).encode() + b"\r\n\r\n" + msg)
         try:
@@ -8165,9 +8186,9 @@ async def _webui_client(cr, cw):
             cw.close()
         return
     try:
-        ur, uw = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", WEBUI_PORT), 10)
+        ur, uw = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", chat_port()), 10)
     except (OSError, asyncio.TimeoutError):
-        msg = "Open WebUI ne répond pas : il n'est pas déployé, ou il démarre encore.\n".encode()
+        msg = "L'interface de chat ne répond pas : elle n'est pas déployée, ou elle démarre encore.\n".encode()
         cw.write(b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n"
                  b"Content-Length: " + str(len(msg)).encode() + b"\r\n\r\n" + msg)
         try:
@@ -8193,8 +8214,72 @@ def start_webui_proxy(ctx):
     threading.Thread(target=runner, daemon=True).start()
 
 
+# =============================================================================
+#  LibreChat : alternative à Open WebUI (une seule des deux à la fois)
+# =============================================================================
+LIBRECHAT_ENV = librechat.ENV_FILE
+LIBRECHAT_HELPER = os.environ.get("OB_LIBRECHAT_HELPER", "/usr/local/lib/ollamabuntu/librechat.sh")
+
+
+def chat_port():
+    return librechat.PORT if librechat_deployed() else WEBUI_PORT
+
+
+def chat_public_url():
+    """Adresse publique commune aux deux interfaces (fichier open-webui-url.env, inchangé)."""
+    return webui_public_url()
+
+
+def librechat_origin():
+    ips = [i["addr"].split("/")[0] for i in local_ips() if i.get("family") == "inet"]
+    host = ips[0] if ips else socket.gethostname()
+    return librechat.public_origin(chat_public_url(), host, WEBUI_TLS_PORT)
+
+
+def librechat_write_env(sec=None, registration=None):
+    """(Ré)écrit librechat.env : garde les secrets existants, recalcule l'adresse publique. Renvoie les secrets."""
+    cur = librechat.parse_env(read_text(LIBRECHAT_ENV))
+    sec = sec or {k: cur[k] for k in librechat.SECRET_KEYS if k in cur} or librechat.new_secrets()
+    for k, v in librechat.new_secrets().items():
+        sec.setdefault(k, v)
+    if registration is None:
+        registration = cur.get("ALLOW_REGISTRATION", "false") == "true"
+    atomic_write(LIBRECHAT_ENV, librechat.env_text(sec, librechat_origin(), registration), 0o600)
+    return sec
+
+
+def librechat_configure(email, password, name):
+    """Prépare le déploiement : environnement, librechat.yaml, compte administrateur (fichier 0600 supprimé après création)."""
+    if webui_deployed():
+        raise ValueError("Open WebUI est déjà déployé : supprimez-le d'abord (« Tout supprimer »), une seule interface de chat à la fois.")
+    admin = librechat.admin_env_text(email, name, password)
+    os.makedirs(librechat.DIR, mode=0o755, exist_ok=True)
+    atomic_write(os.path.join(librechat.DIR, "librechat.yaml"), librechat.yaml_text(), 0o644)
+    librechat_write_env(librechat.new_secrets(), True)
+    atomic_write(librechat.ADMIN_FILE, admin, 0o600)
+
+
+def librechat_status():
+    st = {"docker": bool(shutil.which("docker")), "configured": librechat_deployed(), "container": None, "running": False,
+          "tls_port": WEBUI_TLS_PORT, "public_url": chat_public_url(), "origin": librechat_origin() if librechat_deployed() else None,
+          "engines": len(engines_load()[0]), "openwebui": webui_deployed()}
+    if st["docker"]:
+        out = run(["docker", "inspect", "--format", "{{.State.Status}}|{{.Config.Image}}|{{.State.StartedAt}}", librechat.API_NAME], timeout=15).strip()
+        if out.count("|") == 2:
+            status_, image, started = out.split("|")
+            st.update(container=status_, running=status_ == "running", image=image, version=librechat.tag_version(image),
+                      started=started[:19].replace("T", " "))
+    if st["running"]:
+        try:
+            code, _ = http_get("http://127.0.0.1:%d/health" % librechat.PORT, timeout=4)
+            st["healthy"] = code == 200
+        except (OSError, ValueError):
+            st["healthy"] = False
+    return st
+
+
 # ---------------------------------------------------------------- serveur ---
-ADMIN_GET = {"/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
+ADMIN_GET = {"/api/librechat", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
              "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
@@ -8481,6 +8566,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, model_insights(refresh))
             if path == "/api/webui":
                 return self.send_json(200, webui_status())
+            if path == "/api/librechat":
+                return self.send_json(200, librechat_status())
             if path == "/api/webui/sso":
                 return self.send_json(200, webui_sso_view())
             if path == "/api/models":
@@ -8988,6 +9075,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self.send_json(400, {"error": str(e)})
                 print("adresse publique d'Open WebUI : %s (par %s)" % (new or "(aucune)", user), flush=True)
+                if librechat_deployed() and new != old:
+                    try:
+                        librechat_write_env()
+                        return self.send_json(200, {"ok": True, "url": new, "job": start_job("librechat-apply")})
+                    except (OSError, ValueError, subprocess.SubprocessError) as e:
+                        return self.send_json(500, {"error": "adresse enregistrée, mais impossible d'appliquer : %s" % e})
                 if not (webui_deployed() and new != old):
                     return self.send_json(200, {"ok": True, "url": new})
                 try:
@@ -9038,7 +9131,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200, webui_sso_test(data))
                 except ValueError as e:
                     return self.send_json(400, {"error": str(e)})
+            if path == "/api/librechat/deploy":
+                try:
+                    librechat_configure(str(data.get("email", "")).strip(), str(data.get("password", "")), str(data.get("name", "")))
+                    print("déploiement de LibreChat demandé par %s" % user, flush=True)
+                    return self.send_json(200, {"job": start_job("librechat-install")})
+                except (OSError, subprocess.SubprocessError) as e:
+                    return self.send_json(500, {"error": "impossible de lancer le déploiement : %s" % e})
             if path == "/api/webui/deploy":
+                if librechat_deployed():
+                    return self.send_json(400, {"error": "LibreChat est déjà déployé : supprimez-le d'abord (« Tout supprimer »), une seule interface de chat à la fois."})
                 webui_configure(str(data.get("email", "")).strip(), str(data.get("password", "")), str(data.get("name", "")))
                 try:
                     return self.send_json(200, {"job": start_job("webui-install")})
@@ -9205,6 +9307,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(500, {"error": "systemctl : %s" % e})
             if r.returncode != 0:
                 return self.send_json(500, {"error": "Le serveur a refusé : %s" % (r.stderr or r.stdout).strip()[:300]})
+            return self.send_json(200, {"ok": True})
+        if act in ("librechat-start", "librechat-stop", "librechat-restart"):
+            r = subprocess.run(["/bin/bash", LIBRECHAT_HELPER, act.split("-")[1]], capture_output=True, text=True, timeout=180)
+            if r.returncode != 0:
+                return self.send_json(500, {"error": (r.stderr or r.stdout).strip()[:300] or "échec"})
             return self.send_json(200, {"ok": True})
         if act in ("webui-start", "webui-stop", "webui-restart"):
             r = subprocess.run(["/bin/bash", WEBUI_HELPER, act.split("-")[1]], capture_output=True, text=True, timeout=120)

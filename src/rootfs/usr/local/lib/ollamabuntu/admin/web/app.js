@@ -1538,7 +1538,31 @@ async function loadUpdates(refresh) {
 }
 
 /* ------------------------------------------------------------- Open WebUI */
+/* LibreChat : seconde interface de chat possible, à la place d'Open WebUI (état, adresse commune, mise à jour, arrêt, suppression). */
+function renderLibrechat(lc) {
+  const url = lc.public_url ? lc.public_url + '/' : 'https://' + location.hostname + ':' + lc.tls_port + '/';
+  const btn = (label, act, cls) => el('button', { class: 'btn ' + (cls || ''), type: 'button', text: label, onclick: () => webuiAction(act, label) });
+  $('#webui-title').textContent = 'LibreChat';
+  $('#webui-status').replaceChildren(el('h2', { text: 'État' }),
+    el('div', { class: 'big' }, pill(lc.running ? (lc.healthy ? 'en service' : 'démarrage...') : 'arrêté', lc.running && lc.healthy ? 'ok' : 'warn')),
+    kv([['Docker', lc.docker ? 'installé' : 'non installé'], ['Conteneur', lc.container || 'absent'], ['Version', lc.version || '-'],
+      ['Démarré le', lc.started || '-'], ['Adresse', url]]),
+    el('div', { class: 'row' },
+      lc.running ? el('a', { class: 'btn primary', href: url, target: '_blank', rel: 'noopener', text: 'Ouvrir LibreChat' }) : null,
+      btn('Mettre à jour', 'librechat-update'), lc.running ? btn('Redémarrer', 'librechat-restart') : null,
+      lc.running ? btn('Arrêter', 'librechat-stop') : btn('Démarrer', 'librechat-start'),
+      btn('Supprimer (garder les données)', 'librechat-remove', 'danger'), btn('Tout supprimer', 'librechat-purge', 'danger')),
+    el('p', { class: 'muted small', text: 'Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).' }));
+  for (const id of ['plugins', 'backends', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
+  $('#webui-url').classList.remove('hidden');
+  $('#webui-url-form').elements.url.value = lc.public_url || '';
+  resumeJob();
+}
 async function loadWebui() {
+  let lc = null;
+  try { lc = await api('/api/librechat'); } catch (e) { lc = null; }
+  if (lc && lc.configured) { renderLibrechat(lc); return; }
+  $('#webui-title').textContent = 'Open WebUI';
   let w;
   try { w = await api('/api/webui'); } catch (e) { $('#webui-status').replaceChildren(el('p', { class: 'error', text: e.message })); return; }
   const deployed = w.container !== null;
@@ -1573,7 +1597,7 @@ async function loadWebui() {
   resumeJob();
 }
 async function webuiAction(act, label) {
-  const warn = act === 'webui-purge' ? '\nToutes les conversations, documents et comptes Open WebUI seront définitivement effacés.' : '';
+  const warn = act === 'webui-purge' ? '\nToutes les conversations, documents et comptes Open WebUI seront définitivement effacés.' : act === 'librechat-purge' ? '\nToutes les conversations, fichiers et comptes LibreChat seront définitivement effacés.' : '';
   if (!(await ask(label + ' ?' + warn))) return;
   try {
     const d = await api('/api/action', { json: { action: act } });
@@ -1599,7 +1623,7 @@ $('#webui-url-form').addEventListener('submit', async (ev) => {
   out.className = 'small';
   try {
     const d = await api('/api/webui/url', { json: { url: f.elements.url.value.trim() } });
-    out.textContent = d.job ? 'Adresse enregistrée ; Open WebUI est recréé (voir la tâche).' : 'Adresse enregistrée.'; out.classList.add('okmsg');
+    out.textContent = d.job ? 'Adresse enregistrée ; l\'interface de chat est recréée (voir la tâche).' : 'Adresse enregistrée.'; out.classList.add('okmsg');
     if (d.job) followJob(d.job);
     loadWebui();
   } catch (e) { out.textContent = e.message; out.classList.add('error'); }
@@ -1748,13 +1772,16 @@ $('#webui-pwd-form').addEventListener('submit', async (ev) => {
     out.textContent = 'Mot de passe réinitialisé pour ' + d.email + '.'; out.classList.add('okmsg');
   } catch (e) { out.textContent = e.message; out.classList.add('error'); }
 });
+const KIND_INFO = { openwebui: 'Open WebUI : plugins, bibliothèque de documents, SearXNG, connexion unique et authentification par en-tête.',
+  librechat: 'LibreChat : agents, artefacts, MongoDB. Même adresse publique et même HTTPS ; mot de passe, SSO, recherche web et limites : à venir.' };
+$('#webui-form').elements.kind.addEventListener('change', (ev) => { $('#webui-kind-info').textContent = KIND_INFO[ev.target.value] || ''; });
 $('#webui-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = ev.target, out = $('#webui-msg');
   out.className = 'small';
   if (f.elements.password.value !== f.elements.confirm.value) { out.textContent = 'Les deux mots de passe ne sont pas identiques.'; out.classList.add('error'); return; }
   try {
-    const d = await api('/api/webui/deploy', { json: { email: f.elements.email.value.trim(), name: f.elements.name.value.trim(), password: f.elements.password.value } });
+    const d = await api(f.elements.kind.value === 'librechat' ? '/api/librechat/deploy' : '/api/webui/deploy', { json: { email: f.elements.email.value.trim(), name: f.elements.name.value.trim(), password: f.elements.password.value } });
     f.elements.password.value = ''; f.elements.confirm.value = '';
     out.textContent = 'Déploiement lancé (plusieurs minutes).'; out.classList.add('okmsg');
     followJob(d.job);

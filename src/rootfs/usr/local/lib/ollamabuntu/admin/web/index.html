@@ -749,7 +749,7 @@
     </section>
 
     <section id="view-webui" class="view hidden">
-      <div class="section-title"><h1>Open WebUI</h1><button id="webui-refresh" class="btn" type="button">Actualiser</button></div>
+      <div class="section-title"><h1 id="webui-title">Open WebUI</h1><button id="webui-refresh" class="btn" type="button">Actualiser</button></div>
       <div class="grid">
         <div id="webui-status" class="card"></div>
         <div id="webui-plugins" class="card wide hidden">
@@ -839,10 +839,12 @@
           </form>
         </div>
         <div id="webui-deploy" class="card hidden">
-          <h2>Déployer Open WebUI</h2>
-          <p class="muted small">Interface de chat complète (historique, documents, comptes) branchée sur l'Ollama de ce serveur, publiée en HTTPS sur le port 8443. Nécessite un accès Internet (Docker et une image de plusieurs Go) et 10 Go libres.</p>
+          <h2>Déployer une interface de chat</h2>
+          <p class="muted small">Interface de chat complète (historique, documents, comptes) branchée sur les modèles de ce serveur, publiée en HTTPS sur le port 8443. Une seule interface à la fois. Nécessite un accès Internet (Docker et des images de plusieurs Go) et 10 Go libres.</p>
           <form id="webui-form" autocomplete="off">
-            <label>E-mail de l'administrateur Open WebUI<input name="email" type="email" required placeholder="prenom.nom@entreprise.com"></label>
+            <label>Interface<select name="kind"><option value="openwebui">Open WebUI</option><option value="librechat">LibreChat</option></select></label>
+            <p id="webui-kind-info" class="muted small">Open WebUI : plugins, bibliothèque de documents, SearXNG, connexion unique et authentification par en-tête.</p>
+            <label>E-mail de l'administrateur<input name="email" type="email" required placeholder="prenom.nom@entreprise.com"></label>
             <label>Nom affiché<input name="name" value="Administrateur"></label>
             <label>Mot de passe<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
             <label>Confirmation<input name="confirm" type="password" minlength="8" required autocomplete="new-password"></label>
