@@ -1647,6 +1647,36 @@ async function pluginValves(p) {
   if (!(await modal({ title: 'Réglages de « ' + p.name + ' »', body: form.node, ok: 'Enregistrer' }))) return;
   try { await api('/api/webui/plugins/valves', { json: { family: p.family, id: p.id, values: form.read() } }); notify('Réglages enregistrés.'); } catch (e) { fail(e.message); }
 }
+async function pluginInstall(src, a, replace, btn, done) {
+  if (!(await ask('Installer « ' + a.title + ' » ? Ce code s\'exécutera dans le conteneur Open WebUI, avec accès à ses données.\n\nSource : ' + src))) return;
+  btn.disabled = true; pluginMsg('Installation en cours (les dépendances peuvent prendre plusieurs minutes)...');
+  try { const r = await api('/api/webui/plugins/install', { json: { source: src, file: a.file, sha256: a.sha256, replace: !!replace } }); pluginMsg(r.result === 'updated' ? 'Plugin mis à jour.' : 'Plugin installé.', 'ok'); if (done) done(); }
+  catch (x) { pluginMsg(x.message, 'error'); } finally { btn.disabled = false; }
+  loadWebuiPlugins();
+}
+$('#plugins-ask-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const need = $('#plugins-need').value.trim(), box = $('#plugins-ask-out'), btn = ev.target.querySelector('button');
+  btn.disabled = true;
+  box.replaceChildren(el('p', { class: 'muted small', text: 'L\'IA cherche et examine des plugins sur GitHub (une à deux minutes)...' }));
+  let d;
+  try { d = await api('/api/webui/plugins/suggest', { json: { need } }); } catch (e) { box.replaceChildren(el('p', { class: 'error', text: e.message })); btn.disabled = false; return; }
+  btn.disabled = false;
+  if (!d.results.length) { box.replaceChildren(el('p', { class: 'muted small', text: 'Aucun plugin pertinent trouvé. Reformulez le besoin avec d\'autres mots.' })); return; }
+  box.replaceChildren(el('p', { class: 'muted small', text: 'Modèle utilisé : ' + d.model }),
+    el('div', { class: 'plugin-grid' }, ...d.results.map((r) => {
+      const a = r.plugin;
+      return el('article', { class: 'plugin-item' },
+        el('div', { class: 'plugin-head' }, el('strong', { text: a.title }), pill(PLUGIN_KINDS[a.kind] || a.kind, 'info'), a.version ? el('span', { class: 'muted small', text: a.version }) : null),
+        r.why ? el('p', { class: 'small', text: r.why }) : null,
+        el('p', { class: 'plugin-desc muted small', title: a.description || '', text: a.description || r.repo_description || a.file }),
+        el('div', { class: 'muted small' }, el('span', { text: r.repo + ' · ★ ' + r.stars }), r.score === null ? null : el('span', { text: ' · ' }), r.score === null ? null : el('span', { text: 'Pertinence ' + r.score + '/10' })),
+        a.sensitive.length ? el('div', { class: 'muted small' }, el('span', { text: 'Appels à vérifier' }), el('span', { text: ' : ' }), el('span', { text: a.sensitive.join(', ') })) : null,
+        el('div', { class: 'row plugin-actions' },
+          el('button', { class: 'btn sm primary', type: 'button', text: 'Installer', onclick: (e) => pluginInstall(r.source, a, false, e.target, () => box.replaceChildren()) }),
+          el('button', { class: 'btn sm', type: 'button', text: 'Prévisualiser', onclick: () => { $('#plugins-source').value = r.source; $('#plugins-form').requestSubmit(); } })));
+    })));
+});
 $('#plugins-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const src = $('#plugins-source').value.trim(), box = $('#plugins-preview');
@@ -1662,13 +1692,7 @@ $('#plugins-form').addEventListener('submit', async (ev) => {
         ['Appels à vérifier', a.sensitive.length ? a.sensitive.join(', ') : 'aucun repéré']]),
       el('p', { class: 'muted small', text: 'Les dépendances sont téléchargées par Open WebUI à l\'installation (accès Internet du conteneur nécessaire) ; cela peut durer plusieurs minutes.' }),
       el('div', { class: 'row' }, el('label', { class: 'check' }, rep, ' Remplacer s\'il est déjà installé'),
-        el('button', { class: 'btn primary', type: 'button', text: 'Installer', onclick: async (e) => {
-          if (!(await ask('Installer « ' + a.title + ' » ? Ce code s\'exécutera dans le conteneur Open WebUI, avec accès à ses données.\n\nSource : ' + src))) return;
-          e.target.disabled = true; pluginMsg('Installation en cours (les dépendances peuvent prendre plusieurs minutes)...');
-          try { const r = await api('/api/webui/plugins/install', { json: { source: src, file: a.file, sha256: a.sha256, replace: rep.checked } }); pluginMsg(r.result === 'updated' ? 'Plugin mis à jour.' : 'Plugin installé.', 'ok'); box.replaceChildren(); }
-          catch (x) { pluginMsg(x.message, 'error'); } finally { e.target.disabled = false; }
-          loadWebuiPlugins();
-        } })));
+        el('button', { class: 'btn primary', type: 'button', text: 'Installer', onclick: (e) => pluginInstall(src, a, rep.checked, e.target, () => box.replaceChildren()) })));
   }));
 });
 async function loadWebuiSso(w) {

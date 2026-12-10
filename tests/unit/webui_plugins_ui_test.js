@@ -22,7 +22,7 @@ function leftovers(w, sel) {
   return rest;
 }
 
-const calls = []; let items = [], available = true, previewErr = null;
+const calls = []; let items = [], available = true, previewErr = null, suggestOut = null, suggestErr = null;
 const A = { file: 'generate_slides.py', kind: 'tool', family: 'tool', id: 'generate_slides', title: 'Generate Slides', description: 'Builds a pptx file', version: '0.3.1', author: 'x', license: 'MIT', requirements: ['python-pptx', 'pillow'], size: 52000, sha256: 'ab'.repeat(32), sensitive: ['accès réseau'] };
 async function fakeFetch(p, o = {}) {
   const body = o.body ? JSON.parse(o.body) : undefined;
@@ -33,6 +33,7 @@ async function fakeFetch(p, o = {}) {
   if (p === '/api/webui/sso') return json({ enabled: false, name: 'SSO', issuer: '', client_id: '', scopes: 'openid', redirect_base: '', signup: true, merge_by_email: true, login_form: true, allowed_domains: '' });
   if (p === '/api/webui/plugins') return json({ catalog: [{ title: 'Générer des présentations PowerPoint', source: 'https://github.com/ianustec/openwebui-generate-slides', kind: 'tool', description: 'Outil' }], available, items, reason: available ? '' : 'Le conteneur Open WebUI est arrêté.' });
   if (p === '/api/webui/plugins/preview') return previewErr ? json({ error: previewErr }, 404) : json({ plugins: [A] });
+  if (p === '/api/webui/plugins/suggest') return suggestErr ? json({ error: suggestErr }, 502) : json(suggestOut);
   if (p === '/api/webui/plugins/install') { items = [{ family: 'tool', id: 'generate_slides', name: 'Generate Slides', kind: 'tool', description: 'Builds a pptx file', version: '0.3.1', active: null, global: null }, { family: 'function', id: 'gen', name: 'Mon pipe', kind: 'pipe', description: '', version: '', active: false, global: false }]; return json({ ok: true, result: 'installed', id: 'generate_slides', requirements: A.requirements }); }
   if (p === '/api/webui/plugins/toggle') { const it = items.find((x) => x.id === body.id); it[body.field === 'active' ? 'active' : 'global'] = !it[body.field === 'active' ? 'active' : 'global']; return json({ ok: true }); }
   if (p === '/api/webui/plugins/delete') { items = items.filter((x) => x.id !== body.id); return json({ ok: true }); }
@@ -81,6 +82,24 @@ async function run(l) {
   ok(await until(() => !$('#modal').classList.contains('hidden')) && !calls.some((c) => c[1] === '/api/webui/plugins/delete'), lang + ' : suppression : confirmation d\'abord');
   $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/delete' && c[2].id === 'generate_slides')), lang + ' : suppression envoyée');
+  // recherche assistée par l'IA
+  available = true; items = []; $('#webui-refresh').click(); await sleep(150);
+  const SUG = { model: 'qwen3:14b', queries: ['web summary'], searched: 2, analyzed: 1, ranked: true, results: [{ source: 'https://github.com/a/web-summary', repo: 'a/web-summary', stars: 40, repo_description: 'd', score: 8, why: 'Summarizes web pages.', plugin: Object.assign({}, A, { title: 'Web Summary', file: 'ws.py', id: 'web_summary', description: 'Summarizes a web page' }) }] };
+  suggestOut = SUG; calls.length = 0;
+  $('#plugins-need').value = L('résumer des pages web', 'summarize web pages'); $('#plugins-ask-form').requestSubmit();
+  ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/suggest' && c[2].need === $('#plugins-need').value)), lang + ' : le besoin est envoyé tel quel');
+  ok(await until(() => $('#plugins-ask-out .plugin-item')), lang + ' : propositions affichées');
+  const sug = $('#plugins-ask-out').textContent;
+  ok(sug.includes('Web Summary') && sug.includes('Summarizes web pages.') && sug.includes('a/web-summary') && sug.includes('qwen3:14b') && sug.includes(L('Pertinence 8/10', 'Relevance 8/10')), lang + ' : titre, explication, dépôt, modèle et pertinence');
+  if (lang === 'en') { const rest = leftovers(w, '#plugins-ask-out'); ok(rest.length === 0, 'EN : propositions traduites' + (rest.length ? ' (reste : ' + rest.slice(0, 3).join(' | ') + ')' : '')); }
+  calls.length = 0; $('#plugins-ask-out .btn.primary').click();
+  ok(await until(() => !$('#modal').classList.contains('hidden') && $('#modal').textContent.includes('github.com/a/web-summary')) && !calls.some((c) => c[1] === '/api/webui/plugins/install'), lang + ' : installation proposée : confirmation avec la source d\'abord');
+  $('#modal-ok').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/install' && c[2].source === 'https://github.com/a/web-summary' && c[2].file === 'ws.py' && c[2].sha256 === A.sha256 && c[2].replace === false)), lang + ' : installation sur l\'empreinte analysée');
+  suggestOut = { model: 'm', queries: [], searched: 1, analyzed: 1, ranked: true, results: [] }; $('#plugins-ask-form').requestSubmit();
+  ok(await until(() => $('#plugins-ask-out').textContent.includes(L('Aucun plugin pertinent', 'No relevant plugin'))), lang + ' : aucune proposition : message clair');
+  suggestErr = 'GitHub limite les requêtes de ce serveur : réessayez dans quelques minutes'; $('#plugins-ask-form').requestSubmit();
+  ok(await until(() => $('#plugins-ask-out .error') && $('#plugins-ask-out').textContent.includes(L('GitHub limite', 'GitHub is limiting'))), lang + ' : erreur du serveur expliquée'); suggestErr = null;
   previewErr = 'aucun plugin Open WebUI trouvé à cette adresse (un fichier Python avec une classe Tools, Pipe, Filter ou Action est attendu)';
   $('#plugins-source').value = 'https://github.com/o/r'; $('#plugins-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
   ok(await until(() => $('#plugins-preview .error') && $('#plugins-preview').textContent.includes(L('aucun plugin Open WebUI trouvé', 'no Open WebUI plugin found'))), lang + ' : source sans plugin : erreur claire'); previewErr = null;

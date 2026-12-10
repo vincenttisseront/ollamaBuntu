@@ -758,6 +758,13 @@
         <div id="plugins-msg" class="small" aria-live="polite"></div>
         <h3>Installés</h3>
         <div id="plugins-list"></div>
+        <h3>Trouver un plugin avec l'IA</h3>
+        <p class="muted small">Décrivez ce dont vous avez besoin : l'IA du serveur cherche sur GitHub des plugins pour Open WebUI qui y répondent, les examine et vous propose les plus adaptés. Rien n'est installé sans votre confirmation. Seuls les plugins placés à la racine d'un dépôt sont détectés.</p>
+        <form id="plugins-ask-form" class="row" autocomplete="off">
+          <label>Votre besoin <textarea id="plugins-need" name="need" rows="2" maxlength="400" placeholder="Par exemple : résumer une page web, envoyer un message sur Teams, créer des graphiques à partir d'un fichier Excel" required></textarea></label>
+          <button class="btn primary" type="submit">Chercher</button>
+        </form>
+        <div id="plugins-ask-out"></div>
         <h3>Installer un plugin</h3>
         <div id="plugins-catalog" class="row"></div>
         <form id="plugins-form" class="row" autocomplete="off">

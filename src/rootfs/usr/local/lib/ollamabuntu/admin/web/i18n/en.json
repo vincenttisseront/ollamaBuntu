@@ -253,6 +253,7 @@
 "Aucun jeton enregistré": "No token saved",
 "Aucun jeu de tests : créez-en un (un exemple prêt à l'emploi est proposé).": "No test suite: create one (a ready-to-use example is offered).",
 "Aucun modèle de ce serveur ne convient automatiquement : choisissez-le vous-même.": "No model on this server fits automatically: choose one yourself.",
+"Aucun modèle de discussion installé : installez-en un d'abord (page Modèles).": "No chat model installed: install one first (Models page).",
 "Aucun modèle détecté sur ce serveur : installez-en d'abord (Synchroniser > Modèles).": "No model detected on this server: install some first (Synchronise > Models).",
 "Aucun modèle en commun avec ce serveur : installez les mêmes modèles (Parc > Synchroniser > Modèles).": "No model in common with this server: install the same models (Fleet > Synchronise > Models).",
 "Aucun modèle en mémoire": "No model in memory",
@@ -269,6 +270,7 @@
 "Aucun moteur llama.cpp n'est créé : créez-en un dans Modèles > Moteur llama.cpp.": "No llama.cpp engine exists: create one in Models > llama.cpp engine.",
 "Aucun moteur.": "No engine.",
 "Aucun plugin installé.": "No plugin installed.",
+"Aucun plugin pertinent trouvé. Reformulez le besoin avec d'autres mots.": "No relevant plugin found. Rephrase the need with other words.",
 "Aucun problème détecté": "No problem detected",
 "Aucun préchauffage depuis le démarrage de la console.": "No warm-up since the console started.",
 "Aucun redémarrage en attente pour appliquer des correctifs": "No restart pending to apply fixes",
@@ -659,6 +661,8 @@
 "Décodage spéculatif : motifs répétés": "Speculative decoding: repeated patterns",
 "Décompression des archives Ollama": "Decompresses Ollama archives",
 "Déconnexion": "Sign out",
+"Décrivez ce dont vous avez besoin : l'IA du serveur cherche sur GitHub des plugins pour Open WebUI qui y répondent, les examine et vous propose les plus adaptés. Rien n'est installé sans votre confirmation. Seuls les plugins placés à la racine d'un dépôt sont détectés.": "Describe what you need: the server's AI searches GitHub for Open WebUI plugins that answer it, examines them and suggests the most suitable ones. Nothing is installed without your confirmation. Only plugins placed at the root of a repository are detected.",
+"Décrivez votre besoin en quelques mots.": "Describe your need in a few words.",
 "Défaut :": "Default:",
 "Défaut du serveur": "Server default",
 "Dégradation constatée : retour aux réglages précédents": "Degradation found: going back to the previous settings",
@@ -867,6 +871,7 @@
 "Gestion des comptes": "Account management",
 "Gestion des paquets et des mises à jour": "Package and update management",
 "GitHub injoignable : vérifiez l'accès Internet, le proxy et le DNS du serveur.": "GitHub unreachable: check the server's Internet access, proxy and DNS.",
+"GitHub limite les requêtes de ce serveur : réessayez dans quelques minutes": "GitHub is limiting requests from this server: try again in a few minutes",
 "GitHub ne publie pas la somme SHA-256 de ce fichier : installation refusée (elle ne pourrait pas être vérifiée)": "GitHub does not publish this file's SHA-256 sum: installation refused (it could not be verified)",
 "Google Gemma 3 27B : rédaction, synthèse et analyse d'images (Hugging Face).": "Google Gemma 3 27B: writing, summarising and image analysis (Hugging Face).",
 "Grand modèle ouvert d'OpenAI : un GPU de 80 Go.": "Large OpenAI open model: one 80 GB GPU.",
@@ -1004,6 +1009,7 @@
 "Jours": "Days",
 "Jours d'habitude au minimum": "Minimum number of days of habit",
 "KVM indisponible : la VM sera très lente": "KVM unavailable: the VM will be very slow",
+"L'IA cherche et examine des plugins sur GitHub (une à deux minutes)...": "The AI is searching and examining plugins on GitHub (one to two minutes)...",
 "L'adresse MAC est celle de la carte réseau filaire du serveur (affichée dans son écran Système > Gestion centralisée). L'adresse de diffusion n'est utile que si le serveur est sur un autre réseau que cette console.": "The MAC address is that of the server's wired network card (shown on its System > Central management screen). The broadcast address is only useful if the server is on a different network from this console.",
 "L'ancienne clé de récupération sera révoquée. Continuer ?": "The old recovery key will be revoked. Continue?",
 "L'appliance vient d'être configurée depuis une autre console.": "The appliance has just been configured from another console.",
@@ -1216,6 +1222,7 @@
 "Modèle dense (ou non reconnu comme à experts).": "Dense model (or not recognised as mixture-of-experts).",
 "Modèle différent pour cette clé": "Different model for this key",
 "Modèle différent pour répartir la charge": "Different model to spread the load",
+"Modèle inconnu.": "Unknown model.",
 "Modèle ouvert d'OpenAI : raisonnement et agents, contexte long sobre en mémoire.": "OpenAI open model: reasoning and agents, memory-efficient long context.",
 "Modèle partiellement sur le processeur": "Model partly on the processor",
 "Modèle partiellement sur le processeur (débit très réduit)": "Model partly on the processor (very low throughput)",
@@ -1393,6 +1400,7 @@
 "Par client (24 h)": "By client (24 h)",
 "Par clé": "Per key",
 "Par défaut pour tous les modèles": "Default for all models",
+"Par exemple : résumer une page web, envoyer un message sur Teams, créer des graphiques à partir d'un fichier Excel": "For example: summarize a web page, send a Teams message, build charts from an Excel file",
 "Par modèle": "Per model",
 "Par motifs répétés (sans second modèle)": "By repeated patterns (no second model)",
 "Par équipe": "Per team",
@@ -1942,6 +1950,7 @@
 "Trop de tentatives : réessayez dans quelques minutes.": "Too many attempts: try again in a few minutes.",
 "Trop gros": "Too big",
 "Trop gros pour ce serveur": "Too large for this server",
+"Trouver un plugin avec l'IA": "Find a plugin with AI",
 "Très léger, vision intégrée : idéal sans GPU.": "Very light, built-in vision: ideal without a GPU.",
 "Type": "Type",
 "Tâche": "Task",
@@ -2021,6 +2030,7 @@
 "Voir le plan": "Show the plan",
 "Voir le réglage recommandé du contexte et du parallélisme": "See the recommended context and parallelism setting",
 "Voir les quantifications": "Show quantizations",
+"Votre besoin": "Your need",
 "Votre compte est reconnu mais n'appartient à aucun groupe autorisé à utiliser cette console.": "Your account is recognised but does not belong to any group allowed to use this console.",
 "Votre message (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)": "Your message (Enter to send, Shift+Enter for a new line)",
 "Vous ne pouvez pas modifier votre propre rôle.": "You cannot change your own role.",
@@ -2096,6 +2106,7 @@
 "aucun canal : configurez un webhook ou un e-mail": "no channel: set up a webhook or an e-mail",
 "aucun compte administrateur dans Open WebUI : déployez-le d'abord": "no administrator account in Open WebUI: deploy it first",
 "aucun document indexé avec ce modèle": "no document indexed with this model",
+"aucun dépôt GitHub trouvé pour ce besoin : essayez avec d'autres mots": "no GitHub repository found for this need: try other words",
 "aucun jeu de tests au Laboratoire": "no test suite in the Lab",
 "aucun jeu de tests dans le Laboratoire : sans eux, la qualité des réponses ne peut pas être vérifiée avant et après (créez-en un ou appliquez sans vérification)": "no test suite in the Lab: without one, the quality of the answers cannot be checked before and after (create one or apply without verification)",
 "aucun modèle": "no model",
@@ -2103,6 +2114,7 @@
 "aucun modèle à tester": "no model to test",
 "aucun nouveau certificat à approuver (ou empreinte différente)": "no new certificate to approve (or different fingerprint)",
 "aucun pilote détecté (GPU > Activer Vulkan)": "no driver detected (GPU > Enable Vulkan)",
+"aucun plugin Open WebUI exploitable dans les dépôts trouvés : essayez avec d'autres mots": "no usable Open WebUI plugin in the repositories found: try other words",
 "aucun plugin Open WebUI trouvé à cette adresse (un fichier Python avec une classe Tools, Pipe, Filter ou Action est attendu)": "no Open WebUI plugin found at this address (a Python file with a Tools, Pipe, Filter or Action class is expected)",
 "aucun repéré": "none spotted",
 "aucun réglage simple à resserrer ; essayez un modèle plus petit": "no simple setting left to tighten; try a smaller model",
@@ -5812,6 +5824,22 @@
 [
 "(\\d+) Ko",
 "{1} KB"
+],
+[
+"Modèle utilisé : (.+)",
+"Model used: {1}"
+],
+[
+"Pertinence (\\d+)/10",
+"Relevance {1}/10"
+],
+[
+"Le modèle (.+) n'a pas répondu \\((.+)\\)\\.",
+"Model {1} did not answer ({2})."
+],
+[
+"Le modèle (.+) a refusé la demande : (.+)",
+"Model {1} refused the request: {2}"
 ],
 [
 "(.+) \\(clé de signature : (.+)\\)",

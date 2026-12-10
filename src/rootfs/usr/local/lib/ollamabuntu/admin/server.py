@@ -7860,6 +7860,35 @@ def webui_plugin_client():
     return webui_plugins.Client("http://127.0.0.1:%d" % WEBUI_PORT)
 
 
+def plugin_model(wanted=""):
+    """Modèle qui répond aux recherches de plugins : celui demandé, sinon un modèle déjà chargé (pas de rechargement en mémoire vidéo),
+    sinon un Qwen3, sinon le premier modèle de discussion installé."""
+    tags = [str(t.get("name") or "") for t in ollama_json("GET", "/api/tags", timeout=10)[1].get("models", []) if isinstance(t, dict)]
+    chat = [n for n in tags if n and not re.search(r"embed|rerank|bge-|nomic|minilm|e5-", n, re.I)]
+    if wanted:
+        if wanted not in chat:
+            raise ValueError("Modèle inconnu.")
+        return wanted
+    if not chat:
+        raise LookupError("Aucun modèle de discussion installé : installez-en un d'abord (page Modèles).")
+    loaded = loaded_models()
+    return next((n for n in chat if n in loaded), None) or next((n for n in chat if "qwen3" in n.lower()), None) or chat[0]
+
+
+def plugin_llm(model):
+    """Appel non diffusé du modèle local, réponse JSON demandée, sans réflexion."""
+    def call(prompt):
+        try:
+            code, d = ollama_json("POST", "/api/chat", {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False, "format": "json",
+                                                        "think": False, "options": {"temperature": 0, "num_predict": 800}}, timeout=240, addr=OLLAMA_ADDR)
+        except (OSError, ValueError) as e:
+            raise RuntimeError("Le modèle %s n'a pas répondu (%s)." % (model, e))
+        if code != 200:
+            raise RuntimeError("Le modèle %s a refusé la demande : %s" % (model, str(d.get("error") or code)[:150]))
+        return str((d.get("message") or {}).get("content") or "")
+    return call
+
+
 def webui_plugins_view():
     out = {"catalog": webui_plugins.CATALOG, "available": False, "items": [], "reason": ""}
     try:
@@ -7875,6 +7904,12 @@ def webui_plugins_post(path, data, user):
     try:
         if path == "/api/webui/plugins/preview":
             return 200, {"plugins": webui_plugins.resolve(str(data.get("source", "")))}
+        if path == "/api/webui/plugins/suggest":
+            model = plugin_model(str(data.get("model", "")))
+            res = webui_plugins.suggest(str(data.get("need", "")), plugin_llm(model))
+            res["model"] = model
+            print("Open WebUI : recherche de plugin par l'IA (modèle %s, %d dépôts, %d plugins analysés, par %s)" % (model, res["searched"], res["analyzed"], user), flush=True)
+            return 200, res
         cl = webui_plugin_client()
         fam, pid = str(data.get("family", "")), str(data.get("id", ""))
         if path == "/api/webui/plugins/install":

@@ -324,3 +324,6 @@ details.adv{flex:1 1 100%;margin-top:8px}details.adv>summary{cursor:pointer;font
 .stack-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .stack-legend i.free{background:var(--chip);border:1px solid var(--line)}
 .stack i.hr,.stack-legend i.hr{background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)}
+#plugins-ask-form{align-items:flex-end}
+#plugins-ask-form label{flex:1 1 320px}
+#plugins-need{width:100%;resize:vertical;min-height:52px;font:inherit}
