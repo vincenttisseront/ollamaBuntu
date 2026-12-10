@@ -54,7 +54,8 @@ def env_text(sec, origin, registration, extra=None):
         "HOST": "127.0.0.1", "PORT": str(PORT), "NO_INDEX": "true", "TRUST_PROXY": "0",
         "DOMAIN_CLIENT": origin, "DOMAIN_SERVER": origin,
         "MONGO_URI": "mongodb://127.0.0.1:%d/LibreChat" % MONGO_PORT,
-        "ENDPOINTS": "custom", "SEARCH": "false",
+        "ENDPOINTS": "custom", "SEARCH": "false", "SCHEDULES_SINGLE_PROCESS": "true",   # un seul processus : sans cela les planifications sont refusées (503)
+       
         "ALLOW_EMAIL_LOGIN": "true", "ALLOW_REGISTRATION": "true" if registration else "false",
         "ALLOW_SOCIAL_LOGIN": "false", "ALLOW_SOCIAL_REGISTRATION": "false",
         "ALLOW_PASSWORD_RESET": "false", "ALLOW_UNVERIFIED_EMAIL_LOGIN": "true",
@@ -103,3 +104,56 @@ def admin_env_text(email, name, password):
 def tag_version(image):
     """Version affichée : l'étiquette de l'image (latest, v0.8.x...)."""
     return str(image or "").rsplit(":", 1)[-1] if ":" in str(image or "").rsplit("/", 1)[-1] else "latest"
+
+
+# ---------------------------------------------------------------- SSO (OpenID Connect, ex. Keycloak du bastion)
+# LibreChat ne lit aucun en-tête d'identité de confiance : il ouvre sa propre session OpenID Connect sur le même fournisseur que le bastion
+# (mode « OIDC délégué à l'application »). Réglages gardés dans librechat-sso.json (0600) et traduits en variables OPENID_* à chaque application.
+SSO_DEFAULT = {"enabled": False, "issuer": "", "client_id": "librechat", "client_secret": "", "auto_redirect": False, "password_login": True, "proxy_hops": 0}
+
+
+def sso_clean(data, cur=None):
+    """Réglages SSO validés. Le secret absent ou vide garde le secret enregistré. Lève ValueError si l'activation est impossible."""
+    cur = dict(SSO_DEFAULT, **(cur or {}))
+    data = data or {}
+    out = {
+        "enabled": bool(data.get("enabled", cur["enabled"])),
+        "issuer": str(data.get("issuer", cur["issuer"]) or "").strip().rstrip("/"),
+        "client_id": str(data.get("client_id", cur["client_id"]) or "").strip(),
+        "client_secret": str(data.get("client_secret") or "").strip() or cur["client_secret"],
+        "auto_redirect": bool(data.get("auto_redirect", cur["auto_redirect"])),
+        "password_login": bool(data.get("password_login", cur["password_login"])),
+    }
+    try:
+        out["proxy_hops"] = int(data.get("proxy_hops", cur["proxy_hops"]))
+    except (TypeError, ValueError):
+        raise ValueError("nombre de proxys invalide")
+    if not 0 <= out["proxy_hops"] <= 2:
+        raise ValueError("nombre de proxys : 0, 1 ou 2")
+    if out["auto_redirect"]:
+        out["password_login"] = False   # la redirection automatique n'a de sens que si OpenID est le seul moyen de connexion
+    if out["enabled"]:
+        if not re.fullmatch(r"https://[^\s#\"'$`\\]+", out["issuer"]):
+            raise ValueError("adresse de l'émetteur : https://<keycloak>/realms/<realm>")
+        if not re.fullmatch(r"[\w.@:-]{1,128}", out["client_id"]):
+            raise ValueError("identifiant du client invalide")
+        if not re.fullmatch(r"[\x21-\x7e]{8,256}", out["client_secret"]):
+            raise ValueError("secret du client absent ou invalide (8 à 256 caractères visibles, sans espace)")
+    return out
+
+
+def sso_env(conf):
+    """Variables d'environnement LibreChat pour ces réglages (vide si le SSO est désactivé, sauf le nombre de proxys)."""
+    conf = dict(SSO_DEFAULT, **(conf or {}))
+    out = {"TRUST_PROXY": str(conf["proxy_hops"])}
+    if not conf["enabled"]:
+        return out
+    out.update({
+        "OPENID_ISSUER": conf["issuer"], "OPENID_CLIENT_ID": conf["client_id"], "OPENID_CLIENT_SECRET": conf["client_secret"],
+        "OPENID_CALLBACK_URL": "/oauth/openid/callback", "OPENID_SCOPE": "openid profile email", "OPENID_BUTTON_LABEL": "Connexion SSO",
+        "ALLOW_SOCIAL_LOGIN": "true", "ALLOW_SOCIAL_REGISTRATION": "true",   # le compte est créé à la première connexion SSO
+        "ALLOW_EMAIL_LOGIN": "true" if conf["password_login"] else "false",
+    })
+    if conf["auto_redirect"]:
+        out["OPENID_AUTO_REDIRECT"] = "true"
+    return out

@@ -8244,8 +8244,37 @@ def librechat_write_env(sec=None, registration=None):
         sec.setdefault(k, v)
     if registration is None:
         registration = cur.get("ALLOW_REGISTRATION", "false") == "true"
-    atomic_write(LIBRECHAT_ENV, librechat.env_text(sec, librechat_origin(), registration), 0o600)
+    atomic_write(LIBRECHAT_ENV, librechat.env_text(sec, librechat_origin(), registration, librechat.sso_env(librechat_sso_load())), 0o600)
     return sec
+
+
+LIBRECHAT_SSO = os.path.join(ETC, "librechat-sso.json")
+
+
+def librechat_sso_load():
+    try:
+        d = json.loads(read_text(LIBRECHAT_SSO) or "{}")
+        return librechat.sso_clean({}, d) if isinstance(d, dict) else dict(librechat.SSO_DEFAULT)
+    except (ValueError, TypeError):
+        return dict(librechat.SSO_DEFAULT)
+
+
+def librechat_sso_view():
+    """Réglages SSO pour l'écran : jamais le secret, seulement s'il est enregistré. L'adresse de retour est celle à déclarer dans Keycloak."""
+    c = librechat_sso_load()
+    return {"enabled": c["enabled"], "issuer": c["issuer"], "client_id": c["client_id"], "secret_set": bool(c["client_secret"]),
+            "auto_redirect": c["auto_redirect"], "password_login": c["password_login"], "proxy_hops": c["proxy_hops"],
+            "redirect_uri": librechat_origin() + "/oauth/openid/callback", "entry_url": librechat_origin() + "/oauth/openid"}
+
+
+def librechat_sso_save(data):
+    """Enregistre les réglages SSO, réécrit librechat.env et lance « Appliquer » (recréation du conteneur) si LibreChat est déployé."""
+    conf = librechat.sso_clean(data, librechat_sso_load())
+    atomic_write(LIBRECHAT_SSO, json.dumps(conf), 0o600)
+    if not librechat_deployed():
+        return None
+    librechat_write_env()
+    return start_job("librechat-apply")
 
 
 def librechat_configure(email, password, name):
@@ -8262,7 +8291,7 @@ def librechat_configure(email, password, name):
 def librechat_status():
     st = {"docker": bool(shutil.which("docker")), "configured": librechat_deployed(), "container": None, "running": False,
           "tls_port": WEBUI_TLS_PORT, "public_url": chat_public_url(), "origin": librechat_origin() if librechat_deployed() else None,
-          "engines": len(engines_load()[0]), "openwebui": webui_deployed()}
+          "engines": len(engines_load()[0]), "openwebui": webui_deployed(), "sso": librechat_sso_view()}
     if st["docker"]:
         out = run(["docker", "inspect", "--format", "{{.State.Status}}|{{.Config.Image}}|{{.State.StartedAt}}", librechat.API_NAME], timeout=15).strip()
         if out.count("|") == 2:
@@ -8279,7 +8308,7 @@ def librechat_status():
 
 
 # ---------------------------------------------------------------- serveur ---
-ADMIN_GET = {"/api/librechat", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
+ADMIN_GET = {"/api/librechat", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
              "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
@@ -8568,6 +8597,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, webui_status())
             if path == "/api/librechat":
                 return self.send_json(200, librechat_status())
+            if path == "/api/librechat/sso":
+                return self.send_json(200, librechat_sso_view())
             if path == "/api/webui/sso":
                 return self.send_json(200, webui_sso_view())
             if path == "/api/models":
@@ -9138,6 +9169,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200, {"job": start_job("librechat-install")})
                 except (OSError, subprocess.SubprocessError) as e:
                     return self.send_json(500, {"error": "impossible de lancer le déploiement : %s" % e})
+            if path == "/api/librechat/sso":
+                job = librechat_sso_save(data)
+                print("SSO de LibreChat %s par %s" % ("activé" if librechat_sso_load()["enabled"] else "désactivé", user), flush=True)
+                return self.send_json(200, {"ok": True, "job": job, "sso": librechat_sso_view()})
             if path == "/api/webui/deploy":
                 if librechat_deployed():
                     return self.send_json(400, {"error": "LibreChat est déjà déployé : supprimez-le d'abord (« Tout supprimer »), une seule interface de chat à la fois."})

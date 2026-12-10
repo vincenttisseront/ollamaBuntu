@@ -1538,6 +1538,37 @@ async function loadUpdates(refresh) {
 }
 
 /* ------------------------------------------------------------- Open WebUI */
+/* LibreChat : connexion unique (OpenID Connect, ex. Keycloak du bastion). LibreChat ne lit pas d'en-tête d'identité : il ouvre sa propre session OIDC. */
+function librechatSsoCard(sso) {
+  const status = el('p', { class: 'muted small', role: 'status' });
+  const f = el('form', { class: 'form-grid', autocomplete: 'off' });
+  const field = (label, name, attrs) => el('label', {}, el('span', { text: label }), el('input', Object.assign({ name }, attrs)));
+  const check = (label, name, on) => el('label', { class: 'check' }, el('input', { type: 'checkbox', name, checked: on || null }), el('span', { text: label }));
+  f.append(
+    check('Connexion unique (OpenID Connect)', 'enabled', sso.enabled),
+    field('Émetteur (realm Keycloak)', 'issuer', { type: 'url', value: sso.issuer || '', placeholder: 'https://keycloak.exemple.fr/realms/portail' }),
+    field('Identifiant du client', 'client_id', { type: 'text', value: sso.client_id || 'librechat' }),
+    field('Secret du client', 'client_secret', { type: 'password', value: '', autocomplete: 'new-password', placeholder: sso.secret_set ? 'enregistré : laisser vide pour le garder' : '' }),
+    check('Redirection automatique (aucun écran de connexion LibreChat)', 'auto_redirect', sso.auto_redirect),
+    check('Garder la connexion par e-mail et mot de passe', 'password_login', sso.password_login !== false),
+    field('Proxys devant LibreChat (bastion : 1)', 'proxy_hops', { type: 'number', min: '0', max: '2', value: String(sso.proxy_hops || 0) }),
+    el('button', { class: 'btn primary', type: 'submit', text: 'Enregistrer et appliquer' }));
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const g = (n) => f.elements[n];
+    status.textContent = '';
+    try {
+      const d = await api('/api/librechat/sso', { json: { enabled: g('enabled').checked, issuer: g('issuer').value.trim(), client_id: g('client_id').value.trim(), client_secret: g('client_secret').value,
+        auto_redirect: g('auto_redirect').checked, password_login: g('password_login').checked, proxy_hops: Number(g('proxy_hops').value || 0) } });
+      g('client_secret').value = '';
+      status.textContent = d.job ? 'Enregistré : LibreChat redémarre avec ces réglages.' : 'Enregistré.';
+      if (d.job) followJob(d.job);
+    } catch (e) { status.textContent = e.message; status.className = 'error small'; }
+  });
+  return el('div', { class: 'card-sub' }, el('h2', { text: 'Connexion unique (SSO)' }),
+    el('p', { class: 'muted small', text: 'LibreChat ne lit pas les en-têtes d\'identité du bastion : il ouvre sa propre session OpenID Connect sur le même fournisseur. Dans Keycloak, créez un client confidentiel avec l\'adresse de retour ci-dessous ; côté bastion, mode « OIDC délégué à l\'application » avec l\'adresse d\'entrée ci-dessous.' }),
+    kv([['Adresse de retour (Keycloak)', sso.redirect_uri || '-'], ['Adresse d\'entrée (bastion)', sso.entry_url || '-']]), f, status);
+}
 /* LibreChat : seconde interface de chat possible, à la place d'Open WebUI (état, adresse commune, mise à jour, arrêt, suppression). */
 function renderLibrechat(lc) {
   const url = lc.public_url ? lc.public_url + '/' : 'https://' + location.hostname + ':' + lc.tls_port + '/';
@@ -1552,7 +1583,8 @@ function renderLibrechat(lc) {
       btn('Mettre à jour', 'librechat-update'), lc.running ? btn('Redémarrer', 'librechat-restart') : null,
       lc.running ? btn('Arrêter', 'librechat-stop') : btn('Démarrer', 'librechat-start'),
       btn('Supprimer (garder les données)', 'librechat-remove', 'danger'), btn('Tout supprimer', 'librechat-purge', 'danger')),
-    el('p', { class: 'muted small', text: 'Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).' }));
+    el('p', { class: 'muted small', text: 'Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).' }),
+    librechatSsoCard(lc.sso || {}));
   for (const id of ['plugins', 'backends', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
   $('#webui-url').classList.remove('hidden');
   $('#webui-url-form').elements.url.value = lc.public_url || '';
@@ -1773,7 +1805,7 @@ $('#webui-pwd-form').addEventListener('submit', async (ev) => {
   } catch (e) { out.textContent = e.message; out.classList.add('error'); }
 });
 const KIND_INFO = { openwebui: 'Open WebUI : plugins, bibliothèque de documents, SearXNG, connexion unique et authentification par en-tête.',
-  librechat: 'LibreChat : agents, artefacts, MongoDB. Même adresse publique et même HTTPS ; mot de passe, SSO, recherche web et limites : à venir.' };
+  librechat: 'LibreChat : agents, artefacts, MongoDB. Même adresse publique et même HTTPS ; connexion unique (SSO) réglable après le déploiement ; mot de passe, recherche web et limites : à venir.' };
 $('#webui-form').elements.kind.addEventListener('change', (ev) => { $('#webui-kind-info').textContent = KIND_INFO[ev.target.value] || ''; });
 $('#webui-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
