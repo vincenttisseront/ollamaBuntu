@@ -79,6 +79,34 @@ E.update({
 "Téléchargement du modèle d'embedding nomic-embed-text": "Downloading the embedding model nomic-embed-text",
 })
 
+E.update({
+"Déploiement du service d'exécution de code": "Deploying the code execution service",
+"Mise à jour du service d'exécution de code": "Updating the code execution service",
+"Suppression du service d'exécution de code": "Removing the code execution service",
+"Suppression du service d'exécution de code et de ses données": "Removing the code execution service and its data",
+"Exécution de code : fichiers modifiés en retour (pptx, xlsx, docx)": "Code execution: modified files returned (pptx, xlsx, docx)",
+"Déploie sur ce serveur LibreCodeInterpreter (projet tiers, licence Apache 2.0) : trois conteneurs privés (API avec bac à sable nsjail, Redis, stockage Garage), joignables seulement depuis ce serveur. Le code est exécuté sans accès réseau, avec python-pptx, python-docx et openpyxl. Image de plusieurs Go, 10 Go libres nécessaires.": "Deploys LibreCodeInterpreter on this server (third-party project, Apache 2.0 licence): three private containers (API with nsjail sandbox, Redis, Garage storage), reachable only from this server. Code runs without network access, with python-pptx, python-docx and openpyxl. Image of several GB, 10 GB free required.",
+"Précautions : le conteneur de l'API demande la capacité SYS_ADMIN et AppArmor désactivé (nécessaires à son bac à sable), sans accès privilégié ni socket Docker. Le code écrit par le modèle s'y exécute : l'isolation est celle décrite par l'auteur, non auditée. L'image suit la branche « main » du projet. Non vérifié sur une vraie installation.": "Precautions: the API container needs the SYS_ADMIN capability and AppArmor disabled (required by its sandbox), without privileged access or Docker socket. Code written by the model runs in it: the isolation is the one described by the author, not audited. The image follows the project's “main” branch. Not verified on a real installation.",
+"Ensuite, dans LibreChat : créez un Agent, activez l'outil « Exécuter du code », choisissez le modèle OllamaBuntu, déposez le fichier et décrivez la modification. Un petit modèle appelle mal les outils : préférez un modèle plus capable.": "Then, in LibreChat: create an Agent, enable the “Execute code” tool, choose the OllamaBuntu model, upload the file and describe the change. A small model calls tools poorly: prefer a more capable model.",
+"Déployer le service d'exécution de code": "Deploy the code execution service",
+"Déployer le service d'exécution de code ?\nIl télécharge plusieurs Go et recrée LibreChat (données conservées).": "Deploy the code execution service?\nIt downloads several GB and recreates LibreChat (data kept).",
+"Relié à LibreChat": "Linked to LibreChat",
+"oui": "yes",
+"non (adresse saisie à la main)": "no (address entered by hand)",
+"Dans LibreChat : Agent > outil « Exécuter du code ». Les clés du service sont propres à ce serveur et jamais affichées.": "In LibreChat: Agent > “Execute code” tool. The service keys are specific to this server and never displayed.",
+"Ou un service externe d'exécution de code (adresse, facultatif)": "Or an external code execution service (address, optional)",
+"Clé du service externe": "External service key",
+"Supprimer (garder les fichiers)": "Remove (keep files)",
+"Service d'exécution de code prêt (127.0.0.1:8002, local à ce serveur).": "Code execution service ready (127.0.0.1:8002, local to this server).",
+"Le service d'exécution de code répond.": "The code execution service is responding.",
+"ERREUR : le service d'exécution de code ne répond pas. Dernières lignes de son journal :": "ERROR: the code execution service is not responding. Last lines of its log:",
+"Démarrage de Redis et du stockage": "Starting Redis and storage",
+"Démarrage du service d'exécution de code": "Starting the code execution service",
+"Attente du service (jusqu'à 3 minutes)...": "Waiting for the service (up to 3 minutes)...",
+"Le service d'exécution de code et ses données ont été supprimés.": "The code execution service and its data have been removed.",
+"impossible de détacher LibreChat : %s": "unable to detach LibreChat: %s",
+})
+
 P = [
 ("ERREUR : moins de 6 Go libres pour Docker \\((\\d+) Mo\\)\\.", "ERROR: less than 6 GB free for Docker ({1} MB)."),
 ("Téléchargement de l'image (.+)", "Downloading image {1}"),
@@ -86,4 +114,9 @@ P = [
 ("Conteneurs supprimés\\. Les conversations et comptes restent dans (.+)\\.", "Containers removed. Conversations and accounts remain in {1}."),
 ("ERREUR : configuration absente \\((.+)\\)\\.", "ERROR: configuration missing ({1})."),
 (r"Recherche dans les documents \(RAG local : base pgvector \+ modèle (.+)\)", "Document search (local RAG: pgvector database + model {1})"),
+(r"ERREUR : moins de 10 Go libres pour Docker \((\d+) Mo\) : l'image du service est volumineuse\.", "ERROR: less than 10 GB free for Docker ({1} MB): the service image is large."),
+(r"Téléchargement de l'image (.+) \(plusieurs Go\)", "Downloading image {1} (several GB)"),
+(r"Version de l'image : (.+)", "Image version: {1}"),
+(r"Conteneurs supprimés\. Les fichiers restent dans (.+)\.", "Containers removed. Files remain in {1}."),
+(r"impossible de détacher LibreChat : (.+)", "unable to detach LibreChat: {1}"),
 ]

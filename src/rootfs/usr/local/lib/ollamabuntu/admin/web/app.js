@@ -1570,6 +1570,30 @@ function librechatSsoCard(sso) {
     kv([['Adresse de retour (Keycloak)', sso.redirect_uri || '-'], ['Adresse d\'entrée (bastion)', sso.entry_url || '-']]),
     el('p', { class: 'small warn', text: 'Attention : si l\'adresse e-mail de l\'administrateur du déploiement est la même que celle de votre compte SSO, LibreChat refuse la connexion (« registered with local provider »). Supprimez d\'abord ce compte local dans « Comptes » ci-dessous.' }), f, status);
 }
+/* LibreChat : service d'exécution de code local (LibreCodeInterpreter), pour recevoir un pptx, xlsx ou docx modifié. */
+function librechatCodeBlock(fl) {
+  const c = fl.code || {};
+  const btn = (label, act, cls) => el('button', { class: 'btn ' + (cls || ''), type: 'button', text: label, onclick: () => webuiAction(act, label) });
+  const box = el('div', { class: 'card-sub' }, el('h3', { text: 'Exécution de code : fichiers modifiés en retour (pptx, xlsx, docx)' }));
+  if (!c.deployed) {
+    box.append(el('p', { class: 'muted small', text: 'Déploie sur ce serveur LibreCodeInterpreter (projet tiers, licence Apache 2.0) : trois conteneurs privés (API avec bac à sable nsjail, Redis, stockage Garage), joignables seulement depuis ce serveur. Le code est exécuté sans accès réseau, avec python-pptx, python-docx et openpyxl. Image de plusieurs Go, 10 Go libres nécessaires.' }),
+      el('p', { class: 'small warn', text: 'Précautions : le conteneur de l\'API demande la capacité SYS_ADMIN et AppArmor désactivé (nécessaires à son bac à sable), sans accès privilégié ni socket Docker. Le code écrit par le modèle s\'y exécute : l\'isolation est celle décrite par l\'auteur, non auditée. L\'image suit la branche « main » du projet. Non vérifié sur une vraie installation.' }),
+      el('p', { class: 'muted small', text: 'Ensuite, dans LibreChat : créez un Agent, activez l\'outil « Exécuter du code », choisissez le modèle OllamaBuntu, déposez le fichier et décrivez la modification. Un petit modèle appelle mal les outils : préférez un modèle plus capable.' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', text: 'Déployer le service d\'exécution de code', onclick: async (ev) => {
+        if (!(await ask('Déployer le service d\'exécution de code ?\nIl télécharge plusieurs Go et recrée LibreChat (données conservées).'))) return;
+        ev.target.disabled = true;
+        try { const d = await api('/api/librechat/code/deploy', { json: {} }); followJob(d.job); } catch (e) { fail(e.message); ev.target.disabled = false; }
+      } })));
+    return box;
+  }
+  box.append(el('div', { class: 'big' }, pill(c.running ? (c.healthy ? 'en service' : 'démarrage...') : 'arrêté', c.running && c.healthy ? 'ok' : 'warn')),
+    kv([['Conteneur', c.container || 'absent'], ['Démarré le', c.started || '-'], ['Relié à LibreChat', fl.code_local ? 'oui' : 'non (adresse saisie à la main)']]),
+    el('div', { class: 'row' }, btn('Mettre à jour', 'codeinterp-update'), c.running ? btn('Redémarrer', 'codeinterp-restart') : null,
+      c.running ? btn('Arrêter', 'codeinterp-stop') : btn('Démarrer', 'codeinterp-start'),
+      btn('Supprimer (garder les fichiers)', 'codeinterp-remove', 'danger'), btn('Tout supprimer', 'codeinterp-purge', 'danger')),
+    el('p', { class: 'muted small', text: 'Dans LibreChat : Agent > outil « Exécuter du code ». Les clés du service sont propres à ce serveur et jamais affichées.' }));
+  return box;
+}
 /* LibreChat : fichiers (types et tailles, recherche dans les documents, service d'exécution de code). */
 function librechatFilesCard(fl) {
   const status = el('p', { class: 'muted small', role: 'status' });
@@ -1577,8 +1601,8 @@ function librechatFilesCard(fl) {
   f.append(
     el('label', {}, el('span', { text: 'Taille maximale par fichier (Mo)' }), el('input', { name: 'max_mb', type: 'number', min: '1', max: '2000', value: String(fl.max_mb || 100) })),
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'rag', checked: fl.rag || null }), el('span', { text: 'Recherche dans les documents (RAG local : base pgvector + modèle ' + (fl.embed_model || 'nomic-embed-text') + ')' })),
-    el('label', {}, el('span', { text: 'Service d\'exécution de code (adresse, facultatif)' }), el('input', { name: 'code_url', type: 'url', value: fl.code_url || '', placeholder: 'http://127.0.0.1:8002' })),
-    el('label', {}, el('span', { text: 'Clé du service d\'exécution de code' }), el('input', { name: 'code_key', type: 'password', value: '', autocomplete: 'new-password', placeholder: fl.code_key_set ? 'enregistrée : laisser vide pour la garder' : '' })),
+    el('label', {}, el('span', { text: 'Ou un service externe d\'exécution de code (adresse, facultatif)' }), el('input', { name: 'code_url', type: 'url', value: fl.code_url || '', placeholder: 'https://exemple.fr:8000' })),
+    el('label', {}, el('span', { text: 'Clé du service externe' }), el('input', { name: 'code_key', type: 'password', value: '', autocomplete: 'new-password', placeholder: fl.code_key_set ? 'enregistrée : laisser vide pour la garder' : '' })),
     el('button', { class: 'btn primary', type: 'submit', text: 'Enregistrer et appliquer' }));
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -1592,8 +1616,7 @@ function librechatFilesCard(fl) {
   });
   return el('div', { class: 'card-sub' }, el('h2', { text: 'Fichiers' }),
     el('p', { class: 'muted small', text: 'Tous les types de fichiers peuvent être déposés ; le texte des pdf, docx, xlsx, pptx, csv et du code est extrait pour le modèle. La recherche dans les documents (RAG) ajoute deux conteneurs locaux et permet de poser des questions sur de gros fichiers ; elle télécharge le modèle d\'embedding une fois.' }),
-    el('p', { class: 'small warn', text: 'Obtenir un fichier modifié en retour (pptx, xlsx, docx) demande un service d\'exécution de code compatible avec LibreChat. LibreChat n\'en fournit pas d\'auto-hébergeable (le sien est un service externe payant) : indiquez ici l\'adresse d\'un service que vous hébergez vous-même. La console ne l\'installe pas ; son bon fonctionnement n\'est pas vérifié.' }),
-    f, status);
+    f, status, librechatCodeBlock(fl));
 }
 /* LibreChat : rôle d'un compte, suppression du compte local qui bloque une connexion SSO de même e-mail. */
 function librechatAccountsCard() {

@@ -244,6 +244,10 @@ exit $rc
     "librechat-apply": ("Application de la configuration de LibreChat", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh apply\n"),
     "librechat-update": ("Mise à jour de LibreChat", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh update\n"),
     "librechat-remove": ("Suppression des conteneurs LibreChat", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh remove\n"),
+    "codeinterp-install": ("Déploiement du service d'exécution de code", "/bin/bash /usr/local/lib/ollamabuntu/codeinterp.sh install || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh apply\n"),
+    "codeinterp-update": ("Mise à jour du service d'exécution de code", "exec /bin/bash /usr/local/lib/ollamabuntu/codeinterp.sh update\n"),
+    "codeinterp-remove": ("Suppression du service d'exécution de code", "/bin/bash /usr/local/lib/ollamabuntu/codeinterp.sh remove || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh apply\n"),
+    "codeinterp-purge": ("Suppression du service d'exécution de code et de ses données", "/bin/bash /usr/local/lib/ollamabuntu/codeinterp.sh purge || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh apply\n"),
     "librechat-purge": ("Suppression de LibreChat et de ses données", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh purge\n"),
 })
 
@@ -2585,7 +2589,7 @@ def set_publication(data):
                 port = int(data["port"])
             except (TypeError, ValueError):
                 raise ValueError("port invalide")
-            reserved = {11400, HTTPS_PORT, 3000, librechat.PORT, librechat.MONGO_PORT, int(os.environ.get("OB_WEBUI_TLS_PORT", "8443"))} | \
+            reserved = {11400, HTTPS_PORT, 3000, librechat.PORT, librechat.MONGO_PORT, librechat.RAG_PORT, librechat.VECTOR_PORT, librechat.CODE_PORT, int(os.environ.get("OB_WEBUI_TLS_PORT", "8443"))} | \
                        {int(p["port"]) for p in load_pools()} | set(range(POOL_BASE_PORT, POOL_BASE_PORT + 100))
             if not 1024 <= port <= 65535 or port in reserved:
                 raise ValueError("port %s indisponible (1024-65535, hors ports de la console, d'Open WebUI et des instances Ollama)" % data["port"])
@@ -2801,6 +2805,10 @@ def split_nets(nets):
 
 def webui_deployed():
     return os.path.exists(os.path.join(ETC, "open-webui.env"))
+
+
+def codeinterp_deployed():
+    return os.path.exists(os.path.join(ETC, "codeinterp.env"))
 
 
 def librechat_deployed():
@@ -8244,7 +8252,8 @@ def librechat_write_env(sec=None, registration=None):
         sec.setdefault(k, v)
     if registration is None:
         registration = cur.get("ALLOW_REGISTRATION", "false") == "true"
-    extra = dict(librechat.sso_env(librechat_sso_load()), **librechat.files_env(librechat_files_load()))
+    ckey = librechat.parse_env(read_text(librechat.CODE_ENV_FILE)).get("API_KEY") if codeinterp_deployed() else None
+    extra = dict(librechat.sso_env(librechat_sso_load()), **librechat.files_env(librechat_files_load(), ckey))
     atomic_write(LIBRECHAT_ENV, librechat.env_text(sec, librechat_origin(), registration, extra), 0o600)
     return sec
 
@@ -8260,9 +8269,49 @@ def librechat_files_load():
         return dict(librechat.FILES_DEFAULT)
 
 
+def codeinterp_status():
+    st = {"deployed": codeinterp_deployed(), "container": None, "running": False, "healthy": False}
+    if st["deployed"] and shutil.which("docker"):
+        out = run(["docker", "inspect", "--format", "{{.State.Status}}|{{.Config.Image}}|{{.State.StartedAt}}", librechat.CODE_API_NAME], timeout=15).strip()
+        if out.count("|") == 2:
+            status_, image, started = out.split("|")
+            st.update(container=status_, running=status_ == "running", image=image, started=started[:19].replace("T", " "))
+        if st["running"]:
+            try:
+                st["healthy"] = http_get("http://127.0.0.1:%d/health" % librechat.CODE_PORT, timeout=4)[0] == 200
+            except (OSError, ValueError):
+                st["healthy"] = False
+    return st
+
+
+def codeinterp_deploy():
+    """Crée les secrets (une fois), relie LibreChat au service local, lance l'installation puis la recréation de LibreChat."""
+    if not librechat_deployed():
+        raise LookupError("LibreChat n'est pas déployé.")
+    if not codeinterp_deployed():
+        atomic_write(librechat.CODE_ENV_FILE, librechat.code_env_text(librechat.code_secrets()), 0o600)
+    conf = librechat.files_clean({"code_local": True}, librechat_files_load())
+    atomic_write(LIBRECHAT_FILES, json.dumps(conf), 0o600)
+    librechat_write_env()
+    return start_job("codeinterp-install")
+
+
+def codeinterp_unlink():
+    """Avant la suppression du service : LibreChat n'est plus relié à lui (la tâche recrée ensuite LibreChat)."""
+    conf = librechat.files_clean({"code_local": False}, librechat_files_load())
+    atomic_write(LIBRECHAT_FILES, json.dumps(conf), 0o600)
+    if os.path.exists(librechat.CODE_ENV_FILE):
+        os.rename(librechat.CODE_ENV_FILE, librechat.CODE_ENV_FILE + ".old")   # librechat_write_env ne voit plus de clé
+    try:
+        librechat_write_env()
+    finally:
+        if os.path.exists(librechat.CODE_ENV_FILE + ".old"):
+            os.rename(librechat.CODE_ENV_FILE + ".old", librechat.CODE_ENV_FILE)
+
+
 def librechat_files_view():
     c = librechat_files_load()
-    return {"max_mb": c["max_mb"], "rag": c["rag"], "code_url": c["code_url"], "code_key_set": bool(c["code_key"]), "embed_model": librechat.EMBED_MODEL}
+    return {"max_mb": c["max_mb"], "rag": c["rag"], "code_local": c["code_local"], "code": codeinterp_status(), "code_url": c["code_url"], "code_key_set": bool(c["code_key"]), "embed_model": librechat.EMBED_MODEL}
 
 
 def librechat_write_files(conf):
@@ -8282,6 +8331,8 @@ def librechat_files_save(data):
     """Enregistre les réglages de fichiers puis recrée LibreChat (données conservées). Renvoie l'identifiant de tâche."""
     if not librechat_deployed():
         raise LookupError("LibreChat n'est pas déployé.")
+    if str((data or {}).get("code_url") or "").strip():   # une adresse saisie remplace le service local
+        data = dict(data, code_local=False)
     conf = librechat.files_clean(data, librechat_files_load())
     atomic_write(LIBRECHAT_FILES, json.dumps(conf), 0o600)
     librechat_write_env()
@@ -9234,6 +9285,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 f = librechat_files_load()
                 print("fichiers LibreChat : %d Mo, RAG %s, exécution de code %s (par %s)" % (f["max_mb"], "oui" if f["rag"] else "non", "oui" if f["code_url"] else "non", user), flush=True)
                 return self.send_json(200, {"ok": True, "job": job, "files": librechat_files_view()})
+            if path == "/api/librechat/code/deploy":
+                try:
+                    job = codeinterp_deploy()
+                except LookupError as e:
+                    return self.send_json(404, {"error": str(e)})
+                except (OSError, ValueError, subprocess.SubprocessError) as e:
+                    return self.send_json(500, {"error": "impossible de lancer le déploiement : %s" % e})
+                print("déploiement du service d'exécution de code demandé par %s" % user, flush=True)
+                return self.send_json(200, {"job": job})
             if path == "/api/librechat/account":
                 act = str(data.get("action", ""))
                 try:
@@ -9458,6 +9518,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, {"job": start_job(act, script)})
             except (OSError, subprocess.SubprocessError) as e:
                 return self.send_json(500, {"error": "impossible de lancer la tâche : %s" % e})
+        if act in ("codeinterp-remove", "codeinterp-purge"):
+            try:
+                codeinterp_unlink()
+            except (OSError, ValueError) as e:
+                return self.send_json(500, {"error": "impossible de détacher LibreChat : %s" % e})
+        if act in ("codeinterp-start", "codeinterp-stop", "codeinterp-restart"):
+            r = subprocess.run(["/bin/bash", "/usr/local/lib/ollamabuntu/codeinterp.sh", act.split("-")[1]], capture_output=True, text=True, timeout=180)
+            if r.returncode != 0:
+                return self.send_json(500, {"error": (r.stderr or r.stdout).strip()[:300] or "échec"})
+            return self.send_json(200, {"ok": True})
         if act in JOBS:
             try:
                 return self.send_json(200, {"job": start_job(act)})

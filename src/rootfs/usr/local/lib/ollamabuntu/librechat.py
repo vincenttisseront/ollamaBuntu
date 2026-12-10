@@ -199,7 +199,7 @@ RAG_NAME = "librechat-rag"
 VECTOR_NAME = "librechat-vectordb"
 RAG_ENV_FILE = "/etc/ollamabuntu/librechat-rag.env"
 EMBED_MODEL = "nomic-embed-text"
-FILES_DEFAULT = {"max_mb": 100, "rag": False, "code_url": "", "code_key": ""}
+FILES_DEFAULT = {"max_mb": 100, "rag": False, "code_local": False, "code_url": "", "code_key": ""}
 
 
 def files_clean(data, cur=None):
@@ -220,19 +220,30 @@ def files_clean(data, cur=None):
         key = ""
     if key and not re.fullmatch(r"[\x21-\x7e]{1,256}", key):
         raise ValueError("clé du service d'exécution de code invalide")
-    return {"max_mb": mb, "rag": bool(data.get("rag", cur["rag"])), "code_url": url, "code_key": key}
+    local = bool(data.get("code_local", cur["code_local"]))
+    if local:   # le service local du serveur remplace une adresse saisie à la main
+        url, key = "", ""
+    return {"max_mb": mb, "rag": bool(data.get("rag", cur["rag"])), "code_local": local, "code_url": url, "code_key": key}
 
 
-def files_env(conf):
-    """Variables LibreChat pour ces réglages."""
+def files_env(conf, local_code_key=None):
+    """Variables LibreChat pour ces réglages. local_code_key : clé du service d'exécution de code déployé par la console (None s'il n'existe pas).
+    Le code s'exécute par les agents de LibreChat : le point d'accès « agents » est activé en même temps. LibreChat n'envoie plus d'en-tête
+    x-api-key : la clé est donnée comme identifiant de l'adresse (http://clé@hôte), que LibreChat transforme en authentification HTTP Basic,
+    ce que le service accepte. L'adresse est sans /v1 (le service répond sur /exec et /upload)."""
     conf = dict(FILES_DEFAULT, **(conf or {}))
     out = {}
     if conf["rag"]:
         out["RAG_API_URL"] = "http://127.0.0.1:%d" % RAG_PORT
-    if conf["code_url"]:
+    if conf["code_local"] and local_code_key:
+        out["LIBRECHAT_CODE_BASEURL"] = "http://%s@127.0.0.1:%d" % (local_code_key, CODE_PORT)
+        out["LIBRECHAT_CODE_API_KEY"] = local_code_key
+    elif conf["code_url"]:
         out["LIBRECHAT_CODE_BASEURL"] = conf["code_url"]
         if conf["code_key"]:
             out["LIBRECHAT_CODE_API_KEY"] = conf["code_key"]
+    if "LIBRECHAT_CODE_BASEURL" in out:
+        out["ENDPOINTS"] = "custom,agents"
     return out
 
 
@@ -244,3 +255,23 @@ def rag_env_text(pg_password, jwt_secret):
                       "VECTOR_DB_TYPE=pgvector", "DB_HOST=127.0.0.1", "DB_PORT=%d" % VECTOR_PORT, "POSTGRES_DB=librechat_rag",
                       "POSTGRES_USER=librechat", "POSTGRES_PASSWORD=" + pg_password, "EMBEDDINGS_PROVIDER=ollama",
                       "OLLAMA_BASE_URL=http://127.0.0.1:11434", "EMBEDDINGS_MODEL=" + EMBED_MODEL, "JWT_SECRET=" + jwt_secret]) + "\n"
+
+
+# ---------------------------------------------------------------- service d'exécution de code déployé par la console (LibreCodeInterpreter)
+CODE_PORT = 8002
+CODE_ENV_FILE = "/etc/ollamabuntu/codeinterp.env"
+CODE_API_NAME = "ob-code-api"
+CODE_KEYS = ("API_KEY", "MASTER_API_KEY", "REDIS_PASSWORD", "S3_ACCESS_KEY", "S3_SECRET_KEY", "GARAGE_RPC_SECRET")
+
+
+def code_secrets():
+    """Secrets du service : clés d'API en hexadécimal (sans caractère spécial : elles vont dans une adresse), clé S3 au format Garage (GK + 24 hex)."""
+    return {"API_KEY": secrets.token_hex(24), "MASTER_API_KEY": secrets.token_hex(24), "REDIS_PASSWORD": secrets.token_hex(24),
+            "S3_ACCESS_KEY": "GK" + secrets.token_hex(12), "S3_SECRET_KEY": secrets.token_hex(32), "GARAGE_RPC_SECRET": secrets.token_hex(32)}
+
+
+def code_env_text(sec):
+    for k in CODE_KEYS:
+        if not re.fullmatch(r"[0-9a-zA-Z]{24,64}", str(sec.get(k, ""))):
+            raise ValueError("secret %s absent ou invalide" % k)
+    return "# Service d'exécution de code (géré par la console OllamaBuntu)\n" + "".join("%s=%s\n" % (k, sec[k]) for k in CODE_KEYS)
