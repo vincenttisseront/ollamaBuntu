@@ -92,6 +92,26 @@ ok(server.librechat_status()["sso"]["enabled"] is True and "/api/librechat/sso" 
 server.librechat_sso_save({"enabled": False})
 env2 = L.parse_env(open(server.LIBRECHAT_ENV).read())
 ok("OPENID_ISSUER" not in env2 and env2["ALLOW_SOCIAL_LOGIN"] == "false" and env2["ALLOW_EMAIL_LOGIN"] == "true", "SSO désactivé : variables retirées, connexion par e-mail rétablie")
+# comptes : mongosh dans le conteneur MongoDB
+ev = L.account_eval("Vincent.T@ar-systems.fr", "delete-local")
+ok('"vincent.t@ar-systems.fr"' in ev and "provider:'local'" in ev and "deleteOne" in ev, "comptes : suppression limitée aux comptes locaux, e-mail en minuscules")
+ok("role:'ADMIN'" in L.account_eval("a@b.fr", "admin") and "role:'USER'" in L.account_eval("a@b.fr", "user"), "comptes : rôle ADMIN / USER")
+for bad in ("a@b.fr'});db.dropDatabase();//", "x y@b.fr", "pas-un-mail", ""):
+    ok(raises(ValueError, L.account_eval, bad, "admin") is not None, "comptes : e-mail refusé %r" % bad[:20])
+ok(raises(ValueError, L.account_eval, "a@b.fr", "root") is not None, "comptes : action inconnue refusée")
+CALLS = []
+class R:
+    def __init__(s, rc, out="", err=""): s.returncode, s.stdout, s.stderr = rc, out, err
+RES = [R(0, '{"found":1,"changed":1}\n')]
+server.subprocess.run = lambda cmd, **k: CALLS.append(cmd) or RES[0]
+server.librechat_account("a@b.fr", "admin")
+ok(CALLS[0][:5] == ["docker", "exec", "librechat-mongodb", "mongosh", "--quiet"] and "LibreChat" in CALLS[0], "comptes : mongosh exécuté dans le conteneur MongoDB, sans shell")
+RES[0] = R(0, '{"found":0,"changed":0}\n')
+ok("Aucun compte" in (raises(LookupError, server.librechat_account, "a@b.fr", "admin") or ""), "comptes : compte inconnu = LookupError")
+RES[0] = R(0, '{"found":1,"changed":0}\n')
+ok("pas un compte local" in (raises(LookupError, server.librechat_account, "a@b.fr", "delete-local") or ""), "comptes : suppression refusée si le compte n'est pas local")
+RES[0] = R(1, "", "MongoNetworkError")
+ok("MongoDB" in (raises(RuntimeError, server.librechat_account, "a@b.fr", "admin") or ""), "comptes : erreur MongoDB remontée")
 os.remove(server.LIBRECHAT_ENV)
 open(os.path.join(ETC, "open-webui.env"), "w").write("X=1\n")
 ok(server.chat_kind() == "openwebui" and server.chat_port() == server.WEBUI_PORT and any(p["service"].startswith("Open WebUI") for p in server.firewall_ports({})), "Open WebUI seul : comportement inchangé")

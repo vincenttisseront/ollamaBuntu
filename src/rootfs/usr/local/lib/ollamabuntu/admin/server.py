@@ -8288,6 +8288,25 @@ def librechat_configure(email, password, name):
     atomic_write(librechat.ADMIN_FILE, admin, 0o600)
 
 
+def librechat_account(email, action):
+    """Rôle d'un compte LibreChat, ou suppression du compte local qui bloque le SSO, directement dans MongoDB (mongosh)."""
+    expr = librechat.account_eval(email, action)
+    if not librechat_deployed():
+        raise LookupError("LibreChat n'est pas déployé.")
+    r = subprocess.run(["docker", "exec", librechat.DB_NAME, "mongosh", "--quiet", "LibreChat", "--eval", expr], capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        raise RuntimeError("MongoDB : %s" % ((r.stderr or r.stdout).strip()[:300] or "échec"))
+    try:
+        res = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        raise RuntimeError("réponse inattendue de MongoDB")
+    if not res.get("found"):
+        raise LookupError("Aucun compte LibreChat avec cette adresse (il est créé à la première connexion).")
+    if not res.get("changed"):
+        raise LookupError("Aucun changement : le compte n'est pas un compte local." if action == "delete-local" else "Aucun changement : le compte a déjà ce rôle.")
+    return res
+
+
 def librechat_status():
     st = {"docker": bool(shutil.which("docker")), "configured": librechat_deployed(), "container": None, "running": False,
           "tls_port": WEBUI_TLS_PORT, "public_url": chat_public_url(), "origin": librechat_origin() if librechat_deployed() else None,
@@ -9162,6 +9181,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200, webui_sso_test(data))
                 except ValueError as e:
                     return self.send_json(400, {"error": str(e)})
+            if path == "/api/librechat/account":
+                act = str(data.get("action", ""))
+                try:
+                    librechat_account(str(data.get("email", "")), act)
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
+                except LookupError as e:
+                    return self.send_json(404, {"error": str(e)})
+                except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+                    return self.send_json(502, {"error": str(e)})
+                print("compte LibreChat %s : %s (par %s)" % (str(data.get("email", ""))[:80], act, user), flush=True)
+                return self.send_json(200, {"ok": True})
             if path == "/api/librechat/deploy":
                 try:
                     librechat_configure(str(data.get("email", "")).strip(), str(data.get("password", "")), str(data.get("name", "")))

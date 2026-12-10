@@ -37,6 +37,27 @@ E = {
 "Configuration appliquée.": "Configuration applied.",
 "LibreChat et toutes ses données ont été supprimés.": "LibreChat and all its data have been removed.",
 }
+E.update({
+"Comptes": "Accounts",
+"Compte (e-mail)": "Account (e-mail)",
+"Action": "Action",
+"Passer administrateur": "Make administrator",
+"Passer utilisateur": "Make user",
+"Supprimer le compte local (pour permettre le SSO)": "Delete the local account (to allow SSO)",
+"Appliquer": "Apply",
+"Compte local supprimé : connectez-vous par SSO.": "Local account deleted: sign in with SSO.",
+"Rôle modifié (reconnectez-vous pour qu'il soit pris en compte).": "Role changed (sign in again for it to take effect).",
+"Un compte créé par e-mail et mot de passe (dont l'administrateur du déploiement) bloque la connexion SSO de même adresse. Supprimez-le, puis connectez-vous par SSO : le compte est recréé sans droits, et vous pouvez le passer administrateur ici. Le compte doit déjà exister pour changer son rôle.": "An account created with e-mail and password (including the deployment administrator) blocks SSO sign-in with the same address. Delete it, then sign in with SSO: the account is recreated without rights, and you can make it administrator here. The account must already exist to change its role.",
+"Attention : si l'adresse e-mail de l'administrateur du déploiement est la même que celle de votre compte SSO, LibreChat refuse la connexion (« registered with local provider »). Supprimez d'abord ce compte local dans « Comptes » ci-dessous.": "Warning: if the deployment administrator's e-mail is the same as your SSO account's, LibreChat refuses the sign-in (“registered with local provider”). Delete this local account first in “Accounts” below.",
+"Adresse e-mail invalide.": "Invalid e-mail address.",
+"Action inconnue.": "Unknown action.",
+"LibreChat n'est pas déployé.": "LibreChat is not deployed.",
+"Aucun compte LibreChat avec cette adresse (il est créé à la première connexion).": "No LibreChat account with this address (it is created at first sign-in).",
+"Aucun changement : le compte n'est pas un compte local.": "No change: the account is not a local account.",
+"Aucun changement : le compte a déjà ce rôle.": "No change: the account already has this role.",
+"réponse inattendue de MongoDB": "unexpected MongoDB response",
+})
+
 P = [
 ("ERREUR : moins de 6 Go libres pour Docker \\((\\d+) Mo\\)\\.", "ERROR: less than 6 GB free for Docker ({1} MB)."),
 ("Téléchargement de l'image (.+)", "Downloading image {1}"),

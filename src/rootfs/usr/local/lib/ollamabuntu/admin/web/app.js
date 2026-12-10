@@ -1567,7 +1567,30 @@ function librechatSsoCard(sso) {
   });
   return el('div', { class: 'card-sub' }, el('h2', { text: 'Connexion unique (SSO)' }),
     el('p', { class: 'muted small', text: 'LibreChat ne lit pas les en-têtes d\'identité du bastion : il ouvre sa propre session OpenID Connect sur le même fournisseur. Dans Keycloak, créez un client confidentiel avec l\'adresse de retour ci-dessous ; côté bastion, mode « OIDC délégué à l\'application » avec l\'adresse d\'entrée ci-dessous.' }),
-    kv([['Adresse de retour (Keycloak)', sso.redirect_uri || '-'], ['Adresse d\'entrée (bastion)', sso.entry_url || '-']]), f, status);
+    kv([['Adresse de retour (Keycloak)', sso.redirect_uri || '-'], ['Adresse d\'entrée (bastion)', sso.entry_url || '-']]),
+    el('p', { class: 'small warn', text: 'Attention : si l\'adresse e-mail de l\'administrateur du déploiement est la même que celle de votre compte SSO, LibreChat refuse la connexion (« registered with local provider »). Supprimez d\'abord ce compte local dans « Comptes » ci-dessous.' }), f, status);
+}
+/* LibreChat : rôle d'un compte, suppression du compte local qui bloque une connexion SSO de même e-mail. */
+function librechatAccountsCard() {
+  const status = el('p', { class: 'muted small', role: 'status' });
+  const f = el('form', { class: 'form-grid', autocomplete: 'off' });
+  f.append(el('label', {}, el('span', { text: 'Compte (e-mail)' }), el('input', { name: 'email', type: 'email', required: true, placeholder: 'prenom.nom@entreprise.com' })),
+    el('label', {}, el('span', { text: 'Action' }), el('select', { name: 'action' },
+      el('option', { value: 'admin', text: 'Passer administrateur' }), el('option', { value: 'user', text: 'Passer utilisateur' }),
+      el('option', { value: 'delete-local', text: 'Supprimer le compte local (pour permettre le SSO)' }))),
+    el('button', { class: 'btn primary', type: 'submit', text: 'Appliquer' }));
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const email = f.elements.email.value.trim(), action = f.elements.action.value;
+    status.className = 'muted small'; status.textContent = '';
+    if (action === 'delete-local' && !(await ask('Supprimer le compte local ' + email + ' ?\nSes conversations ne seront plus rattachées à un compte. Il sera recréé par la connexion SSO.'))) return;
+    try {
+      await api('/api/librechat/account', { json: { email, action } });
+      status.className = 'okmsg small'; status.textContent = action === 'delete-local' ? 'Compte local supprimé : connectez-vous par SSO.' : 'Rôle modifié (reconnectez-vous pour qu\'il soit pris en compte).';
+    } catch (e) { status.className = 'error small'; status.textContent = e.message; }
+  });
+  return el('div', { class: 'card-sub' }, el('h2', { text: 'Comptes' }),
+    el('p', { class: 'muted small', text: 'Un compte créé par e-mail et mot de passe (dont l\'administrateur du déploiement) bloque la connexion SSO de même adresse. Supprimez-le, puis connectez-vous par SSO : le compte est recréé sans droits, et vous pouvez le passer administrateur ici. Le compte doit déjà exister pour changer son rôle.' }), f, status);
 }
 /* LibreChat : seconde interface de chat possible, à la place d'Open WebUI (état, adresse commune, mise à jour, arrêt, suppression). */
 function renderLibrechat(lc) {
@@ -1584,7 +1607,7 @@ function renderLibrechat(lc) {
       lc.running ? btn('Arrêter', 'librechat-stop') : btn('Démarrer', 'librechat-start'),
       btn('Supprimer (garder les données)', 'librechat-remove', 'danger'), btn('Tout supprimer', 'librechat-purge', 'danger')),
     el('p', { class: 'muted small', text: 'Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).' }),
-    librechatSsoCard(lc.sso || {}));
+    librechatSsoCard(lc.sso || {}), librechatAccountsCard());
   for (const id of ['plugins', 'backends', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
   $('#webui-url').classList.remove('hidden');
   $('#webui-url-form').elements.url.value = lc.public_url || '';

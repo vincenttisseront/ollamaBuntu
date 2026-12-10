@@ -157,3 +157,26 @@ def sso_env(conf):
     if conf["auto_redirect"]:
         out["OPENID_AUTO_REDIRECT"] = "true"
     return out
+
+
+# ---------------------------------------------------------------- comptes (via mongosh dans le conteneur MongoDB)
+ACCOUNT_ACTIONS = ("admin", "user", "delete-local")
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
+
+
+def account_eval(email, action):
+    """Expression mongosh : promouvoir (admin) ou rétrograder (user) un compte, ou supprimer un compte LOCAL (celui qui bloque une connexion SSO
+    de même e-mail). Renvoie un JSON {"found": n, "changed": n}. L'e-mail est validé puis inséré en JSON : aucune injection possible."""
+    import json
+    email = str(email or "").strip().lower()
+    if not EMAIL_RE.match(email):
+        raise ValueError("Adresse e-mail invalide.")
+    if action not in ACCOUNT_ACTIONS:
+        raise ValueError("Action inconnue.")
+    e = json.dumps(email)
+    if action == "delete-local":
+        body = "var f=db.users.countDocuments({email:%s}); var r=db.users.deleteOne({email:%s,provider:'local'}); print(JSON.stringify({found:f,changed:r.deletedCount}));" % (e, e)
+    else:
+        role = "ADMIN" if action == "admin" else "USER"
+        body = "var f=db.users.countDocuments({email:%s}); var r=db.users.updateOne({email:%s},{$set:{role:'%s'}}); print(JSON.stringify({found:f,changed:r.modifiedCount}));" % (e, e, role)
+    return body
