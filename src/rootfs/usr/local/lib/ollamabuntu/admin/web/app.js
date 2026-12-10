@@ -1570,6 +1570,31 @@ function librechatSsoCard(sso) {
     kv([['Adresse de retour (Keycloak)', sso.redirect_uri || '-'], ['Adresse d\'entrée (bastion)', sso.entry_url || '-']]),
     el('p', { class: 'small warn', text: 'Attention : si l\'adresse e-mail de l\'administrateur du déploiement est la même que celle de votre compte SSO, LibreChat refuse la connexion (« registered with local provider »). Supprimez d\'abord ce compte local dans « Comptes » ci-dessous.' }), f, status);
 }
+/* LibreChat : fichiers (types et tailles, recherche dans les documents, service d'exécution de code). */
+function librechatFilesCard(fl) {
+  const status = el('p', { class: 'muted small', role: 'status' });
+  const f = el('form', { class: 'form-grid', autocomplete: 'off' });
+  f.append(
+    el('label', {}, el('span', { text: 'Taille maximale par fichier (Mo)' }), el('input', { name: 'max_mb', type: 'number', min: '1', max: '2000', value: String(fl.max_mb || 100) })),
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'rag', checked: fl.rag || null }), el('span', { text: 'Recherche dans les documents (RAG local : base pgvector + modèle ' + (fl.embed_model || 'nomic-embed-text') + ')' })),
+    el('label', {}, el('span', { text: 'Service d\'exécution de code (adresse, facultatif)' }), el('input', { name: 'code_url', type: 'url', value: fl.code_url || '', placeholder: 'http://127.0.0.1:8002' })),
+    el('label', {}, el('span', { text: 'Clé du service d\'exécution de code' }), el('input', { name: 'code_key', type: 'password', value: '', autocomplete: 'new-password', placeholder: fl.code_key_set ? 'enregistrée : laisser vide pour la garder' : '' })),
+    el('button', { class: 'btn primary', type: 'submit', text: 'Enregistrer et appliquer' }));
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    status.className = 'muted small'; status.textContent = '';
+    try {
+      const d = await api('/api/librechat/files', { json: { max_mb: Number(f.elements.max_mb.value || 100), rag: f.elements.rag.checked, code_url: f.elements.code_url.value.trim(), code_key: f.elements.code_key.value } });
+      f.elements.code_key.value = '';
+      status.className = 'okmsg small'; status.textContent = 'Enregistré : LibreChat est recréé (voir la tâche).';
+      if (d.job) followJob(d.job);
+    } catch (e) { status.className = 'error small'; status.textContent = e.message; }
+  });
+  return el('div', { class: 'card-sub' }, el('h2', { text: 'Fichiers' }),
+    el('p', { class: 'muted small', text: 'Tous les types de fichiers peuvent être déposés ; le texte des pdf, docx, xlsx, pptx, csv et du code est extrait pour le modèle. La recherche dans les documents (RAG) ajoute deux conteneurs locaux et permet de poser des questions sur de gros fichiers ; elle télécharge le modèle d\'embedding une fois.' }),
+    el('p', { class: 'small warn', text: 'Obtenir un fichier modifié en retour (pptx, xlsx, docx) demande un service d\'exécution de code compatible avec LibreChat. LibreChat n\'en fournit pas d\'auto-hébergeable (le sien est un service externe payant) : indiquez ici l\'adresse d\'un service que vous hébergez vous-même. La console ne l\'installe pas ; son bon fonctionnement n\'est pas vérifié.' }),
+    f, status);
+}
 /* LibreChat : rôle d'un compte, suppression du compte local qui bloque une connexion SSO de même e-mail. */
 function librechatAccountsCard() {
   const status = el('p', { class: 'muted small', role: 'status' });
@@ -1607,7 +1632,7 @@ function renderLibrechat(lc) {
       lc.running ? btn('Arrêter', 'librechat-stop') : btn('Démarrer', 'librechat-start'),
       btn('Supprimer (garder les données)', 'librechat-remove', 'danger'), btn('Tout supprimer', 'librechat-purge', 'danger')),
     el('p', { class: 'muted small', text: 'Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).' }),
-    librechatSsoCard(lc.sso || {}), librechatAccountsCard());
+    librechatSsoCard(lc.sso || {}), librechatFilesCard(lc.files || {}), librechatAccountsCard());
   for (const id of ['plugins', 'backends', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
   $('#webui-url').classList.remove('hidden');
   $('#webui-url-form').elements.url.value = lc.public_url || '';

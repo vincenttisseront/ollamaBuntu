@@ -18,6 +18,15 @@ ENVF=${OB_LIBRECHAT_ENV:-/etc/ollamabuntu/librechat.env}
 ADMINF=${OB_LIBRECHAT_ADMIN:-/etc/ollamabuntu/librechat-admin.env}
 PORT=3080
 MONGO_PORT=27017
+# Recherche dans les documents (RAG) : API de lecture + base pgvector, seulement si la console a écrit $RAGF.
+RAGF=${OB_LIBRECHAT_RAG:-/etc/ollamabuntu/librechat-rag.env}
+RAG_NAME=librechat-rag
+VEC_NAME=librechat-vectordb
+RAG_IMAGE=${OB_LIBRECHAT_RAG_IMAGE:-ghcr.io/danny-avila/librechat-rag-api-dev-lite:latest}
+VEC_IMAGE=${OB_LIBRECHAT_VECTOR_IMAGE:-docker.io/pgvector/pgvector:0.8.0-pg15-trixie}
+RAG_PORT=8001
+VEC_PORT=5433
+EMBED_MODEL=nomic-embed-text
 MIN_FREE_KB=${OB_LIBRECHAT_MIN_FREE_KB:-6291456}
 OWNER=1000:1000
 say() { echo ">>> $*"; }
@@ -79,9 +88,40 @@ ensure_mongo() {
   esac
 }
 
+rag_value() { grep -m1 "^$1=" "$RAGF" | cut -d= -f2-; }
+
+# Lance (ou retire) la base pgvector et l'API RAG selon la présence de $RAGF. Tout écoute sur 127.0.0.1 seulement.
+ensure_rag() {
+  if [[ ! -f $RAGF ]]; then
+    docker rm -f "$RAG_NAME" "$VEC_NAME" >/dev/null 2>&1 || true
+    return 0
+  fi
+  say "Recherche dans les documents : base pgvector et API RAG"
+  install -d -o 999 -g 999 "$DIR/pgdata"
+  docker image inspect "$VEC_IMAGE" >/dev/null 2>&1 || docker pull "$VEC_IMAGE"
+  docker image inspect "$RAG_IMAGE" >/dev/null 2>&1 || docker pull "$RAG_IMAGE"
+  if ! curl -fsS http://127.0.0.1:11434/api/tags 2>/dev/null | grep -q "\"$EMBED_MODEL"; then
+    say "Téléchargement du modèle d'embedding $EMBED_MODEL"
+    /usr/local/bin/ollama pull "$EMBED_MODEL" || say "AVERTISSEMENT : modèle $EMBED_MODEL non téléchargé (accès Internet d'Ollama coupé ?) : la recherche dans les documents échouera."
+  fi
+  docker rm -f "$VEC_NAME" "$RAG_NAME" >/dev/null 2>&1 || true
+  docker run -d --name "$VEC_NAME" --restart always --network host \
+    -e POSTGRES_DB="$(rag_value POSTGRES_DB)" -e POSTGRES_USER="$(rag_value POSTGRES_USER)" -e POSTGRES_PASSWORD="$(rag_value POSTGRES_PASSWORD)" \
+    -v "$DIR/pgdata":/var/lib/postgresql/data --log-driver json-file --log-opt max-size=10m --log-opt max-file=2 \
+    "$VEC_IMAGE" postgres -c listen_addresses=127.0.0.1 -c port="$VEC_PORT" >/dev/null
+  local i
+  for ((i = 0; i < 30; i++)); do
+    (exec 3<>"/dev/tcp/127.0.0.1/$VEC_PORT") 2>/dev/null && break
+    sleep 2
+  done
+  docker run -d --name "$RAG_NAME" --restart always --network host --env-file "$RAGF" \
+    --log-driver json-file --log-opt max-size=10m --log-opt max-file=2 "$RAG_IMAGE" >/dev/null
+}
+
 run_container() {
   prepare_dirs
   ensure_mongo
+  ensure_rag
   docker rm -f "$NAME" >/dev/null 2>&1 || true
   docker run -d --name "$NAME" --restart always --network host --user "$OWNER" --env-file "$ENVF" \
     -v "$DIR/librechat.yaml":/app/librechat.yaml:ro -v "$DIR/uploads":/app/uploads -v "$DIR/logs":/app/api/logs \
@@ -148,6 +188,7 @@ case "${1:-}" in
     ;;
   update)
     need_docker
+    [[ ! -f $RAGF ]] || { docker pull "$RAG_IMAGE" || true; docker rm -f "$RAG_NAME" >/dev/null 2>&1 || true; }
     say "Téléchargement de la dernière image $IMAGE (la base MongoDB n'est jamais changée de version automatiquement)"
     docker pull "$IMAGE"
     run_container
@@ -162,17 +203,17 @@ case "${1:-}" in
     wait_ready
     say "Configuration appliquée."
     ;;
-  start)   docker start "$DB_NAME" "$NAME" >/dev/null ;;
-  stop)    docker stop "$NAME" "$DB_NAME" >/dev/null ;;
-  restart) docker restart "$DB_NAME" "$NAME" >/dev/null ;;
+  start)   docker start "$DB_NAME" "$NAME" >/dev/null; [[ ! -f $RAGF ]] || docker start "$VEC_NAME" "$RAG_NAME" >/dev/null 2>&1 || true ;;
+  stop)    docker stop "$NAME" "$DB_NAME" >/dev/null; docker stop "$RAG_NAME" "$VEC_NAME" >/dev/null 2>&1 || true ;;
+  restart) docker restart "$DB_NAME" "$NAME" >/dev/null; [[ ! -f $RAGF ]] || docker restart "$VEC_NAME" "$RAG_NAME" >/dev/null 2>&1 || true ;;
   remove)
-    docker rm -f "$NAME" "$DB_NAME" >/dev/null 2>&1 || true
+    docker rm -f "$NAME" "$DB_NAME" "$RAG_NAME" "$VEC_NAME" >/dev/null 2>&1 || true
     say "Conteneurs supprimés. Les conversations et comptes restent dans $DIR."
     ;;
   purge)
-    docker rm -f "$NAME" "$DB_NAME" >/dev/null 2>&1 || true
+    docker rm -f "$NAME" "$DB_NAME" "$RAG_NAME" "$VEC_NAME" >/dev/null 2>&1 || true
     rm -rf "$DIR"
-    rm -f "$ENVF" "$ADMINF" /etc/ollamabuntu/librechat-url.env
+    rm -f "$ENVF" "$ADMINF" "$RAGF" /etc/ollamabuntu/librechat-url.env /etc/ollamabuntu/librechat-sso.json /etc/ollamabuntu/librechat-files.json
     say "LibreChat et toutes ses données ont été supprimés."
     ;;
   *) echo "usage : $0 install|update|apply|start|stop|restart|remove|purge" >&2; exit 2 ;;

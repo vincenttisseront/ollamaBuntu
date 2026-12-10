@@ -8244,8 +8244,49 @@ def librechat_write_env(sec=None, registration=None):
         sec.setdefault(k, v)
     if registration is None:
         registration = cur.get("ALLOW_REGISTRATION", "false") == "true"
-    atomic_write(LIBRECHAT_ENV, librechat.env_text(sec, librechat_origin(), registration, librechat.sso_env(librechat_sso_load())), 0o600)
+    extra = dict(librechat.sso_env(librechat_sso_load()), **librechat.files_env(librechat_files_load()))
+    atomic_write(LIBRECHAT_ENV, librechat.env_text(sec, librechat_origin(), registration, extra), 0o600)
     return sec
+
+
+LIBRECHAT_FILES = os.path.join(ETC, "librechat-files.json")
+
+
+def librechat_files_load():
+    try:
+        d = json.loads(read_text(LIBRECHAT_FILES) or "{}")
+        return librechat.files_clean({}, d) if isinstance(d, dict) else dict(librechat.FILES_DEFAULT)
+    except (ValueError, TypeError):
+        return dict(librechat.FILES_DEFAULT)
+
+
+def librechat_files_view():
+    c = librechat_files_load()
+    return {"max_mb": c["max_mb"], "rag": c["rag"], "code_url": c["code_url"], "code_key_set": bool(c["code_key"]), "embed_model": librechat.EMBED_MODEL}
+
+
+def librechat_write_files(conf):
+    """librechat.yaml (tailles), environnement de l'API RAG (secrets créés une fois) ou son retrait, selon les réglages."""
+    os.makedirs(librechat.DIR, mode=0o755, exist_ok=True)
+    atomic_write(os.path.join(librechat.DIR, "librechat.yaml"), librechat.yaml_text(max_mb=conf["max_mb"]), 0o644)
+    if conf["rag"]:
+        cur = librechat.parse_env(read_text(librechat.RAG_ENV_FILE))
+        pw = cur.get("POSTGRES_PASSWORD") if re.fullmatch(r"[0-9a-f]{32,64}", cur.get("POSTGRES_PASSWORD", "")) else secrets.token_hex(24)
+        jwt = librechat.parse_env(read_text(LIBRECHAT_ENV)).get("JWT_SECRET", "")
+        atomic_write(librechat.RAG_ENV_FILE, librechat.rag_env_text(pw, jwt), 0o600)
+    elif os.path.exists(librechat.RAG_ENV_FILE):
+        os.remove(librechat.RAG_ENV_FILE)
+
+
+def librechat_files_save(data):
+    """Enregistre les réglages de fichiers puis recrée LibreChat (données conservées). Renvoie l'identifiant de tâche."""
+    if not librechat_deployed():
+        raise LookupError("LibreChat n'est pas déployé.")
+    conf = librechat.files_clean(data, librechat_files_load())
+    atomic_write(LIBRECHAT_FILES, json.dumps(conf), 0o600)
+    librechat_write_env()
+    librechat_write_files(conf)
+    return start_job("librechat-apply")
 
 
 LIBRECHAT_SSO = os.path.join(ETC, "librechat-sso.json")
@@ -8283,8 +8324,8 @@ def librechat_configure(email, password, name):
         raise ValueError("Open WebUI est déjà déployé : supprimez-le d'abord (« Tout supprimer »), une seule interface de chat à la fois.")
     admin = librechat.admin_env_text(email, name, password)
     os.makedirs(librechat.DIR, mode=0o755, exist_ok=True)
-    atomic_write(os.path.join(librechat.DIR, "librechat.yaml"), librechat.yaml_text(), 0o644)
     librechat_write_env(librechat.new_secrets(), True)
+    librechat_write_files(librechat_files_load())
     atomic_write(librechat.ADMIN_FILE, admin, 0o600)
 
 
@@ -8310,7 +8351,7 @@ def librechat_account(email, action):
 def librechat_status():
     st = {"docker": bool(shutil.which("docker")), "configured": librechat_deployed(), "container": None, "running": False,
           "tls_port": WEBUI_TLS_PORT, "public_url": chat_public_url(), "origin": librechat_origin() if librechat_deployed() else None,
-          "engines": len(engines_load()[0]), "openwebui": webui_deployed(), "sso": librechat_sso_view()}
+          "engines": len(engines_load()[0]), "openwebui": webui_deployed(), "sso": librechat_sso_view(), "files": librechat_files_view()}
     if st["docker"]:
         out = run(["docker", "inspect", "--format", "{{.State.Status}}|{{.Config.Image}}|{{.State.StartedAt}}", librechat.API_NAME], timeout=15).strip()
         if out.count("|") == 2:
@@ -9181,6 +9222,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200, webui_sso_test(data))
                 except ValueError as e:
                     return self.send_json(400, {"error": str(e)})
+            if path == "/api/librechat/files":
+                try:
+                    job = librechat_files_save(data)
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
+                except LookupError as e:
+                    return self.send_json(404, {"error": str(e)})
+                except (OSError, subprocess.SubprocessError) as e:
+                    return self.send_json(500, {"error": "réglage enregistré, mais impossible de l'appliquer : %s" % e})
+                f = librechat_files_load()
+                print("fichiers LibreChat : %d Mo, RAG %s, exécution de code %s (par %s)" % (f["max_mb"], "oui" if f["rag"] else "non", "oui" if f["code_url"] else "non", user), flush=True)
+                return self.send_json(200, {"ok": True, "job": job, "files": librechat_files_view()})
             if path == "/api/librechat/account":
                 act = str(data.get("action", ""))
                 try:

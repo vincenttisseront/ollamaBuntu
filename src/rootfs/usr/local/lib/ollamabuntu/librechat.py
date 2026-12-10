@@ -70,7 +70,7 @@ def env_text(sec, origin, registration, extra=None):
     return "\n".join(lines) + "\n"
 
 
-def yaml_text(router="127.0.0.1:11434"):
+def yaml_text(router="127.0.0.1:11434", max_mb=100):
     """librechat.yaml : un seul point d'accès, le routeur OllamaBuntu (API compatible OpenAI). La liste des modèles est lue à chaque ouverture."""
     return """# LibreChat (géré par la console OllamaBuntu)
 version: 1.2.8
@@ -79,7 +79,7 @@ endpoints:
   custom:
     - name: "OllamaBuntu"
       apiKey: "ollamabuntu"
-      baseURL: "http://%s/v1/"
+      baseURL: "http://%(r)s/v1/"
       models:
         default: ["ollamabuntu"]
         fetch: true
@@ -88,7 +88,17 @@ endpoints:
       summarize: false
       summaryModel: "current_model"
       modelDisplayLabel: "OllamaBuntu"
-""" % router
+# Fichiers : tous les types acceptés (le texte est extrait quand c'est possible), tailles réglables dans la console.
+fileConfig:
+  endpoints:
+    default:
+      fileLimit: 20
+      fileSizeLimit: %(mb)d
+      totalSizeLimit: %(tot)d
+      supportedMimeTypes: [".*"]
+  serverFileSizeLimit: %(mb)d
+  avatarSizeLimit: 4
+""" % {"r": router, "mb": int(max_mb), "tot": int(max_mb) * 5}
 
 
 def admin_env_text(email, name, password):
@@ -180,3 +190,57 @@ def account_eval(email, action):
         role = "ADMIN" if action == "admin" else "USER"
         body = "var f=db.users.countDocuments({email:%s}); var r=db.users.updateOne({email:%s},{$set:{role:'%s'}}); print(JSON.stringify({found:f,changed:r.modifiedCount}));" % (e, e, role)
     return body
+
+
+# ---------------------------------------------------------------- fichiers : types acceptés, recherche dans les documents (RAG), exécution de code
+RAG_PORT = 8001           # API RAG (lecture, découpage, vecteurs)
+VECTOR_PORT = 5433        # PostgreSQL + pgvector, local
+RAG_NAME = "librechat-rag"
+VECTOR_NAME = "librechat-vectordb"
+RAG_ENV_FILE = "/etc/ollamabuntu/librechat-rag.env"
+EMBED_MODEL = "nomic-embed-text"
+FILES_DEFAULT = {"max_mb": 100, "rag": False, "code_url": "", "code_key": ""}
+
+
+def files_clean(data, cur=None):
+    """Réglages de fichiers validés. La clé vide garde la clé enregistrée ; une adresse d'exécution vide désactive la fonction."""
+    cur = dict(FILES_DEFAULT, **(cur or {}))
+    data = data or {}
+    try:
+        mb = int(data.get("max_mb", cur["max_mb"]))
+    except (TypeError, ValueError):
+        raise ValueError("taille maximale invalide")
+    if not 1 <= mb <= 2000:
+        raise ValueError("taille maximale : 1 à 2000 Mo")
+    url = str(data.get("code_url", cur["code_url"]) or "").strip().rstrip("/")
+    if url and not re.fullmatch(r"https?://[^\s#\"'$`\\]+", url):
+        raise ValueError("adresse du service d'exécution de code : http(s)://hôte:port")
+    key = str(data.get("code_key") or "").strip() or cur["code_key"]
+    if not url:
+        key = ""
+    if key and not re.fullmatch(r"[\x21-\x7e]{1,256}", key):
+        raise ValueError("clé du service d'exécution de code invalide")
+    return {"max_mb": mb, "rag": bool(data.get("rag", cur["rag"])), "code_url": url, "code_key": key}
+
+
+def files_env(conf):
+    """Variables LibreChat pour ces réglages."""
+    conf = dict(FILES_DEFAULT, **(conf or {}))
+    out = {}
+    if conf["rag"]:
+        out["RAG_API_URL"] = "http://127.0.0.1:%d" % RAG_PORT
+    if conf["code_url"]:
+        out["LIBRECHAT_CODE_BASEURL"] = conf["code_url"]
+        if conf["code_key"]:
+            out["LIBRECHAT_CODE_API_KEY"] = conf["code_key"]
+    return out
+
+
+def rag_env_text(pg_password, jwt_secret):
+    """Environnement du conteneur API RAG (lecture par Ollama, nomic-embed-text) et de sa base pgvector : tout reste sur ce serveur."""
+    if not re.fullmatch(r"[0-9a-f]{32,64}", str(pg_password or "")) or not re.fullmatch(r"[0-9a-f]{32,64}", str(jwt_secret or "")):
+        raise ValueError("secret RAG invalide")
+    return "\n".join(["# API RAG de LibreChat (géré par la console OllamaBuntu)", "RAG_HOST=127.0.0.1", "RAG_PORT=%d" % RAG_PORT,
+                      "VECTOR_DB_TYPE=pgvector", "DB_HOST=127.0.0.1", "DB_PORT=%d" % VECTOR_PORT, "POSTGRES_DB=librechat_rag",
+                      "POSTGRES_USER=librechat", "POSTGRES_PASSWORD=" + pg_password, "EMBEDDINGS_PROVIDER=ollama",
+                      "OLLAMA_BASE_URL=http://127.0.0.1:11434", "EMBEDDINGS_MODEL=" + EMBED_MODEL, "JWT_SECRET=" + jwt_secret]) + "\n"

@@ -58,10 +58,32 @@ E.update({
 "réponse inattendue de MongoDB": "unexpected MongoDB response",
 })
 
+E.update({
+"Fichiers": "Files",
+"Taille maximale par fichier (Mo)": "Maximum size per file (MB)",
+"Service d'exécution de code (adresse, facultatif)": "Code execution service (address, optional)",
+"Clé du service d'exécution de code": "Code execution service key",
+"enregistrée : laisser vide pour la garder": "saved: leave empty to keep it",
+"Enregistré : LibreChat est recréé (voir la tâche).": "Saved: LibreChat is being recreated (see the task).",
+"Tous les types de fichiers peuvent être déposés ; le texte des pdf, docx, xlsx, pptx, csv et du code est extrait pour le modèle. La recherche dans les documents (RAG) ajoute deux conteneurs locaux et permet de poser des questions sur de gros fichiers ; elle télécharge le modèle d'embedding une fois.": "All file types can be uploaded; the text of pdf, docx, xlsx, pptx, csv and code files is extracted for the model. Document search (RAG) adds two local containers and lets you ask questions about large files; it downloads the embedding model once.",
+"Obtenir un fichier modifié en retour (pptx, xlsx, docx) demande un service d'exécution de code compatible avec LibreChat. LibreChat n'en fournit pas d'auto-hébergeable (le sien est un service externe payant) : indiquez ici l'adresse d'un service que vous hébergez vous-même. La console ne l'installe pas ; son bon fonctionnement n'est pas vérifié.": "Getting a modified file back (pptx, xlsx, docx) requires a code execution service compatible with LibreChat. LibreChat provides no self-hostable one (its own is a paid external service): enter here the address of a service you host yourself. The console does not install it; its operation is not verified.",
+"taille maximale invalide": "invalid maximum size",
+"taille maximale : 1 à 2000 Mo": "maximum size: 1 to 2000 MB",
+"adresse du service d'exécution de code : http(s)://hôte:port": "code execution service address: http(s)://host:port",
+"clé du service d'exécution de code invalide": "invalid code execution service key",
+"secret RAG invalide": "invalid RAG secret",
+"Recherche dans les documents : base pgvector et API RAG": "Document search: pgvector database and RAG API",
+})
+E.update({
+"AVERTISSEMENT : modèle nomic-embed-text non téléchargé (accès Internet d'Ollama coupé ?) : la recherche dans les documents échouera.": "WARNING: model nomic-embed-text not downloaded (Ollama Internet access cut?): document search will fail.",
+"Téléchargement du modèle d'embedding nomic-embed-text": "Downloading the embedding model nomic-embed-text",
+})
+
 P = [
 ("ERREUR : moins de 6 Go libres pour Docker \\((\\d+) Mo\\)\\.", "ERROR: less than 6 GB free for Docker ({1} MB)."),
 ("Téléchargement de l'image (.+)", "Downloading image {1}"),
 ("Téléchargement de la dernière image (.+) \\(la base MongoDB n'est jamais changée de version automatiquement\\)", "Downloading the latest image {1} (the MongoDB database is never upgraded automatically)"),
 ("Conteneurs supprimés\\. Les conversations et comptes restent dans (.+)\\.", "Containers removed. Conversations and accounts remain in {1}."),
 ("ERREUR : configuration absente \\((.+)\\)\\.", "ERROR: configuration missing ({1})."),
+(r"Recherche dans les documents \(RAG local : base pgvector \+ modèle (.+)\)", "Document search (local RAG: pgvector database + model {1})"),
 ]
