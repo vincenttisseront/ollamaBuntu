@@ -55,7 +55,7 @@ pull_all() {
 
 run_all() {
   [[ -f $ENVF ]] || { say "ERREUR : configuration absente ($ENVF)."; exit 1; }
-  install -d "$DIR" "$DIR/garage-meta" "$DIR/garage-data" "$DIR/redis" "$DIR/sandboxes" "$DIR/skill-deps"
+  install -d "$DIR" "$DIR/garage-meta" "$DIR/garage-data" "$DIR/redis" "$DIR/sandboxes" "$DIR/skill-deps" "$DIR/ssl"
   docker network inspect "$NET" >/dev/null 2>&1 || docker network create "$NET" >/dev/null
   docker rm -f "$API" "$REDIS" "$GARAGE" >/dev/null 2>&1 || true
   cat > "$DIR/garage.toml" <<TOML
@@ -92,7 +92,7 @@ TOML
     -e REDIS_HOST="$REDIS" -e REDIS_PORT=6379 -e REDIS_PASSWORD="$(val REDIS_PASSWORD)" \
     -e S3_ENDPOINT="$GARAGE:3900" -e S3_ACCESS_KEY="$(val S3_ACCESS_KEY)" -e S3_SECRET_KEY="$(val S3_SECRET_KEY)" -e S3_BUCKET=code-interpreter-files \
     -e ENABLE_SANDBOX_NETWORK=false -e MAX_EXECUTION_TIME=120 -e MAX_MEMORY_MB=1024 -e LOG_LEVEL=INFO \
-    -v "$DIR/sandboxes":/var/lib/code-interpreter/sandboxes -v "$DIR/skill-deps":/opt/skill-deps \
+    -v "$DIR/sandboxes":/var/lib/code-interpreter/sandboxes -v "$DIR/skill-deps":/opt/skill-deps -v "$DIR/ssl":/app/ssl:ro \
     --tmpfs /tmp:size=512m,mode=1777,noexec,nosuid,nodev --tmpfs /app/data:size=100m \
     "$API_IMAGE" >/dev/null
 }
