@@ -26,11 +26,42 @@ ID_RE = re.compile(r"^[a-z_][a-z0-9_]{0,63}$")
 SECRET_RE = re.compile(r"key|token|secret|password|passwd", re.I)
 KINDS = {"tool": "tools", "function": "functions"}
 
-# Quelques plugins proposés en un clic (la source reste à confirmer à la prévisualisation).
+# Pack de plugins proposés en un clic : chaque fichier est épinglé (commit et empreinte SHA-256 relus et vérifiés à la publication de
+# l'appliance) ; l'installation refuse un fichier différent. « valves » : réglages appliqués après l'installation ; « enable » : fonction
+# activée pour tous les modèles. Les outils du pack sont partagés avec tous les utilisateurs d'Open WebUI.
+_SLIDES = "https://github.com/ianustec/openwebui-generate-slides/blob/7119f37ba0b0c63483f69d2e6bedc9e847e318da/"
+_HAERVWE = "https://github.com/Haervwe/open-webui-tools/blob/c1fac21ad8d0f25db8d1dd1b60733d3daf250744/"
+PUBLIC = [{"principal_type": "user", "principal_id": "*", "permission": "read"}]
 CATALOG = [
-    {"title": "Générer des présentations PowerPoint", "source": "https://github.com/ianustec/openwebui-generate-slides", "kind": "tool",
+    {"title": "Générer des présentations PowerPoint", "source": _SLIDES + "generate_slides.py", "file": "generate_slides.py", "kind": "tool",
+     "sha256": "0e9e5b6656664178c6ac1b3d17b4c70dc649ae9f48e251866a798f39524a6169",
      "description": "Outil : le modèle compose un fichier .pptx natif (python-pptx). Licence MIT, aucun service externe obligatoire."},
+    {"title": "Wikipédia", "source": _HAERVWE + "tools/wiki_search_tool.py", "file": "tools/wiki_search_tool.py", "kind": "tool",
+     "sha256": "ffe8201080fa39ba5b285bfac80374f00397bd5fe272a15dbf6d8812a5d4a38c",
+     "description": "Outil : cherche et lit des articles Wikipédia (résumé, sections, images, références). Licence MIT."},
+    {"title": "Articles scientifiques (arXiv)", "source": _HAERVWE + "tools/arxiv_search_tool.py", "file": "tools/arxiv_search_tool.py", "kind": "tool",
+     "sha256": "c56f94be95a06fb025be00bd0d2f29ca6e6eaac24659d2d95943a6bd423a087e",
+     "description": "Outil : recherche d'articles sur arXiv (service searchthearxiv.com). Licence MIT."},
+    {"title": "Recherche d'images", "source": _HAERVWE + "tools/searxng_image_search_tool.py", "file": "tools/searxng_image_search_tool.py", "kind": "tool",
+     "sha256": "f1f6c96cbf3f8c3095c65f702c18d6c28237c5ba34e4e63c8bd9353dcc667b1d",
+     "valves": {"SEARXNG_ENGINE_API_BASE_URL": "http://127.0.0.1:8888/search"},
+     "description": "Outil : trouve des images sur le Web avec le SearXNG de ce serveur. Licence MIT."},
+    {"title": "Questions à l'utilisateur", "source": _HAERVWE + "tools/user_input_tool_set.py", "file": "tools/user_input_tool_set.py", "kind": "tool",
+     "sha256": "a01791b11dc8645c66ddb85b976cf70b38a9fc7580c16697b5a018a77155d680",
+     "description": "Outil : le modèle pose une question en cours de tâche (texte libre, choix, image) et attend la réponse. Licence MIT."},
+    {"title": "Bases de connaissances", "source": _HAERVWE + "tools/knowledge_base_manager.py", "file": "tools/knowledge_base_manager.py", "kind": "tool",
+     "sha256": "1978ba96a2d50568250cde173d843dd9801a894f08f1b34b2793fa5f27e6018d",
+     "description": "Outil : le modèle crée, range et complète les bases de connaissances d'Open WebUI depuis la conversation, avec les droits de l'utilisateur. Licence MIT."},
+    {"title": "Réflexion activable (Qwen3)", "source": _HAERVWE + "filters/disable_thinking_ollama_toggle_filter.py", "file": "filters/disable_thinking_ollama_toggle_filter.py",
+     "kind": "filter", "enable": True, "sha256": "10250f5ebc390177e2b8d666040659edfee0ce03b398ae9585f88027394ac490",
+     "description": "Filtre : un bouton dans la conversation coupe la réflexion des modèles qui raisonnent (Qwen3...), pour des réponses plus rapides. Licence MIT."},
 ]
+
+
+def catalog_entry(source, file):
+    """Entrée du pack correspondant exactement à cette source et ce fichier, ou None."""
+    return next((c for c in CATALOG if c["source"] == source and c["file"] == file), None)
+
 
 # Appels qui méritent l'œil de l'administrateur avant d'installer (liste d'information, pas une garantie).
 SENSITIVE = [
@@ -414,15 +445,19 @@ def list_plugins(cl):
     return sorted(out, key=lambda p: (p["family"], p["name"].lower()))
 
 
-def _form(a, content):
-    return {"id": a["id"], "name": a["title"][:120], "content": content, "meta": {"description": a["description"][:500], "manifest": {}}}
+def _form(a, content, grants=None):
+    f = {"id": a["id"], "name": a["title"][:120], "content": content, "meta": {"description": a["description"][:500], "manifest": {}}}
+    if grants is not None and a["family"] == "tool":   # les fonctions (filtres, pipes, actions) valent pour tout le monde
+        f["access_grants"] = grants
+    return f
 
 
-def install(cl, a, content, replace=False):
-    """Installe (ou remplace) un plugin. L'installation des dépendances Python peut durer plusieurs minutes."""
+def install(cl, a, content, replace=False, grants=None):
+    """Installe (ou remplace) un plugin. L'installation des dépendances Python peut durer plusieurs minutes.
+    grants : partage d'un outil à sa création (PUBLIC = tous les utilisateurs) ; sans lui, l'outil reste à son créateur."""
     base = "/api/v1/%s" % KINDS[a["family"]]
     try:
-        cl.call("POST", base + "/create", _form(a, content), timeout=600)
+        cl.call("POST", base + "/create", _form(a, content, grants), timeout=600)
         return "installed"
     except RuntimeError as e:
         if getattr(e, "status", 0) == 400 and re.search(r"already|taken|registered|exists", str(e), re.I):
@@ -437,6 +472,22 @@ def _ident(i):
     if not ID_RE.match(str(i or "")):
         raise ValueError("identifiant de plugin invalide")
     return i
+
+
+def pack_setup(cl, entry, a, result):
+    """Après l'installation d'un plugin du pack : réglages préremplis, puis fonction activée pour tous les modèles (nouvelle installation
+    seulement : une fonction que l'administrateur a désactivée le reste). Renvoie la liste de ce qui a été fait."""
+    done = []
+    if entry.get("valves"):
+        valves_save(cl, a["family"], a["id"], entry["valves"])
+        done.append("valves")
+    if entry.get("enable") and a["family"] == "function" and result == "installed":
+        cur = next((p for p in list_plugins(cl) if p["family"] == "function" and p["id"] == a["id"]), None)
+        for field in ("active", "global"):
+            if cur is None or not cur.get(field):
+                toggle(cl, "function", a["id"], field)
+                done.append(field)
+    return done
 
 
 def toggle(cl, family, pid, field):

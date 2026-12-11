@@ -75,6 +75,8 @@ test:
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/webui_pwd_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/webui_sso_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/webui_searx_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/webui_terminal_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/webui_plugins_test.py
 
 # Console web (jsdom requis : npm install --no-save jsdom@24)
 test-ui:
@@ -95,6 +97,8 @@ test-ui:
 	node tests/unit/redirect_ui_test.js
 	node tests/unit/accel_ui_test.js
 	node tests/unit/fit_ui_test.js
+	node tests/unit/webui_plugins_ui_test.js
+	node tests/unit/webui_terminal_ui_test.js
 
 # Archive de mise à jour en ligne (OB_VERSION=AAAA.MM.JJ-HHMM, OB_SIGNING_KEY=clé privée pour signer)
 bundle:

@@ -18,6 +18,7 @@ SEARX_DIR=${OB_SEARXNG_DIR:-/etc/ollamabuntu/searxng}
 SEARX_PORT=8888
 SEARX_ENV=${OB_WEBUI_SEARCH_ENV:-/etc/ollamabuntu/open-webui-search.env}
 MIN_FREE_KB=${OB_WEBUI_MIN_FREE_KB:-8388608}
+TERM_ENV=${OB_WEBUI_TERMINAL_ENV:-/etc/ollamabuntu/open-webui-terminal.env}
 say() { echo ">>> $*"; }
 trap 'say "ERREUR à la ligne $LINENO : $BASH_COMMAND"' ERR
 
@@ -128,8 +129,11 @@ run_container() {
   local srx=(--env-file "$SEARX_ENV")
   local sso=()
   [[ -f /etc/ollamabuntu/open-webui-sso.env ]] && sso=(--env-file /etc/ollamabuntu/open-webui-sso.env)
+  # Open Terminal (console > Open WebUI > Open Terminal) : connexion d'administration (MACHINE_CONNECTIONS), relayée par Open WebUI
+  local term=()
+  [[ -f $TERM_ENV ]] && term=(--env-file "$TERM_ENV")
   docker run -d --name "$NAME" --restart always --network host \
-    -v open-webui:/app/backend/data --env-file "$ENVF" "${pol[@]}" "${url[@]}" "${bk[@]}" "${srx[@]}" "${sso[@]}" "${lim[@]}" "$IMAGE" >/dev/null
+    -v open-webui:/app/backend/data --env-file "$ENVF" "${pol[@]}" "${url[@]}" "${bk[@]}" "${srx[@]}" "${sso[@]}" "${term[@]}" "${lim[@]}" "$IMAGE" >/dev/null
 }
 
 wait_ready() {
@@ -192,6 +196,13 @@ case "${1:-}" in
     wait_ready
     say "Adresse publique appliquée."
     ;;
+  apply-terminal)
+    need_docker
+    say "Application de la connexion à Open Terminal (recréation du conteneur, données conservées)"
+    run_container
+    wait_ready
+    say "Connexion à Open Terminal appliquée."
+    ;;
   apply-sso)
     need_docker
     say "Application de la connexion unique (recréation du conteneur, données conservées)"
@@ -213,9 +224,11 @@ case "${1:-}" in
   purge)
     docker rm -f "$NAME" "$SEARX_NAME" >/dev/null 2>&1 || true
     docker volume rm open-webui >/dev/null 2>&1 || true
-    rm -f "$ENVF" /etc/ollamabuntu/open-webui-url.env /etc/ollamabuntu/open-webui-sso.env /etc/ollamabuntu/open-webui-sso.json "$SEARX_ENV"
+    # Open Terminal n'existe que pour Open WebUI : supprimé avec lui
+    [[ -f /etc/ollamabuntu/open-terminal.env ]] && { /bin/bash /usr/local/lib/ollamabuntu/open-terminal.sh purge || true; }
+    rm -f "$ENVF" /etc/ollamabuntu/open-webui-url.env /etc/ollamabuntu/open-webui-sso.env /etc/ollamabuntu/open-webui-sso.json "$SEARX_ENV" "$TERM_ENV"
     rm -rf "$SEARX_DIR"
     say "Open WebUI et toutes ses données ont été supprimés."
     ;;
-  *) echo "usage : $0 install|update|apply|apply-url|apply-sso|ensure-searx|start|stop|restart|remove|purge" >&2; exit 2 ;;
+  *) echo "usage : $0 install|update|apply|apply-url|apply-sso|apply-terminal|ensure-searx|start|stop|restart|remove|purge" >&2; exit 2 ;;
 esac

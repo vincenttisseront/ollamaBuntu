@@ -47,6 +47,7 @@ import rcache  # noqa: E402  caches du routeur (réglages, durée)
 import llamacpp  # noqa: E402  moteur llama.cpp : fichier du modèle, ligne de commande, traduction Ollama / OpenAI
 import librechat  # noqa: E402  LibreChat : seconde interface de chat possible (à la place d'Open WebUI)
 import webui_plugins  # noqa: E402  plugins d'Open WebUI (outils, filtres, pipes, actions) : source GitHub, installation, réglages
+import webui_terminal  # noqa: E402  Open Terminal : poste de travail des modèles d'Open WebUI (shell, fichiers, bureautique)
 import strata  # noqa: E402  Strata : profil « Strata d'abord » (plan mémoire, service, moteur du routeur) et tâches de la console
 import settings_schema  # noqa: E402  description unique des réglages (libellé, explication, défaut, courant ou avancé)
 import updater  # noqa: E402  mise à jour depuis Internet (GitHub)
@@ -249,6 +250,11 @@ exit $rc
     "codeinterp-remove": ("Suppression du service d'exécution de code", "/bin/bash /usr/local/lib/ollamabuntu/codeinterp.sh remove || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh apply\n"),
     "codeinterp-purge": ("Suppression du service d'exécution de code et de ses données", "/bin/bash /usr/local/lib/ollamabuntu/codeinterp.sh purge || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh apply\n"),
     "librechat-purge": ("Suppression de LibreChat et de ses données", "exec /bin/bash /usr/local/lib/ollamabuntu/librechat.sh purge\n"),
+    "terminal-install": ("Déploiement d'Open Terminal", "/bin/bash /usr/local/lib/ollamabuntu/open-terminal.sh install || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/open-webui.sh apply-terminal\n"),
+    "terminal-apply": ("Application des réglages d'Open Terminal", "/bin/bash /usr/local/lib/ollamabuntu/open-terminal.sh apply || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/open-webui.sh apply-terminal\n"),
+    "terminal-update": ("Mise à jour d'Open Terminal", "exec /bin/bash /usr/local/lib/ollamabuntu/open-terminal.sh update\n"),
+    "terminal-remove": ("Suppression du conteneur Open Terminal", "/bin/bash /usr/local/lib/ollamabuntu/open-terminal.sh remove || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/open-webui.sh apply-terminal\n"),
+    "terminal-purge": ("Suppression d'Open Terminal et des espaces de travail", "/bin/bash /usr/local/lib/ollamabuntu/open-terminal.sh purge || exit 1\nexec /bin/bash /usr/local/lib/ollamabuntu/open-webui.sh apply-terminal\n"),
 })
 
 _sessions = {}
@@ -7945,9 +7951,16 @@ def webui_plugins_post(path, data, user):
             a = next((x for x in webui_plugins.resolve(src) if x["file"] == file), None)
             if not a:
                 raise LookupError("fichier introuvable à cette adresse")
-            res = webui_plugins.install(cl, a, content, bool(data.get("replace")))
+            entry = webui_plugins.catalog_entry(src, file)   # plugin du pack : partagé avec tous, réglages préremplis
+            res = webui_plugins.install(cl, a, content, bool(data.get("replace")), webui_plugins.PUBLIC if entry else None)
             print("Open WebUI : plugin « %s » (%s) %s depuis %s (par %s, sha256 %s)" % (a["id"], a["kind"], "mis à jour" if res == "updated" else "installé", src, user, a["sha256"][:12]), flush=True)
-            return 200, {"ok": True, "result": res, "id": a["id"], "requirements": a["requirements"]}
+            out = {"ok": True, "result": res, "id": a["id"], "requirements": a["requirements"], "setup": [], "warning": ""}
+            if entry:
+                try:
+                    out["setup"] = webui_plugins.pack_setup(cl, entry, a, res)
+                except (ValueError, RuntimeError) as e:
+                    out["warning"] = "installé, mais réglage automatique impossible : %s" % e
+            return 200, out
         if path == "/api/webui/plugins/toggle":
             webui_plugins.toggle(cl, fam, pid, str(data.get("field", "")))
             print("Open WebUI : plugin « %s » %s basculé (par %s)" % (pid, data.get("field"), user), flush=True)
@@ -7967,6 +7980,69 @@ def webui_plugins_post(path, data, user):
     except RuntimeError as e:
         return 502, {"error": str(e)}
     return 404, {"error": "inconnu"}
+
+
+# Open Terminal : poste de travail Linux des modèles d'Open WebUI (conteneur ob-terminal, local à ce serveur, relayé par Open WebUI)
+TERMINAL_ENV = os.environ.get("OB_TERMINAL_ENV", webui_terminal.ENV_FILE)
+TERMINAL_WEBUI_ENV = os.environ.get("OB_WEBUI_TERMINAL_ENV", webui_terminal.WEBUI_ENV_FILE)
+
+
+def terminal_deployed():
+    return os.path.exists(TERMINAL_ENV)
+
+
+def terminal_load():
+    return webui_terminal.load(read_text(TERMINAL_ENV))
+
+
+def terminal_status():
+    st = {"container": None, "running": False, "healthy": False, "image": None, "started": None}
+    if terminal_deployed() and shutil.which("docker"):
+        out = run(["docker", "inspect", "--format", "{{.State.Status}}|{{.Config.Image}}|{{.State.StartedAt}}", webui_terminal.NAME], timeout=15).strip()
+        if out.count("|") == 2:
+            status_, image, started = out.split("|")
+            st.update(container=status_, running=status_ == "running", image=image, started=started[:19].replace("T", " "))
+        if st["running"]:
+            try:
+                st["healthy"] = http_get("http://127.0.0.1:%d/health" % webui_terminal.PORT, timeout=4)[0] == 200
+            except (OSError, ValueError):
+                st["healthy"] = False
+    return st
+
+
+def terminal_view():
+    conf, _ = terminal_load()
+    reason = "" if webui_deployed() else "Déployez d'abord Open WebUI."
+    if librechat_deployed():
+        reason = "Open Terminal s'utilise avec Open WebUI, pas avec LibreChat."
+    return {"deployed": terminal_deployed(), "available": not reason, "reason": reason, "config": webui_terminal.view(conf),
+            "status": terminal_status(), "port": webui_terminal.PORT, "memory_options": list(webui_terminal.MEMORY)}
+
+
+def terminal_write(conf, key):
+    atomic_write(TERMINAL_ENV, webui_terminal.env_text(conf, key), 0o600)
+    atomic_write(TERMINAL_WEBUI_ENV, webui_terminal.webui_env_text(conf, key), 0o600)
+
+
+def terminal_save(data, deploy=False):
+    """Enregistre les réglages (et crée la clé d'API la première fois), puis lance le déploiement ou l'application. Renvoie la tâche."""
+    if deploy:
+        if librechat_deployed():
+            raise ValueError("Open Terminal s'utilise avec Open WebUI, pas avec LibreChat.")
+        if not webui_deployed():
+            raise LookupError("Open WebUI n'est pas déployé.")
+    elif not terminal_deployed():
+        raise LookupError("Open Terminal n'est pas déployé.")
+    cur, key = terminal_load()
+    conf = webui_terminal.clean(data, cur)
+    terminal_write(conf, key or webui_terminal.new_key())
+    return start_job("terminal-install" if deploy else "terminal-apply")
+
+
+def terminal_unlink():
+    """Avant la suppression du conteneur : Open WebUI ne le propose plus (la tâche recrée ensuite Open WebUI)."""
+    if os.path.exists(TERMINAL_WEBUI_ENV):
+        os.remove(TERMINAL_WEBUI_ENV)
 
 
 def webui_reset_password(email, password):
@@ -8454,7 +8530,7 @@ def librechat_status():
 
 # ---------------------------------------------------------------- serveur ---
 ADMIN_GET = {"/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
-             "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
+             "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/webui/terminal", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -8748,6 +8824,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, librechat_sso_view())
             if path == "/api/webui/sso":
                 return self.send_json(200, webui_sso_view())
+            if path == "/api/webui/terminal":
+                return self.send_json(200, terminal_view())
             if path == "/api/models":
                 code, data = ollama_json("GET", "/api/tags")
                 if code == 200 and isinstance(data.get("models"), list):
@@ -9280,6 +9358,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path.startswith("/api/webui/plugins/"):
                 code, body = webui_plugins_post(path, data, user)
                 return self.send_json(code, body)
+            if path in ("/api/webui/terminal", "/api/webui/terminal/deploy"):
+                deploy = path.endswith("/deploy")
+                try:
+                    job = terminal_save(data, deploy)
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
+                except LookupError as e:
+                    return self.send_json(404, {"error": str(e)})
+                except (OSError, subprocess.SubprocessError) as e:
+                    return self.send_json(500, {"error": "impossible de lancer la tâche : %s" % e})
+                c = terminal_load()[0]
+                print("Open Terminal %s par %s (réseau %s, accès %s, %s, %d processeur(s))" % ("déployé" if deploy else "réglé", user, c["network"], c["access"], c["memory"], c["cpus"]), flush=True)
+                return self.send_json(200, {"ok": True, "job": job, "terminal": terminal_view()})
             if path == "/api/webui/password":
                 try:
                     done = webui_reset_password(str(data.get("email", "")), str(data.get("password", "")))
@@ -9571,6 +9662,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 codeinterp_unlink()
             except (OSError, ValueError) as e:
                 return self.send_json(500, {"error": "impossible de détacher LibreChat : %s" % e})
+        if act in ("terminal-remove", "terminal-purge"):
+            try:
+                terminal_unlink()
+            except OSError as e:
+                return self.send_json(500, {"error": "impossible de détacher Open WebUI : %s" % e})
+        if act in ("terminal-start", "terminal-stop", "terminal-restart"):
+            if not terminal_deployed():
+                return self.send_json(404, {"error": "Open Terminal n'est pas déployé."})
+            r = subprocess.run(["/bin/bash", webui_terminal.HELPER, act.split("-")[1]], capture_output=True, text=True, timeout=180)
+            if r.returncode != 0:
+                return self.send_json(500, {"error": (r.stderr or r.stdout).strip()[:300] or "échec"})
+            return self.send_json(200, {"ok": True})
         if act in ("codeinterp-start", "codeinterp-stop", "codeinterp-restart"):
             r = subprocess.run(["/bin/bash", "/usr/local/lib/ollamabuntu/codeinterp.sh", act.split("-")[1]], capture_output=True, text=True, timeout=180)
             if r.returncode != 0:

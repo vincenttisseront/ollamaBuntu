@@ -1712,7 +1712,7 @@ function renderLibrechat(lc) {
       btn('Supprimer (garder les données)', 'librechat-remove', 'danger'), btn('Tout supprimer', 'librechat-purge', 'danger')),
     el('p', { class: 'muted small', text: 'Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).' }),
     librechatSsoCard(lc.sso || {}), librechatFilesCard(lc.files || {}), librechatAssistantsCard(), librechatAccountsCard());
-  for (const id of ['plugins', 'backends', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
+  for (const id of ['plugins', 'terminal', 'backends', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
   $('#webui-url').classList.remove('hidden');
   $('#webui-url-form').elements.url.value = lc.public_url || '';
   resumeJob();
@@ -1745,6 +1745,8 @@ async function loadWebui() {
   $('#webui-url').classList.toggle('hidden', !deployed);
   $('#webui-plugins').classList.toggle('hidden', !(deployed && w.running));
   if (deployed && w.running) loadWebuiPlugins();
+  $('#webui-terminal').classList.toggle('hidden', !deployed);
+  if (deployed) loadWebuiTerminal();
   $('#webui-backends').classList.toggle('hidden', !deployed);
   $('#webui-pwd').classList.toggle('hidden', !deployed);
   $('#webui-sso').classList.toggle('hidden', !deployed);
@@ -1756,7 +1758,7 @@ async function loadWebui() {
   resumeJob();
 }
 async function webuiAction(act, label) {
-  const warn = act === 'webui-purge' ? '\nToutes les conversations, documents et comptes Open WebUI seront définitivement effacés.' : act === 'librechat-purge' ? '\nToutes les conversations, fichiers et comptes LibreChat seront définitivement effacés.' : '';
+  const warn = act === 'webui-purge' ? '\nToutes les conversations, documents et comptes Open WebUI seront définitivement effacés.' : act === 'terminal-purge' ? '\nLes espaces de travail des utilisateurs (fichiers produits par les modèles) seront définitivement effacés.' : act === 'librechat-purge' ? '\nToutes les conversations, fichiers et comptes LibreChat seront définitivement effacés.' : '';
   if (!(await ask(label + ' ?' + warn))) return;
   try {
     const d = await api('/api/action', { json: { action: act } });
@@ -1792,13 +1794,55 @@ const ssoRedirect = () => {
   const b = $('#webui-sso-form').elements.redirect_base.value.trim().replace(/\/+$/, '');
   $('#webui-sso-redirect').textContent = b ? b + '/oauth/oidc/callback' : '-';
 };
+/* ---- Open Terminal : poste de travail Linux des modèles d'Open WebUI (conteneur local, relayé par Open WebUI) */
+let terminalData = null;
+async function loadWebuiTerminal() {
+  let d;
+  try { d = await api('/api/webui/terminal'); } catch (e) { $('#terminal-state').replaceChildren(el('p', { class: 'error', text: e.message })); return; }
+  terminalData = d;
+  const f = $('#terminal-form'), c = d.config, st = d.status || {};
+  f.elements.memory.replaceChildren(...d.memory_options.map((m) => el('option', { value: m, text: m.replace('g', ' Go') })));
+  f.elements.access.value = c.access; f.elements.network.value = c.network; f.elements.memory.value = c.memory;
+  f.elements.cpus.value = c.cpus; f.elements.uploads.checked = !!c.uploads;
+  $('#terminal-submit').textContent = d.deployed ? 'Enregistrer et appliquer' : 'Déployer';
+  $('#terminal-submit').disabled = !d.available;
+  const btn = (label, act, cls) => el('button', { class: 'btn ' + (cls || ''), type: 'button', text: label, onclick: () => webuiAction(act, label) });
+  if (!d.deployed) {
+    $('#terminal-state').replaceChildren(el('p', {}, pill('non déployé')),
+      el('p', { class: 'muted small', text: d.reason || 'Le déploiement télécharge une image de plusieurs Go (LibreOffice, navigateur), puis recrée Open WebUI pour lui ajouter la connexion (données conservées).' }));
+    return;
+  }
+  $('#terminal-state').replaceChildren(
+    el('p', {}, pill(st.running ? (st.healthy ? 'en service' : 'démarrage...') : st.container ? 'arrêté' : 'conteneur absent', st.running && st.healthy ? 'ok' : 'warn')),
+    kv([['Conteneur', st.container || 'absent'], ['Démarré le', st.started || '-'], ['Adresse interne', '127.0.0.1:' + d.port]]),
+    el('div', { class: 'row' }, btn('Mettre à jour', 'terminal-update'), st.running ? btn('Redémarrer', 'terminal-restart') : null,
+      st.running ? btn('Arrêter', 'terminal-stop') : btn('Démarrer', 'terminal-start'),
+      btn('Supprimer (garder les fichiers)', 'terminal-remove', 'danger'), btn('Tout supprimer', 'terminal-purge', 'danger')));
+}
+$('#terminal-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, out = $('#terminal-msg'), deploy = !(terminalData && terminalData.deployed);
+  const body = { access: f.elements.access.value, network: f.elements.network.value, memory: f.elements.memory.value, cpus: Number(f.elements.cpus.value), uploads: f.elements.uploads.checked };
+  if (body.network === 'internet' && !(await ask('Donner au poste de travail un accès complet à Internet ?\nLes commandes lancées par les modèles pourront joindre n\'importe quel site.'))) return;
+  out.className = 'small';
+  try {
+    const d = await api(deploy ? '/api/webui/terminal/deploy' : '/api/webui/terminal', { json: body });
+    out.textContent = deploy ? 'Déploiement lancé (voir la tâche) : Open WebUI est recréé à la fin.' : 'Enregistré ; Open Terminal et Open WebUI sont recréés (voir la tâche).'; out.classList.add('okmsg');
+    if (d.job) followJob(d.job);
+    loadWebuiTerminal();
+  } catch (e) { out.textContent = e.message; out.classList.add('error'); }
+});
 /* ---- Plugins d'Open WebUI : installer depuis GitHub, activer, régler, supprimer */
+let pluginCatalog = [];
 const PLUGIN_KINDS = { tool: 'Outil', pipe: 'Pipe', filter: 'Filtre', action: 'Action' };
 function pluginMsg(text, cls) { const m = $('#plugins-msg'); m.className = 'small ' + (cls || ''); m.textContent = text || ''; }
 async function loadWebuiPlugins() {
   let d;
   try { d = await api('/api/webui/plugins'); } catch (e) { pluginMsg(e.message, 'error'); return; }
-  $('#plugins-catalog').replaceChildren(...d.catalog.map((c) => el('button', { class: 'btn', type: 'button', title: c.description, text: c.title, onclick: () => { $('#plugins-source').value = c.source; $('#plugins-form').requestSubmit(); } })));
+  pluginCatalog = d.catalog || [];
+  $('#plugins-catalog').replaceChildren(...pluginCatalog.map((c) => el('button', { class: 'btn', type: 'button', title: c.description, text: c.title, onclick: () => { $('#plugins-source').value = c.source; $('#plugins-form').requestSubmit(); } })));
+  $('#plugins-pack').textContent = 'Installer le pack (' + pluginCatalog.length + ' plugins)';
+  $('#plugins-pack').disabled = !d.available || !pluginCatalog.length;
   if (!d.available) { $('#plugins-list').replaceChildren(el('p', { class: 'muted small', text: d.reason || 'Open WebUI est injoignable.' })); return; }
   if (!d.items.length) { $('#plugins-list').replaceChildren(el('p', { class: 'muted small', text: 'Aucun plugin installé.' })); return; }
   const item = (p) => el('article', { class: 'plugin-item' },
@@ -1837,6 +1881,30 @@ async function pluginInstall(src, a, replace, btn, done) {
   catch (x) { pluginMsg(x.message, 'error'); } finally { btn.disabled = false; }
   loadWebuiPlugins();
 }
+/* Pack recommandé : chaque plugin épinglé est installé tour à tour (même chemin et même contrôle d'empreinte qu'une installation à la main) ;
+   ceux qui sont déjà installés sont laissés tels quels. */
+$('#plugins-pack').addEventListener('click', async (ev) => {
+  const btn = ev.target, out = $('#plugins-pack-msg'), list = pluginCatalog.slice();
+  if (!list.length || !(await ask('Installer les ' + list.length + ' plugins du pack dans Open WebUI ?\nLes dépendances Python sont installées dans le conteneur Open WebUI (plusieurs minutes).'))) return;
+  btn.disabled = true;
+  let done = 0, skipped = 0;
+  const errors = [];
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    out.className = 'small'; out.textContent = 'Installation ' + (i + 1) + ' / ' + list.length + ' : ' + c.title + '...';
+    try {
+      const r = await api('/api/webui/plugins/install', { json: { source: c.source, file: c.file, sha256: c.sha256, replace: false } });
+      done++;
+      if (r.warning) errors.push(c.title + ' : ' + r.warning);
+    } catch (e) {
+      if (/déjà installé|already installed/i.test(e.message)) skipped++; else errors.push(c.title + ' : ' + e.message);
+    }
+  }
+  out.className = 'small ' + (errors.length ? 'error' : 'okmsg');
+  out.textContent = done + ' installé(s), ' + skipped + ' déjà présent(s)' + (errors.length ? ', ' + errors.length + ' en échec : ' + errors.join(' ; ') : '.');
+  btn.disabled = false;
+  loadWebuiPlugins();
+});
 $('#plugins-ask-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const need = $('#plugins-need').value.trim(), box = $('#plugins-ask-out'), btn = ev.target.querySelector('button');

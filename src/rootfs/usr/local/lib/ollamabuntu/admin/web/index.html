@@ -752,6 +752,31 @@
       <div class="section-title"><h1 id="webui-title">Open WebUI</h1><button id="webui-refresh" class="btn" type="button">Actualiser</button></div>
       <div class="grid">
         <div id="webui-status" class="card"></div>
+        <div id="webui-terminal" class="card wide hidden">
+        <h2>Open Terminal</h2>
+        <p class="muted small">Un poste de travail Linux pour les modèles d'Open WebUI : ils y exécutent des commandes et des scripts, lisent et modifient des fichiers (Word, Excel, PowerPoint, PDF...) et vous rendent le résultat à télécharger. Il contient Python (python-pptx, python-docx, openpyxl, pandas, matplotlib), LibreOffice, pandoc et un navigateur sans écran. Chaque utilisateur d'Open WebUI a son propre espace de travail ; ce n'est pas une frontière de sécurité entre eux (même conteneur). Le service n'est joignable que depuis ce serveur : Open WebUI le relaie, la clé ne quitte pas le serveur.</p>
+        <div id="terminal-state"></div>
+        <form id="terminal-form" autocomplete="off">
+          <div class="cols2">
+            <label>Accès
+              <select name="access">
+                <option value="all">Tous les utilisateurs d'Open WebUI</option>
+                <option value="admins">Administrateurs d'Open WebUI seulement</option>
+              </select></label>
+            <label>Sorties réseau du poste de travail
+              <select name="network">
+                <option value="packages">Dépôts de paquets et GitHub seulement (recommandé)</option>
+                <option value="internet">Internet complet</option>
+                <option value="none">Aucune</option>
+              </select></label>
+            <label>Mémoire maximale <select name="memory"></select></label>
+            <label>Processeurs <input name="cpus" type="number" min="1" max="8" step="1" value="2"></label>
+          </div>
+          <label class="check"><input name="uploads" type="checkbox" checked> Copier les fichiers joints à une conversation dans l'espace de travail de l'utilisateur</label>
+          <p class="muted small">Sur ce serveur, la mémoire est partagée avec les modèles et Open WebUI : 4 Go suffisent pour la bureautique ; montez si le modèle traite de gros fichiers. Pour qu'un modèle s'en serve, choisissez « OllamaBuntu » dans la liste des terminaux d'une conversation. Un modèle qui sait appeler des outils est nécessaire (Qwen3 et ses dérivés, par exemple).</p>
+          <div class="row"><button id="terminal-submit" class="btn primary" type="submit">Déployer</button><span id="terminal-msg" class="small"></span></div>
+        </form>
+      </div>
         <div id="webui-plugins" class="card wide hidden">
         <h2>Plugins</h2>
         <p class="muted small">Les plugins ajoutent des capacités aux modèles dans Open WebUI : des outils (par exemple créer une présentation PowerPoint), des filtres, des actions ou des pipes. Un plugin est du code Python qui s'exécute dans le conteneur Open WebUI, avec accès à ses données : n'installez que des sources que vous connaissez. Seules les adresses GitHub sont acceptées, et l'installation porte sur le fichier exact que vous avez prévisualisé.</p>
@@ -765,6 +790,9 @@
           <button class="btn primary" type="submit">Chercher</button>
         </form>
         <div id="plugins-ask-out"></div>
+        <h3>Pack recommandé</h3>
+        <p class="muted small">Plugins choisis et figés à une version relue (empreinte vérifiée à l'installation) : présentations PowerPoint, Wikipédia, articles arXiv, images du Web via SearXNG, questions à l'utilisateur, bases de connaissances, bouton de réflexion pour Qwen3. Les outils sont partagés avec tous les utilisateurs ; dans une conversation, activez-les avec le bouton « + » (ou attachez-les à un modèle dans Open WebUI).</p>
+        <div class="row"><button id="plugins-pack" class="btn primary" type="button">Installer le pack</button><span id="plugins-pack-msg" class="small" aria-live="polite"></span></div>
         <h3>Installer un plugin</h3>
         <div id="plugins-catalog" class="row"></div>
         <form id="plugins-form" class="row" autocomplete="off">

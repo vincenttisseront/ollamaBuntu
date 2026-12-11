@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plugins Open WebUI : source GitHub, prévisualisation, installation, activation, réglages (faux Open WebUI et faux GitHub)."""
-import http.server, json, os, subprocess, sys, threading
+import http.server, json, os, re, subprocess, sys, threading
 sys.dont_write_bytecode = True
 LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "rootfs", "usr", "local", "lib", "ollamabuntu")
 sys.path.insert(0, LIB)
@@ -94,7 +94,7 @@ class H(http.server.BaseHTTPRequestHandler):
         for fam, coll in (("tools", STATE["tools"]), ("functions", STATE["functions"])):
             if p == "/api/v1/%s/create" % fam:
                 if body["id"] in coll: return self._send(400, {"detail": "ID already taken"})
-                coll[body["id"]] = {"name": body["name"], "meta": body["meta"], "type": "pipe", "is_active": False, "is_global": False}; return self._send(200, coll[body["id"]])
+                coll[body["id"]] = {"name": body["name"], "meta": body["meta"], "type": "pipe", "is_active": False, "is_global": False, "grants": body.get("access_grants")}; return self._send(200, coll[body["id"]])
             if p.startswith("/api/v1/%s/id/" % fam):
                 rest = p[len("/api/v1/%s/id/" % fam):]; pid, _, op = rest.partition("/")
                 if op == "update": coll[pid].update(name=body["name"]); return self._send(200, coll[pid])
@@ -124,6 +124,23 @@ ok([f["key"] for f in v] == ["unsplash_access_key", "emit_status", "max_image_px
 W.valves_save(cl, "function", "gen", {"unsplash_access_key": "k2", "emit_status": False, "max_image_px": "800"})
 ok(STATE["valves"]["gen"] == {"unsplash_access_key": "k2", "emit_status": False, "max_image_px": 800}, "réglages enregistrés avec les bons types")
 ok(raises(ValueError, W.valves_save, cl, "function", "gen", {"inconnu": 1}) is not None, "réglage inconnu refusé")
+# ---- pack recommandé : outils partagés avec tous, réglages préremplis, fonctions activées une seule fois
+ok(STATE["tools"]["generate_slides"]["grants"] is None, "installation à la main : outil non partagé")
+t2 = dict(a, id="pack_tool"); W.install(cl, t2, PLUGIN, grants=W.PUBLIC)
+ok(STATE["tools"]["pack_tool"]["grants"] == [{"principal_type": "user", "principal_id": "*", "permission": "read"}], "outil du pack : partagé avec tous les utilisateurs")
+f2 = W.analyze("class Filter:\n pass\n", "think.py"); W.install(cl, f2, "class Filter:\n pass\n", grants=W.PUBLIC)
+ok(STATE["functions"]["think"]["grants"] is None, "fonction : pas de partage envoyé (elle vaut pour tous)")
+ok(W.pack_setup(cl, {"enable": True}, f2, "installed") == ["active", "global"] and STATE["functions"]["think"]["is_active"] and STATE["functions"]["think"]["is_global"], "fonction du pack activée pour tous les modèles")
+W.toggle(cl, "function", "think", "global")
+ok(W.pack_setup(cl, {"enable": True}, f2, "updated") == [] and not STATE["functions"]["think"]["is_global"], "mise à jour : le choix de l'administrateur est respecté")
+ok(W.pack_setup(cl, {"valves": {"emit_status": False}}, pipe, "installed") == ["valves"] and STATE["valves"]["gen"]["emit_status"] is False, "réglages préremplis appliqués")
+ok(raises(ValueError, W.pack_setup, cl, {"valves": {"inconnu": 1}}, pipe, "installed") is not None, "réglage prérempli inconnu : erreur (signalée sans bloquer l'installation)")
+W.delete(cl, "tool", "pack_tool"); W.delete(cl, "function", "think")
+for c in W.CATALOG:
+    o, r_, ref, path = W.parse_source(c["source"])
+    ok(re.fullmatch(r"[0-9a-f]{40}", ref or "") and path == c["file"] and re.fullmatch(r"[0-9a-f]{64}", c["sha256"]) and c["kind"] in ("tool", "filter", "pipe", "action") and W.catalog_entry(c["source"], c["file"]) is c,
+       "pack : « %s » épinglé (commit, empreinte)" % c["title"])
+ok(W.catalog_entry(W.CATALOG[0]["source"], "autre.py") is None and W.catalog_entry("https://github.com/o/r", W.CATALOG[0]["file"]) is None, "pack : source et fichier doivent correspondre exactement")
 W.delete(cl, "function", "gen"); W.delete(cl, "tool", "generate_slides")
 ok(W.list_plugins(cl) == [], "plugins supprimés")
 ok(all(c[2] == "Bearer tok" for c in STATE["calls"]), "chaque appel porte le jeton")

@@ -23,6 +23,27 @@
   },
   {
    "category": "Intelligence artificielle",
+   "name": "Open Terminal",
+   "role": "Poste de travail des modèles d'Open WebUI (shell, fichiers, bureautique), déployé à la demande",
+   "url": "https://github.com/open-webui/open-terminal",
+   "license": "MIT"
+  },
+  {
+   "category": "Intelligence artificielle",
+   "name": "openwebui-generate-slides",
+   "role": "Plugin Open WebUI du pack recommandé : présentations PowerPoint",
+   "url": "https://github.com/ianustec/openwebui-generate-slides",
+   "license": "MIT"
+  },
+  {
+   "category": "Intelligence artificielle",
+   "name": "open-webui-tools (Haervwe)",
+   "role": "Plugins Open WebUI du pack recommandé : Wikipédia, arXiv, images SearXNG, questions, bases de connaissances, réflexion activable",
+   "url": "https://github.com/Haervwe/open-webui-tools",
+   "license": "MIT"
+  },
+  {
+   "category": "Intelligence artificielle",
    "name": "NVIDIA open GPU kernel modules",
    "role": "Pilote NVIDIA « open », installé à la demande",
    "url": "https://github.com/NVIDIA/open-gpu-kernel-modules",
