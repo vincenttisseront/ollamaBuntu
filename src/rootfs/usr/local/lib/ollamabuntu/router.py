@@ -29,6 +29,7 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import clientwatch  # noqa: E402
 import limits  # noqa: E402
+import agentguard  # noqa: E402
 import balancing  # noqa: E402
 import modelpick  # noqa: E402
 import privacy  # noqa: E402
@@ -403,6 +404,17 @@ def rag_store():
     if _rag_store["dir"] != RAG_DIR:
         _rag_store.update(s=rag.Store(RAG_DIR), dir=RAG_DIR)
     return _rag_store["s"]
+
+
+GUARD_CONF = os.path.join(ETC, "agentguard.json")   # écrit par la console : échantillonnage par défaut et anti-boucle des agents
+_gdc = {"mtime": None, "data": {}}
+
+
+def guard_conf():
+    try:
+        return agentguard.clean_config(hot_json(GUARD_CONF, _gdc))
+    except ValueError:
+        return agentguard.clean_config({})
 
 
 CACHE_CONF = os.path.join(ETC, "cache.json")   # écrit par la console : cache de réponses exactes et d'embeddings
@@ -1710,6 +1722,10 @@ class Router(http.server.BaseHTTPRequestHandler):
                 self._slot_prio = limits.priority_of(gkey.get("priority"))
         self._kid = kid if r is not None else None
         body = with_context(path, body)
+        if path in agentguard.PATHS and body:   # garde-fou des agents : échantillonnage par défaut, note anti-boucle (désactivés par défaut)
+            body, ginfo = agentguard.process(path, body, guard_conf())
+            if ginfo and self.req_meta is not None:
+                self.req_meta["guard"] = sorted(ginfo)
         self._clamped = []
         if r is not None and self._key and (self._key.get("max_ctx") or self._key.get("max_output")) and path in INFERENCE:
             body, self._clamped = limits.apply_caps(path, body, self._key.get("max_ctx"), self._key.get("max_output"))

@@ -44,6 +44,7 @@ import rag  # noqa: E402  base de documents : extraction, découpage, vecteurs, 
 import power  # noqa: E402  réveil (Wake-on-LAN) et mise en veille des serveurs du parc
 import fit  # noqa: E402  ajustement d'un modèle à la mémoire : place, options, vitesse estimée
 import rcache  # noqa: E402  caches du routeur (réglages, durée)
+import agentguard  # noqa: E402  garde-fou des agents (échantillonnage par défaut, anti-boucle)
 import llamacpp  # noqa: E402  moteur llama.cpp : fichier du modèle, ligne de commande, traduction Ollama / OpenAI
 import librechat  # noqa: E402  LibreChat : seconde interface de chat possible (à la place d'Open WebUI)
 import webui_plugins  # noqa: E402  plugins d'Open WebUI (outils, filtres, pipes, actions) : source GitHub, installation, réglages
@@ -4440,8 +4441,12 @@ def sys_view():
     except Exception as e:   # noqa: BLE001 - un contrôle de plus ne doit pas casser l'écran
         sys.stderr.write("contrôles machine : %s\n" % e)
         machine = {}
+    try:
+        engines_rss = llamacpp.rss_by_name(("llama-server",))
+    except Exception:   # noqa: BLE001 - un relevé de plus ne doit pas casser l'écran
+        engines_rss = {}
     return perf.sys_checks(dict({"swappiness": int(sw) if sw.isdigit() else None, "governors": gov, "mem_total": mi.get("MemTotal"), "swap_total": mi.get("SwapTotal"),
-                                 "zram": "zram" in swaps, "webui": webui}, **machine))
+                                 "zram": "zram" in swaps, "webui": webui, "mem_avail": mi.get("MemAvailable"), "engines_rss": engines_rss}, **machine))
 
 
 def sys_fix(fix, value=None):
@@ -4721,6 +4726,37 @@ def cache_conf_save(data, purge=False):
 def cache_view():
     st = load_json_file(CACHE_STATS_FILE, {})
     return {"config": cache_conf_read(), "stats": st if st.get("t") and time.time() - st["t"] < 3600 else {}}
+
+
+# --- garde-fou des agents : échantillonnage par défaut par modèle, note anti-boucle (appliqués par le routeur)
+GUARD_FILE = os.path.join(ETC, "agentguard.json")
+
+
+def guard_conf_read():
+    try:
+        return agentguard.clean_config(load_json_file(GUARD_FILE, {}))
+    except ValueError:
+        return agentguard.clean_config({})
+
+
+def guard_conf_save(data):
+    if not isinstance(data, dict):
+        raise ValueError("réglages invalides")
+    cur = guard_conf_read()
+    merged = {"loop": dict(cur["loop"], **(data["loop"] if isinstance(data.get("loop"), dict) else {})),
+              "sampling": dict(cur["sampling"], **(data["sampling"] if isinstance(data.get("sampling"), dict) else {}))}
+    new = agentguard.clean_config(merged)
+    atomic_write(GUARD_FILE, json.dumps(new, ensure_ascii=False), 0o644)
+    return new
+
+
+def guard_view():
+    """Réglages et interventions des dernières 24 h (comptées dans le journal des requêtes : métadonnées seulement)."""
+    rows = [r for r in read_request_log(time.time() - 86400) if r.get("guard")]
+    loops = [r for r in rows if "loop" in r["guard"]]
+    return {"config": guard_conf_read(), "profiles": agentguard.PROFILES, "default_note": agentguard.DEFAULT_NOTE,
+            "stats": {"loop": len(loops), "sampling": sum(1 for r in rows if "sampling" in r["guard"]),
+                      "models": sorted({str(r.get("model")) for r in loops if r.get("model")})[:10]}}
 
 
 # --- usage par heure et préchauffage prédictif
@@ -5075,7 +5111,7 @@ def accel_view():
     st = {"config": cfg, "cache": cv, "parallel": dict(par, notes=prefix_advice(cv["stats"], par["parallel"])), "kv": dict(kv_advice(), job=dict(_accel["kv"]), suites=len(kv_suites())),
           "predict": {"candidates": preds, "models_seen": len(hrs), "days": len({d for m in hrs.values() for d in m})},
           "bench_auto": {"models": bench_auto_models(), "running": _bench["running"] and _bench.get("auto", False)}, "env": {k: env.get(k, "") for k in ("OLLAMA_KV_CACHE_TYPE", "OLLAMA_FLASH_ATTENTION", "OLLAMA_NUM_PARALLEL")},
-          "events": list(reversed(cfg["events"]))}
+          "events": list(reversed(cfg["events"])), "guard": guard_view()}
     return st
 
 
@@ -8529,7 +8565,7 @@ def librechat_status():
 
 
 # ---------------------------------------------------------------- serveur ---
-ADMIN_GET = {"/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
+ADMIN_GET = {"/api/agentguard", "/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
              "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/webui/terminal", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
@@ -8858,6 +8894,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, perf_view())
             if path == "/api/accel":
                 return self.send_json(200, accel_view())
+            if path == "/api/agentguard":
+                return self.send_json(200, guard_view())
             if path == "/api/lab":
                 return self.send_json(200, lab_view())
             if path == "/api/mu":
@@ -9111,6 +9149,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == "/api/accel/cache":
                 cache_conf_save(data, purge=data.get("purge") is True)
                 return self.send_json(200, cache_view())
+            if path == "/api/agentguard":
+                guard_conf_save(data)
+                return self.send_json(200, guard_view())
             if path in ("/api/accel/predict", "/api/accel/bench-auto", "/api/accel/parallel", "/api/accel/kv"):
                 section = {"/api/accel/predict": "predict", "/api/accel/bench-auto": "bench_auto", "/api/accel/parallel": "parallel", "/api/accel/kv": "kv"}[path]
                 return self.send_json(200, {"ok": True, "config": accel_set(section, data, user)})

@@ -46,6 +46,8 @@ test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/redirect_router_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/redirect_admin_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/rcache_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/agentguard_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/ram_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/perf2_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/accel_admin_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/rag_fast_test.py

@@ -207,6 +207,18 @@ v = server.librechat_assistants_view()
 ok(v["models"] == ["llama3:8b", "qwen3:14b"] and v["caps"] == {"code": False, "rag": True} and len(v["templates"]) == 3 and len(v["list"]) == 2, "vue : modèles de discussion seulement, capacités, modèles d'assistants")
 server.librechat_files_save({"rag": False, "code_url": "http://ext:9000", "code_key": "kkkk"})
 ok("executeCode: true" in open(os.path.join(L.DIR, "librechat.yaml")).read(), "service de code branché : l'assistant Office reçoit son outil")
+# --- vrais agents LibreChat : assistant relié à un agent, choix « Agents » conservé
+import yaml as _y
+ag = L.assistants_clean({"list": [{"label": "Mon agent", "agent_id": "agent_AbC123-xyz_9", "instructions": "ignorées"}, {"label": "Simple", "model": "m1", "code": True}]})
+ok(ag["list"][0]["agent_id"] == "agent_AbC123-xyz_9" and ag["list"][0]["model"] == "" and ag["list"][1]["agent_id"] == "", "assistant relié à un agent : modèle facultatif, identifiant gardé")
+for bad in ({"label": "X", "agent_id": "pas_un_agent"}, {"label": "X", "agent_id": "agent_\nname: pirate"}, {"label": "X", "agent_id": "agent_a"}, {"label": "X", "model": "m", "agent_id": "agent_" + "a" * 120}):
+    ok(raises(ValueError, L.assistants_clean, {"list": [bad]}) is not None, "identifiant d'agent refusé : %r" % str(bad)[:50])
+y = L.modelspecs_yaml(ag, {"code": True, "rag": True})
+d = _y.safe_load(y)["modelSpecs"]
+ok(d["addedEndpoints"] == ["agents"] and d["list"][0]["preset"] == {"endpoint": "agents", "agent_id": "agent_AbC123-xyz_9"} and "executeCode" not in d["list"][0] and "promptPrefix" not in y.split("Simple")[0], "spec d'un agent : endpoint agents + agent_id, sans consignes ni outils propres (ils viennent de l'agent)")
+ok(d["list"][1]["executeCode"] is True and d["list"][1]["preset"]["endpoint"] == "OllamaBuntu", "assistant ordinaire : inchangé (outil de code, modèle, endpoint OllamaBuntu)")
+ok("addedEndpoints" in L.modelspecs_yaml({"list": [dict(ag["list"][1], code=True)]}, {"code": True}) and "addedEndpoints" not in L.modelspecs_yaml({"list": [ag["list"][1]]}, {"code": False}), "choix « Agents » ajouté seulement si les agents sont actifs (service de code) ou si un assistant en utilise un")
+ok("os.listdir" in L.ASSISTANT_TEMPLATES[1]["instructions"] and "/mnt/data" in L.ASSISTANT_TEMPLATES[1]["instructions"] and "ne devine jamais" in L.ASSISTANT_TEMPLATES[1]["instructions"], "modèle « Atelier Office » : liste d'abord /mnt/data, ne devine pas le nom du fichier")
 os.remove(L.ASSISTANTS_FILE)
 os.remove(server.LIBRECHAT_ENV)
 open(os.path.join(ETC, "open-webui.env"), "w").write("X=1\n")

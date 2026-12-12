@@ -125,6 +125,17 @@ def sys_checks(s):
             out.append({"id": "governor", "state": "warn", "fix": "governor",
                         "text": "Fréquence du processeur en mode « %s » : la montée en charge ajoute de la latence aux premiers jetons. « performance » est recommandé sur un serveur." % ", ".join(govs)})
     mem, swap = int(s.get("mem_total") or 0), int(s.get("swap_total") or 0)
+    avail, eng = s.get("mem_avail"), s.get("engines_rss") or {}
+    eng_total = sum(int(v.get("bytes") or 0) for v in eng.values())
+    if mem and avail is not None:
+        pct = 100.0 * avail / mem
+        used_by = ("Moteurs llama.cpp : %.1f Go résidents. " % (eng_total / 1024 ** 3)) if eng_total else ""
+        if pct < 8:
+            out.append({"id": "ram_low", "state": "warn", "fix": "",
+                        "text": "Mémoire vive presque épuisée : %.1f Go libres sur %.0f Go (%.0f %%). %sPour la libérer : réduire le cache de conversation en mémoire (cache_ram) et la taille du contexte des moteurs, "
+                                "décocher « verrouiller en mémoire », ou envoyer plus de couches d'experts sur la carte graphique." % (avail / 1024 ** 3, mem / 1024 ** 3, pct, used_by)})
+        elif eng_total:
+            out.append({"id": "ram_low", "state": "ok", "fix": "", "text": "Mémoire vive : %.1f Go libres sur %.0f Go. %s" % (avail / 1024 ** 3, mem / 1024 ** 3, used_by.strip())})
     if mem and mem <= 16 * 1024 ** 3 and not s.get("zram"):
         out.append({"id": "zram", "state": "info", "fix": "",
                     "text": "Mémoire vive limitée (%d Go) et pas de zram : un swap compressé en mémoire (paquet zram-tools) absorbe les pointes sans solliciter le disque." % round(mem / 1024 ** 3)})

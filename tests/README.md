@@ -51,6 +51,8 @@ python3 tests/unit/power_router_test.py          # routeur : modèle que seul un
 python3 tests/unit/redirect_router_test.py       # routeur : redirection de modèles (règles à chaud, pourcentage, OpenAI, pas d'enchaînement, journal)
 python3 tests/unit/redirect_admin_test.py        # console : validation des règles, routes HTTP, droits, audit, sauvegarde
 python3 tests/unit/rcache_test.py                # caches du routeur : réponses exactes (température 0), embeddings, empreintes de débuts d'invite (bornes, durée, réponses tronquées jamais gardées)
+python3 tests/unit/agentguard_test.py           # garde-fou des agents : échantillonnage par défaut par modèle, note anti-boucle sur les appels d'outils répétés (module, routeur, journal)
+python3 tests/unit/ram_test.py                   # mémoire résidente des moteurs llama.cpp (/proc) et contrôle « mémoire vive » de la console
 python3 tests/unit/perf2_test.py                # accélération (parties pures) : préchauffage prédictif, mesure continue et régression, parallélisme adaptatif, contrôles de la machine
 python3 tests/unit/accel_admin_test.py          # accélération côté console : routes, caches, préchauffage, mesure de nuit, cache de contexte vérifié avec retour automatique, audit, sauvegarde
 python3 tests/unit/fit_test.py                 # ajustement : mémoire du modèle (poids, cache de contexte, fenêtre glissante), scénarios (mémoire vidéo, experts en mémoire système, couches), vitesse estimée, calibrage, Hugging Face

@@ -289,7 +289,7 @@ ASSISTANT_TEMPLATES = [
      "instructions": "Tu es l'assistant de l'entreprise. Réponds en français, de façon claire et concise. Si une information te manque ou si tu n'es pas sûr, dis-le au lieu d'inventer.",
      "code": False, "rag": False, "starters": ["Reformule ce texte de façon plus claire", "Rédige un e-mail professionnel"]},
     {"label": "Atelier Office", "description": "Modifie un fichier PowerPoint, Excel ou Word déposé et le renvoie.",
-     "instructions": "Tu modifies des fichiers Office (pptx, xlsx, docx) avec l'outil d'exécution de code et les bibliothèques python-pptx, openpyxl et python-docx. Procédure : 1) ouvre le fichier fourni et liste son contenu réel (diapositives, feuilles, paragraphes) ; 2) si le fichier est vide ou illisible, dis-le et arrête-toi, ne produis jamais un fichier vide ; 3) applique la modification demandée en conservant la mise en forme existante ; 4) enregistre le résultat dans un NOUVEAU fichier du dossier de travail, avec un nom explicite, et annonce ce nom ; 5) relis le fichier produit pour vérifier qu'il contient bien le contenu attendu avant de répondre.",
+     "instructions": "Tu modifies des fichiers Office (pptx, xlsx, docx) avec l'outil d'exécution de code et les bibliothèques python-pptx, openpyxl et python-docx. Quand un fichier est joint, tu DOIS l'ouvrir avec l'outil de code : ne réponds jamais que tu ne peux pas le modifier. Procédure : 0) liste d'abord le dossier /mnt/data avec os.listdir pour trouver le nom exact du fichier joint (ne devine jamais son nom) ; 1) ouvre ce fichier et liste son contenu réel (diapositives, feuilles, paragraphes) ; 2) si le fichier est vide ou illisible, dis-le et arrête-toi, ne produis jamais un fichier vide ; 3) applique la modification demandée en conservant la mise en forme existante ; 4) enregistre le résultat dans un NOUVEAU fichier de /mnt/data, avec un nom explicite, et annonce ce nom ; 5) relis le fichier produit pour vérifier qu'il contient bien le contenu attendu avant de répondre.",
      "code": True, "rag": False, "starters": ["Améliore le rendu de cette présentation", "Corrige les fautes et harmonise ce document"]},
     {"label": "Analyste de documents", "description": "Répond en s'appuyant sur les documents déposés, avec leurs sources.",
      "instructions": "Tu réponds uniquement à partir des documents fournis. Cite le document et le passage utilisés. Si la réponse n'y figure pas, dis-le clairement.",
@@ -323,9 +323,14 @@ def assistants_clean(data, cur=None):
         label = _text(it.get("label"), 60)
         if not label:
             raise ValueError("chaque assistant doit avoir un nom")
+        agent_id = _text(it.get("agent_id"), 100)
+        if agent_id and not re.fullmatch(r"agent_[A-Za-z0-9_-]{4,90}", agent_id):
+            raise ValueError("assistant « %s » : identifiant d'agent invalide (il commence par agent_)" % label)
         model = _text(it.get("model"), 200)
-        if not re.fullmatch(r"[\w.:/@+-]{1,200}", model):
+        if not agent_id and not re.fullmatch(r"[\w.:/@+-]{1,200}", model):
             raise ValueError("assistant « %s » : choisissez un modèle" % label)
+        if model and not re.fullmatch(r"[\w.:/@+-]{1,200}", model):
+            raise ValueError("assistant « %s » : modèle invalide" % label)
         name = str(it.get("name") or "")
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", name) or name in used:
             name = _slug(label, used)
@@ -334,7 +339,7 @@ def assistants_clean(data, cur=None):
         default = bool(it.get("default")) and not has_default and bool(it.get("enabled", True))
         has_default = has_default or default
         out.append({"name": name, "label": label, "description": _text(it.get("description"), 200), "instructions": _text(it.get("instructions"), 4000),
-                    "model": model, "code": bool(it.get("code")), "rag": bool(it.get("rag")), "starters": starters,
+                    "model": model, "agent_id": agent_id, "code": bool(it.get("code")), "rag": bool(it.get("rag")), "starters": starters,
                     "default": default, "enabled": bool(it.get("enabled", True))})
     return {"enforce": bool(data.get("enforce", (cur or {}).get("enforce", False))), "list": out}
 
@@ -349,8 +354,10 @@ def modelspecs_yaml(conf, caps=None):
     if not specs:
         return ""
     q = lambda v: json.dumps(v, ensure_ascii=False)
-    lines = ["# Assistants prêts à l'emploi (gérés par la console OllamaBuntu)", "modelSpecs:", "  enforce: %s" % ("true" if conf.get("enforce") else "false"),
-             "  prioritize: true", "  list:"]
+    lines = ["# Assistants prêts à l'emploi (gérés par la console OllamaBuntu)", "modelSpecs:"]
+    if caps.get("code") or any(a.get("agent_id") for a in specs):
+        lines.append('  addedEndpoints: ["agents"]')   # sans cette ligne, la liste d'assistants masque le choix « Agents » : les agents créés à la main ne seraient plus accessibles
+    lines += ["  enforce: %s" % ("true" if conf.get("enforce") else "false"), "  prioritize: true", "  list:"]
     for a in specs:
         lines += ["    - name: %s" % q(a["name"]), "      label: %s" % q(a["label"])]
         if a.get("description"):
@@ -358,12 +365,15 @@ def modelspecs_yaml(conf, caps=None):
         if a.get("default"):
             lines.append("      default: true")
         lines.append("      hideBadgeRow: true")   # l'utilisateur n'a aucun interrupteur d'outil à régler
+        if a.get("starters"):
+            lines.append("      conversation_starters: [%s]" % ", ".join(q(x) for x in a["starters"]))
+        if a.get("agent_id"):   # vrai agent LibreChat (créé dans LibreChat) : ses consignes, son modèle et ses outils viennent de l'agent
+            lines += ["      preset:", "        endpoint: \"agents\"", "        agent_id: %s" % q(a["agent_id"])]
+            continue
         if a.get("code") and caps.get("code"):
             lines.append("      executeCode: true")
         if a.get("rag") and caps.get("rag"):
             lines.append("      fileSearch: true")
-        if a.get("starters"):
-            lines.append("      conversation_starters: [%s]" % ", ".join(q(x) for x in a["starters"]))
         lines += ["      preset:", "        endpoint: %s" % q(ENDPOINT_NAME), "        model: %s" % q(a["model"])]
         if a.get("instructions"):
             lines.append("        promptPrefix: %s" % q(a["instructions"]))

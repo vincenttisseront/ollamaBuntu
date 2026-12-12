@@ -62,6 +62,45 @@ DEFAULTS = {"source": "ollama", "ctx": 8192, "parallel": 1, "ngl": 999, "n_cpu_m
 SPEC_MODES = ("", "draft", "ngram")   # « draft » : petit modèle brouillon ; « ngram » : motifs déjà vus dans la conversation, sans second modèle
 
 
+# ------------------------------------------------------------------ mémoire système occupée par les moteurs
+def rss_of(pid, proc_root="/proc"):
+    """Mémoire résidente (octets) d'un processus d'après /proc/<pid>/status, ou None (processus disparu, droits)."""
+    try:
+        with open(os.path.join(proc_root, str(int(pid)), "status"), encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, TypeError, IndexError):   # pid absent, illisible ou non numérique : pas de mesure, jamais d'erreur
+        pass
+    return None
+
+
+def rss_by_name(names, proc_root="/proc"):
+    """{nom: {"count": n, "bytes": total}} pour les processus dont le programme (argv[0], sans dossier) porte l'un de ces noms. Aucun lancement de commande."""
+    out = {}
+    try:
+        entries = os.listdir(proc_root)
+    except OSError:
+        return out
+    for e in entries:
+        if not e.isdigit():
+            continue
+        try:
+            with open(os.path.join(proc_root, e, "cmdline"), "rb") as f:
+                argv0 = f.read(512).split(b"\0")[0].decode("utf-8", "replace")
+        except OSError:
+            continue
+        name = os.path.basename(argv0)
+        if name not in names:
+            continue
+        b = rss_of(e, proc_root)
+        if b:
+            o = out.setdefault(name, {"count": 0, "bytes": 0})
+            o["count"] += 1
+            o["bytes"] += b
+    return out
+
+
 # ------------------------------------------------------------------ modèles installés dans Ollama
 def parse_model_name(name):
     """(hôte, espace, modèle, étiquette) comme le fait Ollama pour ranger ses manifestes."""

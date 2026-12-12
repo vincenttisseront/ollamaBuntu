@@ -438,7 +438,7 @@ class Engine:
             running = self.state == "ready" and self.proc is not None and self.proc.poll() is None
             return {"id": self.id, "state": self.state, "pid": self.proc.pid if running else None, "uptime": int(time.time() - self.started) if running and self.started else 0,
                     "idle": int(time.time() - self.last_used), "inflight": self.inflight, "requests": self.requests, "failures": self.failures, "error": self.error,
-                    "start_seconds": round(self.start_s, 1), "spec": {"drafted": self.spec_drafted, "accepted": self.spec_accepted}, "gguf": self.gguf, "binary": self.binary, "args": self.args[1:] if self.args else [], "warnings": self.warnings,
+                    "start_seconds": round(self.start_s, 1), "spec": {"drafted": self.spec_drafted, "accepted": self.spec_accepted}, "rss": L.rss_of(self.proc.pid) if running else None, "gguf": self.gguf, "binary": self.binary, "args": self.args[1:] if self.args else [], "warnings": self.warnings,
                     "caps": self.caps, "tail": list(self.tail)[-25:]}
 
     def enter(self):

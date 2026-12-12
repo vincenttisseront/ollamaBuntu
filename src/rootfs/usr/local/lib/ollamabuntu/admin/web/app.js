@@ -2584,7 +2584,8 @@ async function loadEngines() {
     el('tbody', {}, ...d.engines.map((e) => {
       const st = e.status, S = ENG_STATE[st.state] || [st.state, ''];
       return el('tr', {}, el('td', { class: 'name', text: e.model }, st.error ? el('div', { class: 'error small', text: st.error }) : null, ...(st.warnings || []).map((w) => el('div', { class: 'error small', text: w }))),
-        el('td', {}, pill(S[0], S[1]), st.state === 'ready' && st.uptime ? el('div', { class: 'muted small', text: 'depuis ' + Math.round(st.uptime / 60) + ' min' }) : null),
+        el('td', {}, pill(S[0], S[1]), st.state === 'ready' && st.uptime ? el('div', { class: 'muted small', text: 'depuis ' + Math.round(st.uptime / 60) + ' min' }) : null,
+          st.state === 'ready' && st.rss ? el('div', { class: 'muted small', text: 'Mémoire système : ' + fmtBytes(st.rss) }) : null),
         el('td', { class: 'small' }, el('div', { text: e.n_cpu_moe ? 'Experts de ' + e.n_cpu_moe + ' couche(s) en mémoire système' : 'Aucun expert déplacé' }), el('div', { text: 'Contexte ' + e.ctx + ' - cache ' + e.kv + (e.parallel > 1 ? ' - ' + e.parallel + ' requêtes' : '') }),
           el('div', { text: e.idle_min ? 'Arrêt après ' + e.idle_min + ' min d\'inactivité' : 'Jamais arrêté pour inactivité' }),
           e.cache_reuse ? el('div', { text: 'Réutilisation du cache d\'invites : ' + e.cache_reuse + ' jetons' }) : null,
@@ -4255,7 +4256,7 @@ async function loadAccel() {
     [d] = await Promise.all([api('/api/accel'), api('/api/models').then((m) => { ac.models = (m.models || []).map((x) => x.name).filter((n) => !n.endsWith('-cloud')).sort(); }).catch(() => {})]);
   } catch (e) { $('#ac-events').replaceChildren(el('p', { class: 'error', text: e.message })); return; }
   ac.data = d;
-  renderAcCache(d); renderAcPredict(d); renderAcBench(d); renderAcKv(d); renderAcParallel(d); renderAcEvents(d);
+  renderAcCache(d); renderAcGuard(d); renderAcPredict(d); renderAcBench(d); renderAcKv(d); renderAcParallel(d); renderAcEvents(d);
   clearInterval(ac.timer); ac.timer = null;
   if ((d.kv.job && d.kv.job.running) || d.bench_auto.running) ac.timer = setInterval(async () => {
     if (location.hash.split('/')[0] !== '#perf') { clearInterval(ac.timer); ac.timer = null; return; }
@@ -4289,6 +4290,42 @@ $('#ac-bench-now').addEventListener('click', async () => {
 });
 $('#ac-kv-mode').addEventListener('change', () => acSave('/api/accel/kv', { mode: $('#ac-kv-mode').value }, '#ac-kv-msg'));
 $('#ac-par-mode').addEventListener('change', () => acSave('/api/accel/parallel', { mode: $('#ac-par-mode').value }, '#ac-par-msg'));
+
+/* ------------------------------------------------ garde-fou des agents (page Accélération) */
+const GUARD_FIELDS = [['temperature', 'Température', '0 à 2', 0.05], ['top_p', 'top_p', '0 à 1', 0.05], ['top_k', 'top_k', '0 à 200', 1], ['presence_penalty', 'Pénalité de présence', '-2 à 2', 0.1]];
+let guardRules = [], guardDirty = false;
+function guardRuleRow(r, i) {
+  const inp = (k, label, hint, step) => el('label', { class: 'small' }, label + ' ', el('input', { type: 'number', step: String(step), placeholder: hint, value: r[k] == null ? '' : String(r[k]), 'aria-label': label,
+    oninput: (ev) => { guardDirty = true; r[k] = ev.target.value === '' ? null : Number(ev.target.value); } }));
+  return el('div', { class: 'row guard-rule' },
+    el('label', { class: 'small' }, 'Modèle ', el('input', { type: 'text', value: r.model || '', placeholder: 'qwen3*', maxlength: '200', 'aria-label': 'Modèle', oninput: (ev) => { guardDirty = true; r.model = ev.target.value; } })),
+    ...GUARD_FIELDS.map(([k, l, h, st]) => inp(k, l, h, st)),
+    el('button', { class: 'btn sm', type: 'button', text: 'Retirer', onclick: () => { guardDirty = true; guardRules.splice(i, 1); drawGuardRules(); } }));
+}
+function drawGuardRules() {
+  $('#ac-guard-rules').replaceChildren(guardRules.length ? el('div', {}, ...guardRules.map(guardRuleRow)) : el('p', { class: 'muted small', text: 'Aucune règle : rien n\'est complété.' }));
+}
+function renderAcGuard(d) {
+  const g = d.guard;
+  if (!g) return;   // serveur plus ancien que la console
+  const c = g.config, st = g.stats;
+  const f = $('#ac-guard-form').elements;
+  acFill($('#ac-guard-form'), { loop_enabled: c.loop.enabled, repeat: c.loop.repeat, window: c.loop.window, note: c.loop.note, sampling_enabled: c.sampling.enabled });
+  if (!guardDirty) { guardRules = c.sampling.rules.map((r) => Object.assign({}, r)); drawGuardRules(); }
+  $('#ac-guard-stats').replaceChildren(el('p', { class: 'small', text: 'Sur 24 h : ' + acNum(st.loop) + ' boucle(s) signalée(s) au modèle' + (st.models.length ? ' (' + st.models.join(', ') + ')' : '') + ', ' + acNum(st.sampling) + ' demande(s) complétée(s) par l\'échantillonnage par défaut.' }));
+}
+$('#ac-guard-add').addEventListener('click', () => { guardDirty = true; guardRules.push({ model: '' }); drawGuardRules(); });
+$('#ac-guard-profile').addEventListener('click', () => {
+  const p = (ac.data && ac.data.guard && ac.data.guard.profiles && ac.data.guard.profiles.agent) || {};
+  guardDirty = true; guardRules.push(Object.assign({ model: 'qwen*' }, p)); drawGuardRules();
+});
+$('#ac-guard-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const f = ev.target.elements;
+  const rules = guardRules.map((r) => { const o = { model: String(r.model || '').trim() }; for (const [k] of GUARD_FIELDS) if (r[k] != null && r[k] !== '') o[k] = r[k]; return o; });
+  guardDirty = false;
+  acSave('/api/agentguard', { loop: { enabled: f.loop_enabled.checked, repeat: Number(f.repeat.value), window: Number(f.window.value), note: f.note.value }, sampling: { enabled: f.sampling_enabled.checked, rules } }, '#ac-guard-msg');
+});
 
 /* ------------------------------------------------ santé du matériel */
 const HW_KIND = { ok: ['sain', 'ok'], warning: ['à surveiller', 'warn'], critical: ['défaillant', 'err'] };

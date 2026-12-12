@@ -563,6 +563,23 @@
         <div class="row"><label>Mode <select id="ac-par-mode"><option value="off">Désactivé</option><option value="suggest">Suggérer</option><option value="auto">Appliquer automatiquement les augmentations (serveur au repos, 1 fois par jour au plus)</option></select></label><span id="ac-par-msg" class="small" aria-live="polite"></span></div>
         <div id="ac-par-body"></div>
       </div>
+      <div class="card wide" data-panel="guard" data-label="Garde-fou des agents">
+        <h2>Garde-fou des agents</h2>
+        <p class="muted small">Pour les agents de codage et les assistants qui appellent des outils. Les deux protections sont désactivées par défaut. L'échantillonnage ne complète que les réglages que la requête ne précise pas : un client qui fixe sa température garde la main. L'anti-boucle repère le modèle qui refait en rond le même appel d'outil avec les mêmes arguments et ajoute une note au dernier résultat d'outil (jamais un message système au milieu de la conversation).</p>
+        <form id="ac-guard-form" class="pool-form">
+          <label class="check"><input type="checkbox" name="loop_enabled"> Détecter les boucles d'appels d'outils</label>
+          <div class="row"><label>Répétitions avant la note <input name="repeat" type="number" min="2" max="50"></label>
+            <label>Appels examinés (fenêtre) <input name="window" type="number" min="4" max="400"></label></div>
+          <label>Note ajoutée au résultat de l'outil ({n} : nombre de répétitions, {tool} : nom de l'outil)
+            <textarea name="note" rows="3" maxlength="500"></textarea></label>
+          <label class="check"><input type="checkbox" name="sampling_enabled"> Appliquer un échantillonnage par défaut</label>
+          <div id="ac-guard-rules"></div>
+          <div class="row"><button id="ac-guard-add" class="btn" type="button">Ajouter une règle</button><button id="ac-guard-profile" class="btn" type="button" title="Valeurs recommandées pour le mode réflexion des modèles Qwen">Ajouter le profil « agent »</button></div>
+          <p class="muted small">La première règle dont le nom correspond au modèle s'applique ; <code>*</code> remplace n'importe quels caractères (<code>qwen3*</code>, <code>*</code> pour tous). Laisser un champ vide : ce réglage n'est pas touché.</p>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="ac-guard-msg" class="small" aria-live="polite"></span></div>
+        </form>
+        <div id="ac-guard-stats"></div>
+      </div>
       <div class="card wide" data-panel="aclog" data-label="Journal d'accélération">
         <h2>Journal d'accélération</h2>
         <p class="muted small">Ce que la console a décidé ou appliqué seule : préchargements, mesures, changements de réglages.</p>

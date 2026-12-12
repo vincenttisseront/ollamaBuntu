@@ -32,6 +32,8 @@ const accel = () => ({
     text: 'qwen3:30b-a3b déborde sur le processeur avec le cache en f16 ; en q8_0 il tient en mémoire vidéo (contexte 8192) : vitesse estimée de 6.2 à 52.7 jetons/s.' }] },
   predict: { candidates: [{ model: 'llama3.2:3b', hits: 5, days: 6, hour: 9 }], models_seen: 3, days: 12 },
   bench_auto: { models: ['gemma4:12b'], running: st.bench }, env: { OLLAMA_KV_CACHE_TYPE: '', OLLAMA_FLASH_ATTENTION: '1', OLLAMA_NUM_PARALLEL: '1' },
+  guard: { config: { loop: { enabled: false, repeat: 3, window: 40, note: 'Note par défaut {n} {tool}' }, sampling: { enabled: true, rules: [{ model: 'qwen3*', temperature: 0.6, top_k: 20 }] } },
+    profiles: { agent: { temperature: 0.6, top_p: 0.95, top_k: 20, presence_penalty: 0.5 } }, default_note: 'Note par défaut {n} {tool}', stats: { loop: 2, sampling: 17, models: ['qwen3:14b'] } },
   events: [{ t: now - 100, who: 'prédiction', text: 'Modèle « llama3.2:3b » préchargé : habituellement demandé vers 9 h (5 jours sur 6)' },
     { t: now - 900, who: 'automatique', text: 'Requêtes en parallèle : 1 -> 2 (Ollama redémarré)' }] });
 const perfDoc = () => ({ env: {}, current: 'equilibre', profiles: [], guard: { mode: 'suggest', drop_pct: 50 }, events: [], alert: null, warmup: { boot: [], times: [], log: [] },
@@ -48,6 +50,7 @@ async function fakeFetch(p, o = {}) {
   if (p === '/api/ping') return json({ ok: true, version: 'v', lang: 'fr', boot: 'x' });
   if (p === '/api/session') return json({ user: 'adm', role: 'admin', version: 'v' });
   if (p === '/api/accel') return json(accel());
+  if (p === '/api/agentguard') return json({ ok: true });
   if (p === '/api/perf') return json(perfDoc());
   if (p === '/api/models') return json({ models: [{ name: 'gemma4:12b' }, { name: 'llama3.2:3b' }, { name: 'qwen3:30b-a3b' }, { name: 'x-cloud' }] });
   if (p.startsWith('/api/accel/')) {
@@ -160,6 +163,21 @@ async function scenario(lang) {
   ok(await until(() => sent('/api/accel/parallel/apply', (b) => b.to === 2).length === 1), L('passage à 2 envoyé', 'EN: switch to 2 sent'));
   $('#ac-par-mode').value = 'auto'; $('#ac-par-mode').dispatchEvent(new w.Event('change'));
   ok(await until(() => sent('/api/accel/parallel', (b) => b.mode === 'auto').length === 1), L('mode « automatique » enregistré', 'EN: parallel auto mode saved'));
+  // --- garde-fou des agents
+  ok(await go('#perf/guard', () => $$('#ac-guard-rules .guard-rule').length === 1), L('onglet « Garde-fou des agents » chargé : une règle', 'EN: agent guard tab loaded: one rule'));
+  const gf = $('#ac-guard-form').elements;
+  ok(!gf.loop_enabled.checked && gf.repeat.value === '3' && gf.window.value === '40' && gf.note.value === 'Note par défaut {n} {tool}' && gf.sampling_enabled.checked, L('réglages préremplis', 'EN: guard fields prefilled'));
+  ok($('#ac-guard-rules .guard-rule input').value === 'qwen3*' && $$('#ac-guard-rules .guard-rule input')[1].value === '0.6' && $$('#ac-guard-rules .guard-rule input')[3].value === '20', L('règle existante affichée (modèle, température, top_k)', 'EN: existing rule shown'));
+  ok(T('#ac-guard-stats').includes(L('Sur 24 h : 2 boucle(s) signalée(s) au modèle (qwen3:14b), 17 demande(s) complétée(s) par l\'échantillonnage par défaut.', 'Last 24 h: 2 loop(s) flagged to the model (qwen3:14b), 17 request(s) completed by the default sampling.')), L('statistiques sur 24 h', 'EN: 24 h stats'));
+  gf.loop_enabled.checked = true; gf.repeat.value = '4';
+  $('#ac-guard-profile').click();
+  ok($$('#ac-guard-rules .guard-rule').length === 2 && $$('#ac-guard-rules .guard-rule')[1].querySelector('input').value === 'qwen*', L('profil « agent » : une règle ajoutée', 'EN: agent profile adds a rule'));
+  calls.length = 0; submit('#ac-guard-form');
+  ok(await until(() => sent('/api/agentguard').length === 1), L('enregistrement envoyé', 'EN: guard save sent'));
+  const gb = sent('/api/agentguard')[0][2];
+  ok(gb.loop.enabled === true && gb.loop.repeat === 4 && gb.loop.window === 40 && gb.sampling.enabled === true && gb.sampling.rules.length === 2 && gb.sampling.rules[0].model === 'qwen3*' && gb.sampling.rules[0].temperature === 0.6 && gb.sampling.rules[1].presence_penalty === 0.5 && !('top_p' in gb.sampling.rules[0]), L('contenu : boucle, fenêtre, règles (champs vides non envoyés)', 'EN: guard payload'));
+  $('#ac-guard-add').click(); $$('#ac-guard-rules .guard-rule')[2].querySelector('.btn').click();
+  ok($$('#ac-guard-rules .guard-rule').length === 2, L('règle vide ajoutée puis retirée', 'EN: rule added then removed'));
   // --- journal
   ok(await go('#perf/aclog', () => $$('#ac-events tbody tr').length === 2), L('onglet « Journal d\'accélération » : deux événements', 'EN: log tab: two events'));
   const ev = $$('#ac-events tbody tr').map((r) => [...r.children].map((c) => c.textContent));
@@ -180,7 +198,7 @@ async function scenario(lang) {
   $('#modal-ok').click();
   ok(await until(() => sent('/api/perf/fix', (b) => b.id === 'amd_power_auto').length === 1), L('retour à la gestion automatique envoyé', 'EN: restore sent'));
   if (lang === 'en') {
-    for (const k of ['cache', 'predict', 'autobench', 'kv', 'parallel', 'aclog']) {
+    for (const k of ['cache', 'guard', 'predict', 'autobench', 'kv', 'parallel', 'aclog']) {
       w.location.hash = '#perf/' + k; await sleep(120);
       const rest = leftovers(w, '#panel-perf-' + k);
       ok(rest.length === 0, 'EN: ' + k + ' : aucun reste de français' + (rest.length ? ' → ' + JSON.stringify(rest.slice(0, 4)) : ''));
