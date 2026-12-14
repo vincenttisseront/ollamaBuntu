@@ -339,6 +339,13 @@ def free_ports(engines):
 
 
 # ------------------------------------------------------------------ ce que cette version de llama-server sait faire
+def draft_max_flag(t):
+    """Nom de l'option « jetons proposés au maximum » : --spec-draft-n-max dans les versions récentes de llama-server (--draft-max a été retirée), --draft-max avant. '' si aucune."""
+    if "--spec-draft-n-max" in t:
+        return "--spec-draft-n-max"
+    return "--draft-max" if ("--draft-max" in t or "--draft-n" in t) else ""
+
+
 def detect_caps(help_text):
     """Options reconnues par ce llama-server d'après son --help. Les options changent d'une version à l'autre : on ne suppose rien."""
     t = help_text or ""
@@ -347,13 +354,19 @@ def detect_caps(help_text):
             "parallel": "--parallel" in t, "threads": "--threads" in t, "no_webui": "--no-webui" in t, "ngl": "--n-gpu-layers" in t,
             "ctx": "--ctx-size" in t, "cache_reuse": "--cache-reuse" in t, "cache_ram": "--cache-ram" in t, "mlock": "--mlock" in t,
             "spec_type": "--spec-type" in t, "draft_model": "--model-draft" in t or bool(re.search(r"(^|\s)-md[,\s]", t)),
-            "draft_max": "--draft-max" in t or "--draft-n" in t, "draft_ngl": "--n-gpu-layers-draft" in t or "--gpu-layers-draft" in t or bool(re.search(r"(^|\s)-ngld[,\s]", t))}
+            "draft_max": draft_max_flag(t), "draft_ngl": "--n-gpu-layers-draft" in t or "--gpu-layers-draft" in t or bool(re.search(r"(^|\s)-ngld[,\s]", t))}
 
 
 def moe_override(n):
     """Expression de --override-tensor qui garde en mémoire système les experts des n premières couches (pour une version sans --n-cpu-moe)."""
     layers = "|".join(str(i) for i in range(int(n)))
     return r"blk\.(%s)\.ffn_(up|down|gate)_exps\.=CPU" % layers
+
+
+def draft_flag(caps):
+    """Option à passer pour le nombre maximal de jetons proposés (selon la version de llama-server)."""
+    v = caps.get("draft_max")
+    return v if isinstance(v, str) and v.startswith("--") else "--draft-max"
 
 
 def build_args(cfg, caps, binary, gguf, backend_port=None, draft_gguf=None):
@@ -414,14 +427,14 @@ def build_args(cfg, caps, binary, gguf, backend_port=None, draft_gguf=None):
         else:
             a += ["--model-draft", draft_gguf]
             if caps.get("draft_max", True):
-                a += ["--draft-max", str(int(cfg.get("draft_max") or 16))]
+                a += [draft_flag(caps), str(int(cfg.get("draft_max") or 16))]
             if caps.get("draft_ngl", True):
                 a += ["--n-gpu-layers-draft", str(int(cfg.get("draft_ngl", 999)))]
     elif spec == "ngram":
         if caps.get("spec_type"):
             a += ["--spec-type", "ngram-simple"]
             if caps.get("draft_max", True):
-                a += ["--draft-max", str(int(cfg.get("draft_max") or 16))]
+                a += [draft_flag(caps), str(int(cfg.get("draft_max") or 16))]
         else:
             warn.append("décodage spéculatif par motifs répétés inconnu de cette version de llama-server : mettez-la à jour")
     if caps.get("jinja"):

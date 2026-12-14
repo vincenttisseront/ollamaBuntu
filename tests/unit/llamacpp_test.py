@@ -203,6 +203,13 @@ a, w = L.build_args(L.config_clean(dict(base, spec="ngram", draft_max=6, kv="f16
 ok(a[a.index("--spec-type") + 1] == "ngram-simple" and a[a.index("--draft-max") + 1] == "6" and "--model-draft" not in a, "motifs répétés : --spec-type ngram-simple")
 a, w = L.build_args(L.config_clean(dict(base, spec="ngram", kv="f16", flash=False)), old, "/b/llama-server", "/m/main", 11700)
 ok("--spec-type" not in a and any("motifs répétés" in x for x in w), "motifs répétés sur une version ancienne : signalé")
+HELP_NEW = "-md, --spec-draft-model FNAME\n--spec-draft-n-max N\n--spec-draft-n-min N\n--spec-draft-ngl N\n--n-gpu-layers-draft N\n--spec-type TYPE\n--jinja"
+cnew = L.detect_caps(HELP_NEW)
+ok(cnew["draft_max"] == "--spec-draft-n-max" and caps["draft_max"] == "--draft-max" and L.detect_caps("--jinja")["draft_max"] == "", "version récente : --spec-draft-n-max ; ancienne : --draft-max ; sinon rien")
+a, w = L.build_args(L.config_clean(dict(base, spec="ngram", draft_max=6, kv="f16", flash=False)), cnew, "/b/llama-server", "/m/main", 11700)
+ok(a[a.index("--spec-draft-n-max") + 1] == "6" and "--draft-max" not in a and a[a.index("--spec-type") + 1] == "ngram-simple", "motifs répétés sur llama-server récent : --spec-draft-n-max (--draft-max est retirée)")
+a, w = L.build_args(full, cnew, "/b/llama-server", "/m/main", None, "/m/draft")
+ok(a[a.index("--spec-draft-n-max") + 1] == "12" and "--draft-max" not in a and a[a.index("--model-draft") + 1] == "/m/draft", "brouillon sur llama-server récent : --spec-draft-n-max")
 ok(L.spec_counts({"draft_n": 10, "draft_n_accepted": 7}) == (10, 7) and L.spec_counts({"draft_n": 0}) == (0, 0) and L.spec_counts({"draft_n": 5, "draft_n_accepted": 9}) == (0, 0) and L.spec_counts(None) == (0, 0) and L.spec_counts({"draft_n": True, "draft_n_accepted": True}) == (0, 0) and L.spec_counts({"draft_n": "10", "draft_n_accepted": "7"}) == (0, 0), "comptes du brouillon : seulement des entiers cohérents, sinon rien")
 ok(L.chat_to_openai({"model": "m", "messages": [{"role": "user", "content": "x"}]})[0]["cache_prompt"] is True and L.generate_to_openai({"model": "m", "prompt": "x"})[0]["cache_prompt"] is True, "chaque demande autorise la réutilisation du début de l'invite (cache_prompt)")
 
