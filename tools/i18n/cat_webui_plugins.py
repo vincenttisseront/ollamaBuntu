@@ -15,7 +15,6 @@ E = {
 "aucun plugin Open WebUI exploitable dans les dépôts trouvés : essayez avec d'autres mots": "no usable Open WebUI plugin in the repositories found: try other words",
 "Plugins": "Plugins",
 "Générer des présentations PowerPoint": "Generate PowerPoint presentations",
-"Outil : le modèle compose un fichier .pptx natif (python-pptx). Licence MIT, aucun service externe obligatoire.": "Tool: the model builds a native .pptx file (python-pptx). MIT license, no external service required.",
 "Les plugins ajoutent des capacités aux modèles dans Open WebUI : des outils (par exemple créer une présentation PowerPoint), des filtres, des actions ou des pipes. Un plugin est du code Python qui s'exécute dans le conteneur Open WebUI, avec accès à ses données : n'installez que des sources que vous connaissez. Seules les adresses GitHub sont acceptées, et l'installation porte sur le fichier exact que vous avez prévisualisé.": "Plugins add capabilities to models in Open WebUI: tools (for example creating a PowerPoint presentation), filters, actions or pipes. A plugin is Python code that runs inside the Open WebUI container, with access to its data: only install sources you know. Only GitHub addresses are accepted, and the installation applies to the exact file you previewed.",
 "Installés": "Installed",
 "Installer un plugin": "Install a plugin",

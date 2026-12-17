@@ -800,6 +800,11 @@
         <div id="plugins-msg" class="small" aria-live="polite"></div>
         <h3>Installés</h3>
         <div id="plugins-list"></div>
+        <div id="plugins-slides" class="hidden">
+          <h3>Assistant PowerPoint</h3>
+          <p class="muted small">Prépare Open WebUI pour créer et reprendre des présentations : un modèle « Assistant PowerPoint » partagé avec tous les utilisateurs (outil de présentation activé, consigne sur l'ordre des appels, appels d'outils natifs) et la structure de l'outil en compétence. Les réglages « reprise d'un modèle .pptx » et « correction d'une présentation » de l'outil sont activés à l'installation. Pour un fichier joint volumineux, prévoyez un contexte d'au moins 16384 jetons sur le modèle.</p>
+          <div class="row"><label>Modèle de base <select id="plugins-slides-model"></select></label><button id="plugins-slides-go" class="btn primary" type="button">Créer ou mettre à jour l'assistant</button><span id="plugins-slides-msg" class="small" aria-live="polite"></span></div>
+        </div>
         <h3>Trouver un plugin avec l'IA</h3>
         <p class="muted small">Décrivez ce dont vous avez besoin : l'IA du serveur cherche sur GitHub des plugins pour Open WebUI qui y répondent, les examine et vous propose les plus adaptés. Rien n'est installé sans votre confirmation. Seuls les plugins placés à la racine d'un dépôt sont détectés.</p>
         <form id="plugins-ask-form" class="row" autocomplete="off">

@@ -22,7 +22,7 @@ function leftovers(w, sel) {
   return rest;
 }
 
-const calls = []; let items = [], available = true, previewErr = null, suggestOut = null, suggestErr = null;
+const calls = []; let items = [], available = true, previewErr = null, suggestOut = null, suggestErr = null, slidesOut = null;
 const A = { file: 'generate_slides.py', kind: 'tool', family: 'tool', id: 'generate_slides', title: 'Generate Slides', description: 'Builds a pptx file', version: '0.3.1', author: 'x', license: 'MIT', requirements: ['python-pptx', 'pillow'], size: 52000, sha256: 'ab'.repeat(32), sensitive: ['accès réseau'] };
 async function fakeFetch(p, o = {}) {
   const body = o.body ? JSON.parse(o.body) : undefined;
@@ -31,11 +31,12 @@ async function fakeFetch(p, o = {}) {
   if (p === '/api/session') return json({ user: 'adm', role: 'admin', version: 'v' });
   if (p === '/api/webui') return json({ docker: true, configured: true, container: 'running', running: true, healthy: true, version: '0.6', latest: '0.6', tls_port: 8443, admin_email: 'a@x.fr', public_url: '', started: '2026-11-17 10:00:00', searxng: null });
   if (p === '/api/webui/sso') return json({ enabled: false, name: 'SSO', issuer: '', client_id: '', scopes: 'openid', redirect_base: '', signup: true, merge_by_email: true, login_form: true, allowed_domains: '' });
-  if (p === '/api/webui/plugins') return json({ catalog: [{ title: 'Générer des présentations PowerPoint', source: 'https://github.com/ianustec/openwebui-generate-slides', kind: 'tool', description: 'Outil' }], available, items, reason: available ? '' : 'Le conteneur Open WebUI est arrêté.' });
+  if (p === '/api/webui/plugins') return json({ catalog: [{ title: 'Générer des présentations PowerPoint', source: 'https://github.com/ianustec/openwebui-generate-slides', kind: 'tool', description: 'Outil' }], available, items, chat_models: ['llama3.2:3b', 'qwen3:14b'], reason: available ? '' : 'Le conteneur Open WebUI est arrêté.' });
   if (p === '/api/webui/plugins/preview') return previewErr ? json({ error: previewErr }, 404) : json({ plugins: [A] });
   if (p === '/api/webui/plugins/suggest') return suggestErr ? json({ error: suggestErr }, 502) : json(suggestOut);
   if (p === '/api/webui/plugins/install') { items = [{ family: 'tool', id: 'generate_slides', name: 'Generate Slides', kind: 'tool', description: 'Builds a pptx file', version: '0.3.1', active: null, global: null }, { family: 'function', id: 'gen', name: 'Mon pipe', kind: 'pipe', description: '', version: '', active: false, global: false }]; return json({ ok: true, result: 'installed', id: 'generate_slides', requirements: A.requirements }); }
   if (p === '/api/webui/plugins/toggle') { const it = items.find((x) => x.id === body.id); it[body.field === 'active' ? 'active' : 'global'] = !it[body.field === 'active' ? 'active' : 'global']; return json({ ok: true }); }
+  if (p === '/api/webui/plugins/slides-assistant') return slidesOut.error ? json(slidesOut, 400) : json(slidesOut);
   if (p === '/api/webui/plugins/delete') { items = items.filter((x) => x.id !== body.id); return json({ ok: true }); }
   if (p.startsWith('/api/webui/plugins/valves') && (o.method || 'GET') === 'GET') return json({ fields: [{ key: 'unsplash_access_key', label: 'Clé Unsplash', help: '', type: 'text', options: [], default: '', value: 'k1', secret: true, required: false }, { key: 'emit_status', label: 'Statut', help: '', type: 'bool', options: [], default: true, value: true, secret: false, required: false }] });
   if (p === '/api/webui/plugins/valves') return json({ ok: true });
@@ -78,6 +79,16 @@ async function run(l) {
   $('#modal-ok').click();
   ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/valves' && c[2].values.unsplash_access_key === 'k2' && c[2].values.emit_status === true)), lang + ' : réglages enregistrés avec leurs types');
   await sleep(100); if (!$('#modal').classList.contains('hidden')) $('#modal-ok').click();
+  // assistant PowerPoint : visible quand l'outil de présentation est installé
+  ok(!$('#plugins-slides').classList.contains('hidden') && $$('#plugins-slides-model option').map((o) => o.value).join() === 'llama3.2:3b,qwen3:14b' && $('#plugins-slides-model').value === 'qwen3:14b', lang + ' : assistant PowerPoint proposé, modèle Qwen3 présélectionné');
+  if (lang === 'en') { const rest = leftovers(w, '#plugins-slides'); ok(rest.length === 0, 'EN : assistant PowerPoint traduit' + (rest.length ? ' (reste : ' + rest.slice(0, 3).join(' | ') + ')' : '')); }
+  slidesOut = { ok: true, model: 'created', skill: 'created', base: 'qwen3:14b', warning: '' }; calls.length = 0; $('#plugins-slides-go').click();
+  ok(await until(() => calls.some((c) => c[1] === '/api/webui/plugins/slides-assistant' && c[2].model === 'qwen3:14b')), lang + ' : assistant : modèle choisi envoyé');
+  ok(await until(() => $('#plugins-slides-msg').textContent.includes(L('Assistant PowerPoint créé sur qwen3:14b', 'PowerPoint assistant created on qwen3:14b'))), lang + ' : assistant : résultat affiché');
+  slidesOut = { ok: true, model: 'updated', skill: '', base: 'qwen3:14b', warning: "structure de l'outil non récupérée (x) : l'assistant est créé sans la compétence « slides-schema »" }; $('#plugins-slides-go').click();
+  ok(await until(() => $('#plugins-slides-msg').textContent.includes(L('mis à jour', 'updated')) && $('#plugins-slides-msg').classList.contains('error') && $('#plugins-slides-msg').textContent.includes(L('sans la compétence', 'without the'))), lang + ' : assistant : avertissement affiché');
+  slidesOut = { error: "installez d'abord l'outil « Générer des présentations PowerPoint »" }; $('#plugins-slides-go').click();
+  ok(await until(() => $('#plugins-slides-msg').classList.contains('error') && $('#plugins-slides-msg').textContent.includes(L('installez d\'abord', 'install the'))), lang + ' : assistant : erreur du serveur expliquée');
   calls.length = 0; $$('#plugins-list .plugin-item')[0].querySelectorAll('button')[1].click();
   ok(await until(() => !$('#modal').classList.contains('hidden')) && !calls.some((c) => c[1] === '/api/webui/plugins/delete'), lang + ' : suppression : confirmation d\'abord');
   $('#modal-ok').click();

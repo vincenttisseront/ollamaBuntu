@@ -249,6 +249,7 @@
 "Arrêter le service Strata ?": "Stop the Strata service?",
 "Arrêté (démarre à la demande)": "Stopped (starts on demand)",
 "Articles scientifiques (arXiv)": "Scientific papers (arXiv)",
+"Assistant PowerPoint": "PowerPoint assistant",
 "Assistant de code 7B, excellent rapport taille/qualité.": "7B coding assistant, excellent size/quality ratio.",
 "Assistant de configuration": "Setup wizard",
 "Assistant et menu console": "Console wizard and menu",
@@ -630,6 +631,7 @@
 "Créer le groupe": "Create the group",
 "Créer le moteur MoE": "Create the MoE engine",
 "Créer ou mettre à jour": "Create or update",
+"Créer ou mettre à jour l'assistant": "Create or update the assistant",
 "Créer un moteur pour le modèle": "Create an engine for the model",
 "Créer une nouvelle clé de récupération (l'ancienne est révoquée)": "Create a new recovery key (the old one is revoked)",
 "Créé le": "Created on",
@@ -1512,7 +1514,7 @@
 "Oui, c'est fait": "Yes, done",
 "Outil": "Tool",
 "Outil : cherche et lit des articles Wikipédia (résumé, sections, images, références). Licence MIT.": "Tool: searches and reads Wikipedia articles (summary, sections, images, references). MIT license.",
-"Outil : le modèle compose un fichier .pptx natif (python-pptx). Licence MIT, aucun service externe obligatoire.": "Tool: the model builds a native .pptx file (python-pptx). MIT license, no external service required.",
+"Outil : le modèle compose un fichier .pptx natif (python-pptx), reprend le style d'un .pptx joint et corrige une présentation déjà générée. Licence MIT, aucun service externe obligatoire.": "Tool: the model builds a native .pptx file (python-pptx), reuses the style of an attached .pptx and fixes a presentation it already generated. MIT license, no external service required.",
 "Outil : le modèle crée, range et complète les bases de connaissances d'Open WebUI depuis la conversation, avec les droits de l'utilisateur. Licence MIT.": "Tool: the model creates, organizes and fills Open WebUI's knowledge bases from the conversation, with the user's rights. MIT license.",
 "Outil : le modèle pose une question en cours de tâche (texte libre, choix, image) et attend la réponse. Licence MIT.": "Tool: the model asks a question in the middle of a task (free text, choice, image) and waits for the answer. MIT license.",
 "Outil : recherche d'articles sur arXiv (service searchthearxiv.com). Licence MIT.": "Tool: searches papers on arXiv (searchthearxiv.com service). MIT license.",
@@ -1656,7 +1658,9 @@
 "Préchauffer maintenant (démarrage)": "Warm up now (start-up models)",
 "Précision de la mémoire des conversations. q8_0 occupe moitié moins que f16 pour une perte à peine visible ; q4_0 encore moins.": "Precision of the conversation memory. q8_0 takes half as much as f16 for a barely visible loss; q4_0 takes even less.",
 "Précision du cache de contexte : f16 (défaut), q8_0 (moitié moins de mémoire) ou q4_0 (quart) ; exige la flash attention": "Context cache precision: f16 (default), q8_0 (half the memory) or q4_0 (a quarter); requires flash attention",
+"Préparation d'Open WebUI...": "Preparing Open WebUI...",
 "Préparation...": "Preparing...",
+"Prépare Open WebUI pour créer et reprendre des présentations : un modèle « Assistant PowerPoint » partagé avec tous les utilisateurs (outil de présentation activé, consigne sur l'ordre des appels, appels d'outils natifs) et la structure de l'outil en compétence. Les réglages « reprise d'un modèle .pptx » et « correction d'une présentation » de l'outil sont activés à l'installation. Pour un fichier joint volumineux, prévoyez un contexte d'au moins 16384 jetons sur le modèle.": "Prepares Open WebUI to create and reuse presentations: a \"PowerPoint assistant\" model shared with all users (presentation tool enabled, instruction on the order of calls, native tool calls) and the tool's structure as a skill. The tool's \"reuse an .pptx template\" and \"fix a presentation\" settings are turned on at install. For a large attached file, allow a context of at least 16384 tokens on the model.",
 "Préparer le modèle": "Prepare the model",
 "Préparer le modèle ?": "Prepare the model?",
 "Présent dans Ubuntu, désactivé par l'appliance": "Present in Ubuntu, disabled by the appliance",
@@ -2383,6 +2387,7 @@
 "choisissez 2 ou 3 modèles": "choose 2 or 3 models",
 "choisissez au moins un GPU": "choose at least one GPU",
 "choisissez au moins un élément à synchroniser": "choose at least one item to synchronise",
+"choisissez le modèle sur lequel bâtir l'assistant": "choose the model to build the assistant on",
 "choisissez les modèles à mettre à jour": "choose the models to update",
 "choisissez un modèle": "choose a model",
 "chute de débit tolérée : 10 à 90 %": "tolerated throughput drop: 10 to 90%",
@@ -2562,6 +2567,7 @@
 "indéterminée": "undetermined",
 "info": "info",
 "injoignable": "unreachable",
+"installez d'abord l'outil « Générer des présentations PowerPoint »": "install the \"Generate PowerPoint presentations\" tool first",
 "installez qemu-system-x86 (et ovmf pour l'UEFI)": "install qemu-system-x86 (and ovmf for UEFI)",
 "installé": "installed",
 "installée": "installed",
@@ -5801,6 +5807,18 @@
 [
 "^Sur processeur \\((.+)\\)$",
 "On CPU ({1})"
+],
+[
+"Assistant PowerPoint créé sur (.+)\\.",
+"PowerPoint assistant created on {1}."
+],
+[
+"Assistant PowerPoint mis à jour sur (.+)\\.",
+"PowerPoint assistant updated on {1}."
+],
+[
+"structure de l'outil non récupérée \\((.+)\\) : l'assistant est créé sans la compétence « slides-schema »",
+"tool structure not retrieved ({1}): the assistant is created without the \"slides-schema\" skill"
 ],
 [
 "Pilote NVIDIA (\\S+) chargé\\.",

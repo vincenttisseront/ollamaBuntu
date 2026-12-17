@@ -79,7 +79,7 @@ def llm_down(p): raise RuntimeError("Le modèle x n'a pas répondu (arrêté).")
 ok("n'a pas répondu" in (raises(RuntimeError, W.suggest, "résumer des pages web", llm_down, gh_fetch) or ""), "modèle injoignable : erreur remontée")
 
 # ---- faux Open WebUI
-STATE = {"tools": {}, "functions": {}, "valves": {"gen": {"unsplash_access_key": "k1", "emit_status": True}}, "calls": []}
+STATE = {"tools": {}, "functions": {}, "valves": {"gen": {"unsplash_access_key": "k1", "emit_status": True}}, "skills": {}, "models": {}, "calls": []}
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _send(self, code, obj):
@@ -91,6 +91,12 @@ class H(http.server.BaseHTTPRequestHandler):
         p = self.path
         if p == "/api/v1/tools/": return self._send(200, [dict(v, id=k) for k, v in STATE["tools"].items()])
         if p == "/api/v1/functions/": return self._send(200, [dict(v, id=k) for k, v in STATE["functions"].items()])
+        for kind, coll in (("skills", STATE["skills"]), ("models", STATE["models"])) if isinstance(body, dict) else ():
+            upd = "/api/v1/skills/id/%s/update" % body.get("id") if kind == "skills" else "/api/v1/models/model/update"
+            if p == "/api/v1/%s/create" % kind:
+                if body["id"] in coll: return self._send(401 if kind == "models" else 400, {"detail": "Uh-oh! This id is already registered. Please choose another id string."})
+                coll[body["id"]] = dict(body); return self._send(200, coll[body["id"]])
+            if isinstance(body, dict) and p == upd and body.get("id") in coll: coll[body["id"]] = dict(body, updated=True); return self._send(200, coll[body["id"]])
         for fam, coll in (("tools", STATE["tools"]), ("functions", STATE["functions"])):
             if p == "/api/v1/%s/create" % fam:
                 if body["id"] in coll: return self._send(400, {"detail": "ID already taken"})
@@ -101,7 +107,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if op == "delete": coll.pop(pid); return self._send(200, True)
                 if op == "toggle": coll[pid]["is_active"] = not coll[pid]["is_active"]; return self._send(200, coll[pid])
                 if op == "toggle/global": coll[pid]["is_global"] = not coll[pid]["is_global"]; return self._send(200, coll[pid])
-                if op == "valves/spec": return self._send(200, {"required": [], "properties": {"unsplash_access_key": {"title": "Unsplash", "type": "string"}, "emit_status": {"title": "Statut", "type": "boolean", "default": True},
+                if op == "valves/spec": return self._send(200, {"required": [], "properties": {"unsplash_access_key": {"title": "Unsplash", "type": "string"}, "emit_status": {"title": "Statut", "type": "boolean", "default": True}, "template_mode_enabled": {"title": "Template", "type": "boolean", "default": False}, "presentation_edit_enabled": {"title": "Edit", "type": "boolean", "default": False},
                                                                                               "max_image_px": {"title": "Pixels", "anyOf": [{"type": "integer"}, {"type": "null"}], "default": 1600}}})
                 if op == "valves": return self._send(200, STATE["valves"].get(pid, {}))
                 if op == "valves/update": STATE["valves"][pid] = body; return self._send(200, body)
@@ -120,7 +126,7 @@ W.toggle(cl, "function", "gen", "active"); W.toggle(cl, "function", "gen", "glob
 ok(STATE["functions"]["gen"]["is_active"] and STATE["functions"]["gen"]["is_global"], "fonction activée et globale")
 ok(raises(ValueError, W.toggle, cl, "tool", "generate_slides", "active") is not None and raises(ValueError, W.toggle, cl, "function", "../x", "active") is not None, "outil non activable ici ; identifiant piégé refusé")
 v = W.valves(cl, "function", "gen")["fields"]
-ok([f["key"] for f in v] == ["unsplash_access_key", "emit_status", "max_image_px"] and v[0]["secret"] and v[1]["type"] == "bool" and v[2]["type"] == "int" and v[0]["value"] == "k1", "réglages : champs, types, secret repéré")
+ok([f["key"] for f in v] == ["unsplash_access_key", "emit_status", "template_mode_enabled", "presentation_edit_enabled", "max_image_px"] and v[0]["secret"] and v[1]["type"] == "bool" and v[4]["type"] == "int" and v[0]["value"] == "k1", "réglages : champs, types, secret repéré")
 W.valves_save(cl, "function", "gen", {"unsplash_access_key": "k2", "emit_status": False, "max_image_px": "800"})
 ok(STATE["valves"]["gen"] == {"unsplash_access_key": "k2", "emit_status": False, "max_image_px": 800}, "réglages enregistrés avec les bons types")
 ok(raises(ValueError, W.valves_save, cl, "function", "gen", {"inconnu": 1}) is not None, "réglage inconnu refusé")
@@ -135,6 +141,34 @@ W.toggle(cl, "function", "think", "global")
 ok(W.pack_setup(cl, {"enable": True}, f2, "updated") == [] and not STATE["functions"]["think"]["is_global"], "mise à jour : le choix de l'administrateur est respecté")
 ok(W.pack_setup(cl, {"valves": {"emit_status": False}}, pipe, "installed") == ["valves"] and STATE["valves"]["gen"]["emit_status"] is False, "réglages préremplis appliqués")
 ok(raises(ValueError, W.pack_setup, cl, {"valves": {"inconnu": 1}}, pipe, "installed") is not None, "réglage prérempli inconnu : erreur (signalée sans bloquer l'installation)")
+# ---- réglages : ceux que l'administrateur avait posés sont conservés quand on en enregistre d'autres
+W.valves_save(cl, "function", "gen", {"template_mode_enabled": True})
+ok(STATE["valves"]["gen"]["template_mode_enabled"] is True and STATE["valves"]["gen"]["unsplash_access_key"] == "k2" and STATE["valves"]["gen"]["max_image_px"] == 800 and STATE["valves"]["gen"]["emit_status"] is False,
+   "réglages : un enregistrement partiel garde les autres réglages déjà posés")
+slides = next(c for c in W.CATALOG if c["file"] == "generate_slides.py")
+ok(slides["valves"] == {"template_mode_enabled": True, "presentation_edit_enabled": True}, "pack : outil de présentation installé avec le mode modèle et la correction activés")
+W.pack_setup(cl, slides, pipe, "installed")
+ok(STATE["valves"]["gen"]["template_mode_enabled"] is True and STATE["valves"]["gen"]["presentation_edit_enabled"] is True and STATE["valves"]["gen"]["unsplash_access_key"] == "k2", "réglages du pack appliqués sans écraser les autres")
+# ---- assistant PowerPoint
+SRC = 'x = 1\n_SLIDES_SCHEMA = """\\\nStructure :\n{ "title": "T" }\n"""\nclass Tools:\n    pass\n'
+ok(W.slides_schema(SRC) == 'Structure :\n{ "title": "T" }\n' and W.slides_schema("def (") == "" and W.slides_schema("x = 1") == "" and W.slides_schema("_SLIDES_SCHEMA = f'{1}'") == "" and W.slides_schema(None) == "",
+   "structure de l'outil lue dans son code (analysé, jamais exécuté)")
+ok("choisissez le modèle" in (raises(ValueError, W.slides_setup, cl, "  ", SRC) or ""), "assistant : modèle de base obligatoire")
+W.delete(cl, "tool", "generate_slides")
+ok("installez d'abord" in (raises(ValueError, W.slides_setup, cl, "qwen3:14b", SRC) or ""), "assistant : outil absent, message clair")
+W.install(cl, a, PLUGIN)
+r1 = W.slides_setup(cl, "qwen3:30b-a3b", SRC)
+m = STATE["models"]["assistant-powerpoint"]; sk = STATE["skills"]["slides-schema"]
+ok(r1 == {"skill": "created", "model": "created"} and m["base_model_id"] == "qwen3:30b-a3b" and m["meta"]["toolIds"] == ["generate_slides"] and m["meta"]["skillIds"] == ["slides-schema"], "assistant créé sur le modèle choisi, avec l'outil et la compétence")
+ok(m["params"]["function_calling"] == "native" and "inspect_slides" in m["params"]["system"] and "reference_file_id" in m["params"]["system"] and "sans t'arrêter" in m["params"]["system"], "assistant : appels d'outils natifs et consigne sur l'ordre inspect puis generate")
+ok(m["access_grants"] == W.PUBLIC and sk["access_grants"] == W.PUBLIC and 'Structure :' in sk["content"] and sk["name"].startswith("Structure"), "assistant et compétence partagés avec tous ; structure dans la compétence")
+r2 = W.slides_setup(cl, "qwen3:14b", SRC)
+ok(r2 == {"skill": "updated", "model": "updated"} and STATE["models"]["assistant-powerpoint"]["base_model_id"] == "qwen3:14b" and STATE["models"]["assistant-powerpoint"]["updated"] and "access_grants" not in STATE["models"]["assistant-powerpoint"],
+   "relance : mise à jour (modèle de base changé), partage laissé tel que l'administrateur l'a réglé")
+STATE["skills"].clear(); STATE["models"].clear()
+r3 = W.slides_setup(cl, "qwen3:14b", "")
+ok(r3 == {"skill": "", "model": "created"} and "skillIds" not in STATE["models"]["assistant-powerpoint"]["meta"] and "slides-schema" not in STATE["skills"], "structure introuvable : assistant créé sans compétence")
+STATE["skills"].clear(); STATE["models"].clear()
 W.delete(cl, "tool", "pack_tool"); W.delete(cl, "function", "think")
 for c in W.CATALOG:
     o, r_, ref, path = W.parse_source(c["source"])

@@ -8,6 +8,7 @@ qu'après une prévisualisation, depuis GitHub uniquement, et l'installation por
 
 Le jeton d'API est fabriqué à la demande dans le conteneur (dix minutes, jamais enregistré) : aucun mot de passe n'est nécessaire.
 """
+import ast
 import hashlib
 import json
 import re
@@ -35,7 +36,8 @@ PUBLIC = [{"principal_type": "user", "principal_id": "*", "permission": "read"}]
 CATALOG = [
     {"title": "Générer des présentations PowerPoint", "source": _SLIDES + "generate_slides.py", "file": "generate_slides.py", "kind": "tool",
      "sha256": "0e9e5b6656664178c6ac1b3d17b4c70dc649ae9f48e251866a798f39524a6169",
-     "description": "Outil : le modèle compose un fichier .pptx natif (python-pptx). Licence MIT, aucun service externe obligatoire."},
+     "valves": {"template_mode_enabled": True, "presentation_edit_enabled": True},   # éteintes par défaut : sans elles, un .pptx joint ne sert pas de modèle
+     "description": "Outil : le modèle compose un fichier .pptx natif (python-pptx), reprend le style d'un .pptx joint et corrige une présentation déjà générée. Licence MIT, aucun service externe obligatoire."},
     {"title": "Wikipédia", "source": _HAERVWE + "tools/wiki_search_tool.py", "file": "tools/wiki_search_tool.py", "kind": "tool",
      "sha256": "ffe8201080fa39ba5b285bfac80374f00397bd5fe272a15dbf6d8812a5d4a38c",
      "description": "Outil : cherche et lit des articles Wikipédia (résumé, sections, images, références). Licence MIT."},
@@ -547,5 +549,76 @@ def valves_save(cl, family, pid, values):
             if len(v) > 2000 or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", v):
                 raise ValueError("%s : 2000 caractères au plus, sans caractère de contrôle" % k)
         out[k] = v
-    cl.call("POST", "/api/v1/%s/id/%s/valves/update" % (KINDS[family], _ident(pid)), out)
+    base = "/api/v1/%s/id/%s/valves" % (KINDS[family], _ident(pid))
+    # Open WebUI remplace l'ensemble des réglages enregistrés par ceux qu'on envoie : on garde donc ceux que l'administrateur avait déjà posés.
+    stored = cl.call("GET", base)
+    keep = {k: v for k, v in (stored.items() if isinstance(stored, dict) else []) if v is not None and k not in out and k in allowed}
+    cl.call("POST", base + "/update", dict(keep, **out))
     return {"ok": True}
+
+
+# ------------------------------------------------------------------ assistant PowerPoint (outil generate_slides)
+SLIDES_TOOL, SLIDES_SKILL, SLIDES_MODEL = "generate_slides", "slides-schema", "assistant-powerpoint"
+SLIDES_HINTS = """Tu es l'assistant PowerPoint. Tu produis des fichiers .pptx avec l'outil generate_slides. Réponds en français.
+
+Règles :
+1. Nouvelle présentation sans fichier joint : appelle generate_slides une seule fois avec un JSON complet (sa structure est décrite dans la compétence slides-schema).
+2. Quand un fichier .pptx est joint (modèle, base ou style à reprendre) : appelle d'abord inspect_slides, puis, dans la même réponse et sans t'arrêter, appelle generate_slides avec reference_file_id égal au file_id renvoyé par inspect_slides, copié caractère par caractère. Réutilise les diapositives du modèle avec reuse (slide, et text avec les identifiants renvoyés par inspect_slides).
+3. N'invente jamais un file_id, un nom de fichier ou un identifiant de zone de texte.
+4. Pour corriger une présentation déjà générée (taille de police, texte qui déborde), utilise edit_presentation avec le fichier généré, pas generate_slides.
+5. Ne dis jamais que le fichier est prêt tant que l'outil n'a pas renvoyé le lien de téléchargement. Si l'outil renvoie une erreur, lis-la, corrige et rappelle l'outil.
+6. N'invente pas de chiffres : utilise seulement les données de l'utilisateur ; sinon dis-le et demande-les.
+7. À la fin, indique le nombre de diapositives et rappelle le lien de téléchargement."""
+
+
+def slides_schema(content):
+    """Structure JSON de generate_slides, lue dans le code de l'outil (analysé, jamais exécuté) ; '' si elle n'y est pas."""
+    try:
+        tree = ast.parse(content or "")
+    except (SyntaxError, ValueError, RecursionError):
+        return ""
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_SLIDES_SCHEMA" for t in n.targets) \
+                and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
+            return n.value.value
+    return ""
+
+
+def _upsert(cl, create, update, form, update_form=None):
+    """Crée, ou met à jour si l'identifiant existe déjà. Renvoie 'created' ou 'updated'."""
+    try:
+        cl.call("POST", create, form)
+        return "created"
+    except RuntimeError as e:
+        if getattr(e, "status", 0) in (400, 401) and re.search(r"already|taken|registered|exists", str(e), re.I):
+            cl.call("POST", update, update_form or form)
+            return "updated"
+        raise
+
+
+def slides_setup(cl, base_model, tool_content="", grants=None):
+    """Prépare Open WebUI pour la création de présentations : compétence « slides-schema » (structure JSON de l'outil, lue dans l'outil épinglé)
+    et modèle « Assistant PowerPoint » (outil generate_slides, consigne d'ordre des appels, appels d'outils natifs), partagés avec tous.
+    Peut être relancé : ce qui existe est mis à jour. Renvoie {"skill": ..., "model": ...}."""
+    base_model = str(base_model or "").strip()
+    if not base_model or len(base_model) > 200 or re.search(r"[\x00-\x1f]", base_model):
+        raise ValueError("choisissez le modèle sur lequel bâtir l'assistant")
+    if not any(p["family"] == "tool" and p["id"] == SLIDES_TOOL for p in list_plugins(cl)):
+        raise ValueError("installez d'abord l'outil « Générer des présentations PowerPoint »")
+    grants = PUBLIC if grants is None else grants
+    out = {"skill": "", "model": ""}
+    schema = slides_schema(tool_content)
+    if schema:
+        text = ("# Structure de generate_slides\n\nLe paramètre `content` de generate_slides est une seule chaîne JSON, sans texte autour ni bloc de code. "
+                "Structure et règles :\n\n" + schema)
+        form = {"id": SLIDES_SKILL, "name": "Structure des présentations (generate_slides)", "description": "Structure JSON, mises en page et règles de l'outil generate_slides.",
+                "content": text, "is_active": True, "meta": {}}
+        out["skill"] = _upsert(cl, "/api/v1/skills/create", "/api/v1/skills/id/%s/update" % SLIDES_SKILL, dict(form, access_grants=grants), form)
+    meta = {"description": "Crée des présentations PowerPoint (.pptx) : nouvelle présentation, ou reprise du style d'un .pptx joint, avec correction après coup.",
+            "toolIds": [SLIDES_TOOL]}
+    if schema:
+        meta["skillIds"] = [SLIDES_SKILL]
+    form = {"id": SLIDES_MODEL, "base_model_id": base_model, "name": "Assistant PowerPoint", "meta": meta,
+            "params": {"system": SLIDES_HINTS, "function_calling": "native"}, "is_active": True}
+    out["model"] = _upsert(cl, "/api/v1/models/create", "/api/v1/models/model/update", dict(form, access_grants=grants), form)
+    return out

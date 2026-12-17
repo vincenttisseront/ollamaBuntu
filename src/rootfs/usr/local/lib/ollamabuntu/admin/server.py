@@ -7959,7 +7959,12 @@ def plugin_llm(model):
 
 
 def webui_plugins_view():
-    out = {"catalog": webui_plugins.CATALOG, "available": False, "items": [], "reason": ""}
+    out = {"catalog": webui_plugins.CATALOG, "available": False, "items": [], "reason": "", "chat_models": []}
+    try:
+        out["chat_models"] = [str(t.get("name") or "") for t in ollama_json("GET", "/api/tags", timeout=10)[1].get("models", [])
+                              if isinstance(t, dict) and t.get("name") and not re.search(r"embed|rerank|bge-|nomic|minilm|e5-", str(t["name"]), re.I)]
+    except (LookupError, RuntimeError, OSError, ValueError):
+        pass
     try:
         out["items"] = webui_plugins.list_plugins(webui_plugin_client())
         out["available"] = True
@@ -7997,6 +8002,17 @@ def webui_plugins_post(path, data, user):
                 except (ValueError, RuntimeError) as e:
                     out["warning"] = "installé, mais réglage automatique impossible : %s" % e
             return 200, out
+        if path == "/api/webui/plugins/slides-assistant":
+            model = plugin_model(str(data.get("model", "")))
+            entry = next((c for c in webui_plugins.CATALOG if os.path.basename(c["file"]) == "generate_slides.py"), None)
+            content, warning = "", ""
+            try:
+                content = webui_plugins.fetch_content(entry["source"], entry["file"], entry["sha256"]) if entry else ""
+            except (ValueError, RuntimeError, OSError) as e:
+                warning = "structure de l'outil non récupérée (%s) : l'assistant est créé sans la compétence « slides-schema »" % e
+            res = webui_plugins.slides_setup(cl, model, content)
+            print("Open WebUI : assistant PowerPoint %s sur le modèle %s (compétence : %s, par %s)" % (res["model"], model, res["skill"] or "aucune", user), flush=True)
+            return 200, dict(res, ok=True, base=model, warning=warning)
         if path == "/api/webui/plugins/toggle":
             webui_plugins.toggle(cl, fam, pid, str(data.get("field", "")))
             print("Open WebUI : plugin « %s » %s basculé (par %s)" % (pid, data.get("field"), user), flush=True)

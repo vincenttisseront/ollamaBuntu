@@ -1844,6 +1844,7 @@ async function loadWebuiPlugins() {
   $('#plugins-pack').textContent = 'Installer le pack (' + pluginCatalog.length + ' plugins)';
   $('#plugins-pack').disabled = !d.available || !pluginCatalog.length;
   if (!d.available) { $('#plugins-list').replaceChildren(el('p', { class: 'muted small', text: d.reason || 'Open WebUI est injoignable.' })); return; }
+  drawSlidesAssistant(d);
   if (!d.items.length) { $('#plugins-list').replaceChildren(el('p', { class: 'muted small', text: 'Aucun plugin installé.' })); return; }
   const item = (p) => el('article', { class: 'plugin-item' },
     el('div', { class: 'plugin-head' }, el('strong', { text: p.name }), pill(PLUGIN_KINDS[p.kind] || p.kind, 'info'), p.version ? el('span', { class: 'muted small', text: p.version }) : null),
@@ -1855,6 +1856,28 @@ async function loadWebuiPlugins() {
     el('div', { class: 'row plugin-actions' }, el('button', { class: 'btn sm', type: 'button', text: 'Réglages', onclick: () => pluginValves(p) }), el('button', { class: 'btn sm danger', type: 'button', text: 'Supprimer', onclick: () => pluginDelete(p) })));
   $('#plugins-list').replaceChildren(el('div', { class: 'plugin-grid' }, ...d.items.map(item)));
 }
+/* Assistant PowerPoint : visible quand l'outil de présentation est installé ; modèle de base au choix parmi les modèles de discussion */
+function drawSlidesAssistant(d) {
+  const box = $('#plugins-slides'), sel = $('#plugins-slides-model');
+  const has = (d.items || []).some((p) => p.family === 'tool' && p.id === 'generate_slides');
+  box.classList.toggle('hidden', !has);
+  if (!has) return;
+  const keep = sel.value, models = d.chat_models || [];
+  sel.replaceChildren(...models.map((m) => el('option', { value: m, text: m })));
+  const pref = models.find((m) => m === keep) || models.find((m) => /qwen3/i.test(m)) || models[0];
+  if (pref) sel.value = pref;
+  $('#plugins-slides-go').disabled = !models.length;
+}
+$('#plugins-slides-go').addEventListener('click', async (ev) => {
+  const btn = ev.target, out = $('#plugins-slides-msg'), model = $('#plugins-slides-model').value;
+  if (!model) return;
+  btn.disabled = true; out.className = 'small'; out.textContent = 'Préparation d\'Open WebUI...';
+  try {
+    const r = await api('/api/webui/plugins/slides-assistant', { json: { model } });
+    out.className = 'small ' + (r.warning ? 'error' : 'okmsg');
+    out.replaceChildren(el('div', { text: 'Assistant PowerPoint ' + (r.model === 'created' ? 'créé' : 'mis à jour') + ' sur ' + r.base + '.' }), ...(r.warning ? [el('div', { text: r.warning })] : []));
+  } catch (e) { out.className = 'small error'; out.textContent = e.message; } finally { btn.disabled = false; }
+});
 async function pluginToggle(p, field) {
   try { await api('/api/webui/plugins/toggle', { json: { family: p.family, id: p.id, field } }); } catch (e) { fail(e.message); }
   loadWebuiPlugins();
