@@ -11,6 +11,8 @@ const SHOTS = [
   ['ollama-kv', '#ollama/kv', 1440, 'dark'], ['perf-bench', '#perf/bench', 1440, 'dark'], ['perf-tune', '#perf/tune', 1440, 'dark'], ['models', '#models/installed', 1440, 'dark'], ['fit', '#optimize/fit', 1440, 'dark'],
   ['dashboard-charts', '#dashboard/charts', 1440, 'dark'], ['logs-stats', '#logs/stats', 1440, 'dark'], ['gpu', '#gpu/cards', 1440, 'dark'], ['system', '#system/overview', 1440, 'dark'],
   ['dashboard-light', '#dashboard/overview', 1440, 'light'], ['optimize-light', '#optimize/plan', 1440, 'light'],
+  ['assistant', '#assistant', 1440, 'dark'], ['assistant-compare', '#assistant', 1440, 'dark', 'compare'], ['assistant-switch', '#assistant', 1440, 'dark', 'switch'], ['webui', '#webui/engines', 1440, 'dark'], ['m-assistant-switch', '#assistant', 390, 'dark', 'switch'],
+  ['m-assistant-compare', '#assistant', 390, 'dark', 'compare'], ['assistant-compare-light', '#assistant', 1440, 'light', 'compare'],
   ['m-dashboard', '#dashboard/overview', 390, 'dark'], ['m-optimize', '#optimize/plan', 390, 'dark'], ['m-ollama', '#ollama/overview', 390, 'dark'], ['m-menu', '#optimize/plan', 390, 'dark', 'menu'],
 ];
 (async () => {
@@ -32,6 +34,11 @@ const SHOTS = [
     await page.waitForSelector('#app:not(.hidden)', { timeout: 15000 });
     await page.waitForTimeout(2600);
     if (extra === 'menu') { await page.click('#side-btn'); await page.waitForTimeout(400); }
+    if (extra === 'compare' || extra === 'switch') {   // assistant de bascule : usage « Développement et agents », modèle à experts, puis la comparaison (et le choix conseillé)
+      await page.check('input[name=wz-usage][value=agent]'); await page.selectOption('#wz-model', 'qwen3:30b-a3b');
+      await page.click('.wz-form button[type=submit]'); await page.waitForSelector('#wz-table'); await page.waitForTimeout(500);
+      if (extra === 'switch') { await page.click('#wz-choose'); await page.waitForSelector('#wz-apply'); await page.waitForTimeout(300); }
+    }
     await page.screenshot({ path: out + '/' + prefix + name + '.png' });
     if (process.env.FULL) await page.screenshot({ path: out + '/' + prefix + name + '-full.png', fullPage: true });
     await ctx.close();

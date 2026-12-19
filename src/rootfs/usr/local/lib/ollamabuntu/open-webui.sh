@@ -126,6 +126,9 @@ run_container() {
   [[ -f /etc/ollamabuntu/open-webui-url.env ]] && url=(--env-file /etc/ollamabuntu/open-webui-url.env)
   local bk=()
   [[ -f /etc/ollamabuntu/open-webui-backends.env ]] && bk=(--env-file /etc/ollamabuntu/open-webui-backends.env)
+  # Tâches de fond (console > Open WebUI > Moteurs et tâches) : TASK_MODEL, un petit modèle pour les titres, étiquettes et suggestions
+  local tk=()
+  [[ -f /etc/ollamabuntu/open-webui-tasks.env ]] && tk=(--env-file /etc/ollamabuntu/open-webui-tasks.env)
   local srx=(--env-file "$SEARX_ENV")
   local sso=()
   [[ -f /etc/ollamabuntu/open-webui-sso.env ]] && sso=(--env-file /etc/ollamabuntu/open-webui-sso.env)
@@ -133,7 +136,7 @@ run_container() {
   local term=()
   [[ -f $TERM_ENV ]] && term=(--env-file "$TERM_ENV")
   docker run -d --name "$NAME" --restart always --network host \
-    -v open-webui:/app/backend/data --env-file "$ENVF" "${pol[@]}" "${url[@]}" "${bk[@]}" "${srx[@]}" "${sso[@]}" "${term[@]}" "${lim[@]}" "$IMAGE" >/dev/null
+    -v open-webui:/app/backend/data --env-file "$ENVF" "${pol[@]}" "${url[@]}" "${bk[@]}" "${tk[@]}" "${srx[@]}" "${sso[@]}" "${term[@]}" "${lim[@]}" "$IMAGE" >/dev/null
 }
 
 wait_ready() {

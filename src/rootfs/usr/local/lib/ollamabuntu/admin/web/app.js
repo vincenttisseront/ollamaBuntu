@@ -236,8 +236,8 @@ $('#logout').addEventListener('click', async () => {
 /* ------------------------------------------------------------- navigation */
 /* Cinq menus dans la barre latérale (Pilotage, Performance, Modèles, Applications, Administration). Chaque écran garde une adresse
    #écran/onglet ; les adresses d'avant la refonte restent valides : ALIAS les traduit (liens enregistrés, documentation, autres serveurs du parc). */
-const VIEWS = ['dashboard', 'optimize', 'ollama', 'llamacpp', 'strata', 'gpu', 'perf', 'models', 'lab', 'chat', 'webui', 'rag', 'logs', 'fleet', 'system', 'security', 'users', 'account', 'about'];
-const ADMIN_VIEWS = ['dashboard', 'optimize', 'ollama', 'llamacpp', 'strata', 'gpu', 'perf', 'system', 'webui', 'users', 'logs', 'lab', 'rag'];
+const VIEWS = ['dashboard', 'optimize', 'assistant', 'ollama', 'llamacpp', 'strata', 'gpu', 'perf', 'models', 'lab', 'chat', 'webui', 'rag', 'logs', 'fleet', 'system', 'security', 'users', 'account', 'about'];
+const ADMIN_VIEWS = ['dashboard', 'optimize', 'assistant', 'ollama', 'llamacpp', 'strata', 'gpu', 'perf', 'system', 'webui', 'users', 'logs', 'lab', 'rag'];
 const ALIAS = { 'models/strata': 'strata/profile', 'models/engine': 'llamacpp/engine', 'models/fit': 'optimize/fit', 'models/context': 'ollama/context', 'models/tuning': 'ollama/context',
   'perf/profiles': 'ollama/profiles', 'perf/warmup': 'ollama/warmup', 'perf/predict': 'ollama/predict', 'perf/kv': 'ollama/kv', 'perf/parallel': 'ollama/parallel',
   'gpu/placement': 'ollama/placement', 'gpu/advanced': 'ollama/advanced', 'system/hardware': 'gpu/health' };
@@ -256,6 +256,7 @@ function route() {
   $('#job-card').classList.toggle('hidden', !(['gpu', 'system', 'webui', 'strata', 'llamacpp'].includes(v) && jobs.current));
   clearInterval(state.timer); state.timer = null;
   if (v === 'dashboard') { loadDashboard(); loadPerf(); if (isAdmin()) loadOptimize(false, 60000); state.timer = setInterval(() => { loadDashboard(); loadPerf(); if (isAdmin()) loadOptimize(false, 60000); }, 10000); }
+  if (v === 'assistant') void loadWizard();
   if (v === 'optimize') { void loadOptimize(); if (tab === 'fit' || tab === 'calib') void loadFit(); }
   if (v === 'ollama') { void loadOptimize(); void loadContext(); void loadTuning(); void loadPerformance(); void loadAccel(); if (tab === 'placement') void loadPlacement(); if (tab === 'advanced') void loadEnv(); }
   if (v === 'llamacpp') { void loadOptimize(); void loadEngines(); }
@@ -1743,9 +1744,10 @@ function renderLibrechat(lc) {
       btn('Supprimer (garder les données)', 'librechat-remove', 'danger'), btn('Tout supprimer', 'librechat-purge', 'danger')),
     el('p', { class: 'muted small', text: 'Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).' }),
     librechatSsoCard(lc.sso || {}), librechatFilesCard(lc.files || {}), librechatAssistantsCard(), librechatAccountsCard());
-  for (const id of ['plugins', 'terminal', 'backends', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
+  for (const id of ['plugins', 'terminal', 'backends', 'tasks', 'pwd', 'sso', 'deploy']) $('#webui-' + id).classList.add('hidden');
   $('#webui-url').classList.remove('hidden');
   $('#webui-url-form').elements.url.value = lc.public_url || '';
+  syncTabs('webui');
   resumeJob();
 }
 async function loadWebui() {
@@ -1779,6 +1781,12 @@ async function loadWebui() {
   $('#webui-terminal').classList.toggle('hidden', !deployed);
   if (deployed) loadWebuiTerminal();
   $('#webui-backends').classList.toggle('hidden', !deployed);
+  $('#webui-tasks').classList.toggle('hidden', !deployed);
+  const tsel = $('#webui-tasks-form').elements.model, tcands = w.task_candidates || [];
+  tsel.replaceChildren(el('option', { value: '', text: 'Le modèle de la conversation (réglage d\'origine)' }),
+    ...tcands.map((c) => el('option', { value: c.name, class: 'no-i18n', text: c.name + ' (' + fmtBytes(c.size) + ')' })),
+    w.task_model && !tcands.some((c) => c.name === w.task_model) ? el('option', { value: w.task_model, class: 'no-i18n', text: w.task_model }) : null);
+  tsel.value = w.task_model || '';
   $('#webui-pwd').classList.toggle('hidden', !deployed);
   $('#webui-sso').classList.toggle('hidden', !deployed);
   if (deployed) loadWebuiSso(w);
@@ -1786,6 +1794,7 @@ async function loadWebui() {
   $('#webui-url-form').elements.url.value = w.public_url || '';
   $('#webui-backends-form').elements.mode.value = w.backends || 'ollama';
   $('#webui-backends-info').textContent = w.engines ? w.engines + ' moteur(s) llama.cpp créé(s).' : 'Aucun moteur llama.cpp créé pour l\'instant (Performance > llama.cpp).';
+  syncTabs('webui');
   resumeJob();
 }
 async function webuiAction(act, label) {
@@ -3381,6 +3390,7 @@ function renderMuHistory(d) {
       el('td', { class: 'small', text: h.detail + (h.tps_before && h.tps_after ? ' (débit ' + DEC(h.tps_before) + ' → ' + DEC(h.tps_after) + ' jetons/s)' : '') }), el('td', { class: 'small', text: h.who + ' (' + h.reason + ')' })); })))) : el('p', { class: 'muted small', text: 'Aucune mise à jour enregistrée.' }));
 }
 const TAB_ORDER = { dashboard: ['overview', 'charts', 'requests'], optimize: ['plan', 'routes', 'fit', 'calib'],
+  webui: ['overview', 'plugins', 'terminal', 'engines', 'access'],
   ollama: ['overview', 'context', 'profiles', 'warmup', 'parallel', 'kv', 'predict', 'placement', 'advanced'], llamacpp: ['overview', 'engine', 'program', 'gguf'], strata: ['overview', 'profile', 'setup'],
   gpu: ['cards', 'availability', 'health'], perf: ['bench', 'autobench', 'guard', 'tune', 'cache', 'aclog'],
   system: ['overview', 'appliance', 'updates', 'api', 'central', 'alerts', 'report', 'audit', 'backup'], models: ['installed', 'add', 'hf', 'updates', 'disk', 'catalog', 'custom', 'redirect'],
@@ -3426,6 +3436,17 @@ function setExpert(on) {
   expert.on = !!on;
   try { localStorage.setItem('ob-expert', expert.on ? '1' : '0'); } catch (e) { /* stockage indisponible */ }
   applyExpert();
+}
+/* Un onglet dont toutes les cartes sont masquées (interface non déployée, LibreChat à la place d'Open WebUI) ne s'affiche pas. */
+function syncTabs(v) {
+  let active = null, first = null;
+  for (const a of $$('#view-' + v + ' > .subtabs a')) {
+    const p = $('#panel-' + v + '-' + a.dataset.key), empty = !p || !p.querySelector(':scope > :not(.hidden)');
+    a.classList.toggle('hidden', empty);
+    if (!empty) { first = first || a; if (a.classList.contains('active')) active = a; }
+  }
+  if (!active && first) { for (const p of $$('#view-' + v + ' > .panel')) p.classList.toggle('hidden', p.dataset.key !== first.dataset.key);
+    for (const a of $$('#view-' + v + ' > .subtabs a')) { const on = a === first; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); a.tabIndex = on ? 0 : -1; } }
 }
 function currentTab(v) { const a = $('#view-' + v + ' > .subtabs a.active'); return a ? a.dataset.key : null; }
 function activateTab(v, sub) {
@@ -4683,15 +4704,16 @@ for (const b of $$('#opt-engines button')) b.addEventListener('click', () => { o
 function renderOptRoutes(d) {
   if (!d.routes.length) { $('#opt-routes').replaceChildren(el('p', { class: 'muted small', text: 'Aucun modèle installé.' })); return; }
   $('#opt-routes').replaceChildren(el('div', { class: 'table-wrap' }, el('table', { class: 'dense' },
-    el('thead', {}, el('tr', {}, ...['Modèle', 'Taille', 'Moteur le plus rapide', 'Placement', 'Estimé', 'Mesuré', 'État'].map((c, i) => el('th', { class: i === 1 || i === 4 || i === 5 ? 'num' : '', text: c })))),
+    el('thead', {}, el('tr', {}, ...['Modèle', 'Taille', 'Moteur le plus rapide', 'Placement', 'Estimé', 'Mesuré', 'État', 'Bascule'].map((c, i) => el('th', { class: i === 1 || i === 4 || i === 5 ? 'num' : '', text: c })))),
     el('tbody', {}, ...d.routes.map((r) => { const st = ROUTE_STATE[r.state] || ROUTE_STATE.unknown; return el('tr', {},
       el('td', {}, el('a', { class: 'mono no-i18n', href: r.go, text: r.name })),
-      el('td', { class: 'num', text: r.weights ? fmtBytes(r.weights) : '-' }),
+      el('td', { class: 'num nowrap', text: r.weights ? fmtBytes(r.weights) : '-' }),
       el('td', {}, r.engine ? el('a', { href: '#' + r.engine, text: ENGINE_NAME[r.engine] }) : el('span', { class: 'muted', text: 'Aucun' })),
       el('td', { class: 'small', text: r.where }),
-      el('td', { class: 'num', text: r.tps ? TPS(r.tps) + ' t/s' : '-' }),
-      el('td', { class: 'num' }, r.measured ? TPS(r.measured) + ' t/s' : '-', r.gap_pct != null ? el('span', { class: 'small muted', text: ' (' + (r.gap_pct > 0 ? '+' : '') + r.gap_pct + ' %)' }) : null),
-      el('td', {}, pill(st[0], st[1]))); })))));
+      el('td', { class: 'num nowrap', text: r.tps ? TPS(r.tps) + ' t/s' : '-' }),
+      el('td', { class: 'num nowrap' }, r.measured ? TPS(r.measured) + ' t/s' : '-', r.gap_pct != null ? el('span', { class: 'small muted', text: ' (' + (r.gap_pct > 0 ? '+' : '') + r.gap_pct + ' %)' }) : null),
+      el('td', {}, pill(st[0], st[1])),
+      el('td', {}, el('button', { class: 'btn sm', type: 'button', text: 'Comparer', 'aria-label': 'Comparer les moteurs pour ' + r.name, onclick: () => wizardOpen(r.name) }))); })))));
 }
 /* Débit médian par heure sur 24 h : une barre par heure, vide quand le moteur n'a rien servi. */
 function hourBars(hours) {
@@ -4737,7 +4759,8 @@ function renderEngine(id, d) {
     open.length ? el('ul', { class: 'acts compact' }, ...first.map((a) => actRow(a, false))) : el('p', { class: 'okmsg small', text: 'Rien à faire pour ce moteur sur cette machine.' }),
     more.length ? el('details', { class: 'fold' }, el('summary', { text: 'Autres actions (' + more.length + ')' }), el('ul', { class: 'acts compact' }, ...more.map((a) => actRow(a, false)))) : null,
     rest.length ? el('details', { class: 'fold' }, el('summary', { text: 'En place ou sans objet (' + rest.length + ')' }), el('ul', { class: 'acts compact' }, ...rest.map((a) => actRow(a, false)))) : null,
-    el('p', { class: 'small' }, el('a', { href: '#optimize/plan', text: 'Voir toutes les actions de ce serveur' })));
+    el('p', { class: 'small' }, el('a', { href: '#optimize/plan', text: 'Voir toutes les actions de ce serveur' })),
+    el('p', { class: 'small' }, el('a', { href: '#assistant', text: 'Comparer les moteurs pour un modèle' })));
   $('#es-' + id).replaceChildren(...(s.requests ? [hourBars(s.hours || []),
     el('div', { class: 'table-wrap' }, el('table', { class: 'dense' }, el('thead', {}, el('tr', {}, el('th', { text: 'Modèle' }), el('th', { class: 'num', text: 'Requêtes' }), el('th', { class: 'num', text: 'Débit médian' }))),
       el('tbody', {}, ...(s.models || []).map((m) => el('tr', {}, el('td', { class: 'mono no-i18n', text: m.name }), el('td', { class: 'num', text: String(m.count) }), el('td', { class: 'num', text: m.tps != null ? TPS(m.tps) + ' t/s' : '-' }))))))]
@@ -4760,3 +4783,211 @@ function renderDashOpt(d) {
 }
 $('#opt-refresh').addEventListener('click', () => { void loadOptimize(true); if (['fit', 'calib'].includes(currentTab('optimize'))) void loadFit(); });
 for (const b of $$('.engine-refresh')) b.addEventListener('click', async () => { b.disabled = true; await loadOptimize(true); b.disabled = false; route(); });
+/* ------------------------------------------------ assistant de bascule : un besoin, un modèle, quatre moteurs comparés avant de rien changer.
+   Le serveur calcule tout (switch.py) : débit estimé, mémoire, limites, effets sur Open WebUI, étapes. L'écran ne fait que montrer et,
+   à l'étape « Bascule », demander au serveur d'appliquer le moteur choisi (il refait l'évaluation avant d'agir). */
+const wz = { step: 1, cat: null, need: null, model: '', data: null, show: '', pick: '', busy: false, error: '', done: null };
+const WZ_STEPS = ['Besoin', 'Comparaison', 'Bascule', 'Vérification'];
+const WZ_STATE = { ok: ['Couvre le besoin', 'ok'], warn: ['Avec réserves', 'warn'], bad: ['Impossible ici', 'err'], na: ['Sans objet', ''] };
+const WZ_LEVEL = { bad: ['Bloquant', 'err'], warn: ['À savoir', 'warn'], info: ['Note', ''] };
+const WZ_WEBUI = { bad: ['Ne fonctionne plus', 'err'], warn: ['À vérifier', 'warn'], ok: ['Fonctionne', 'ok'], info: ['Note', ''] };
+const WZ_FIRST = { rapide: 'rapide', ralentie: 'ralenti par les experts en mémoire système', lente: 'lent : une partie du modèle est sur le processeur' };
+function wizardOpen(model) {
+  if (model) wz.model = model;
+  Object.assign(wz, { step: 1, data: null, done: null, error: '', busy: false });
+  if (onView('assistant')) void loadWizard(); else location.hash = '#assistant';
+}
+function wzUsage(id) {
+  const u = wz.cat.usages.find((x) => x.id === id) || wz.cat.usages[0];
+  wz.need = { usage: u.id, ctx: u.ctx, parallel: u.parallel, tools: u.tools, images: u.images, docs: u.docs };
+}
+async function loadWizard() {
+  if (!isAdmin()) return;
+  if (!wz.cat) {
+    try { wz.cat = await api('/api/switch'); wz.error = ''; } catch (e) { wz.error = e.message; renderWizard(); return; }
+    if (!wz.need) wzUsage('chat');
+  }
+  if (!wz.cat.models.some((m) => m.name === wz.model)) wz.model = wz.cat.default || '';
+  renderWizard();
+}
+function wzFocus() { const h = $('#wz-body h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }
+function renderWizard() {
+  $('#wz-steps').replaceChildren(...WZ_STEPS.map((s, i) => el('li', { class: i + 1 === wz.step ? 'on' : i + 1 < wz.step ? 'past' : '', 'aria-current': i + 1 === wz.step ? 'step' : null },
+    el('span', { class: 'wz-n num', text: String(i + 1) }), el('span', { text: s }))));
+  const body = $('#wz-body');
+  if (!wz.cat) { body.replaceChildren(wz.error ? el('p', { class: 'error', role: 'alert', text: wz.error }) : el('p', { class: 'muted small', text: 'Chargement...' })); return; }
+  body.replaceChildren(...(wz.step === 1 ? wzNeed() : wz.step === 2 ? wzCompare() : wz.step === 3 ? wzSwitch() : wzCheck()));
+}
+function wzNeed() {
+  const n = wz.need, cat = wz.cat;
+  if (!cat.models.length) {
+    return [el('div', { class: 'card wide' }, el('h2', { text: 'Aucun modèle à comparer' }),
+      el('p', { class: 'muted', text: 'Aucun modèle de conversation n\'est installé dans Ollama. Installez-en un, puis revenez ici.' }),
+      el('a', { class: 'btn primary', href: '#models/add', text: 'Ajouter un modèle' }))];
+  }
+  const choices = el('div', { class: 'wz-choices' }, ...cat.usages.map((u) => el('label', { class: 'wz-choice' + (u.id === n.usage ? ' on' : '') },
+    el('input', { type: 'radio', name: 'wz-usage', value: u.id, checked: u.id === n.usage, onchange: () => { wzUsage(u.id); renderWizard(); const r = $('input[name=wz-usage]:checked'); if (r) r.focus(); } }),
+    el('span', { class: 'wz-choice-t', text: u.label }), el('span', { class: 'small muted', text: u.text }))));
+  const model = el('select', { id: 'wz-model', onchange: (ev) => { wz.model = ev.target.value; } },
+    ...cat.models.map((m) => el('option', { value: m.name, selected: m.name === wz.model, class: 'no-i18n', text: m.name + ' (' + fmtBytes(m.weights) + (m.moe ? ', ' + t('à experts') : '') + ')' })));
+  const ctx = el('select', { id: 'wz-ctx', onchange: (ev) => { n.ctx = Number(ev.target.value); } },
+    ...cat.ctx_choices.map((c) => el('option', { value: String(c), selected: c === n.ctx, text: c + ' jetons' })));
+  const par = el('input', { id: 'wz-par', type: 'number', min: '1', max: String(cat.max_parallel), step: '1', value: String(n.parallel), inputmode: 'numeric',
+    onchange: (ev) => { n.parallel = Math.min(cat.max_parallel, Math.max(1, Math.round(Number(ev.target.value)) || 1)); ev.target.value = String(n.parallel); } });
+  const check = (k, label) => el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: n[k], onchange: (ev) => { n[k] = ev.target.checked; } }), el('span', { text: label }));
+  return [el('form', { class: 'card wide wz-form', autocomplete: 'off', onsubmit: (ev) => { ev.preventDefault(); void wzEvaluate(); } },
+    el('fieldset', {}, el('legend', { text: 'À quoi sert ce modèle ?' }), choices),
+    el('div', { class: 'wz-fields' },
+      el('label', { for: 'wz-model' }, 'Modèle', model),
+      el('label', { for: 'wz-ctx' }, 'Contexte par requête', ctx),
+      el('label', { for: 'wz-par' }, 'Requêtes simultanées', par)),
+    el('fieldset', { class: 'wz-needs' }, el('legend', { text: 'Ce besoin demande aussi' }),
+      check('tools', 'Outils et plugins (Open WebUI, agents)'), check('images', 'Lecture d\'images'), check('docs', 'Base de documents (embeddings)')),
+    wz.error ? el('p', { class: 'error', role: 'alert', text: wz.error }) : null,
+    el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', disabled: wz.busy, text: wz.busy ? 'Calcul en cours...' : 'Comparer les moteurs' })))];
+}
+async function wzEvaluate() {
+  if (wz.busy) return;
+  wz.busy = true; wz.error = ''; renderWizard();
+  const n = wz.need, flag = (v) => (v ? '1' : '0');
+  const q = new URLSearchParams({ model: wz.model, usage: n.usage, ctx: String(n.ctx), parallel: String(n.parallel), tools: flag(n.tools), images: flag(n.images), docs: flag(n.docs) });
+  try { wz.data = await api('/api/switch?' + q.toString()); wz.step = 2; wz.show = ''; } catch (e) { wz.error = e.message; }
+  wz.busy = false; renderWizard(); wzFocus();
+}
+function wzMeter(label, used, total) {
+  const over = total > 0 && used > total, i = el('i', { class: over ? 'err' : '' });
+  i.style.width = pct(Math.max(0, used), total) + '%';
+  return el('div', { class: 'meter' }, el('div', { class: 'meter-head' }, el('span', { text: label }), el('span', { class: 'num', text: fmtBytes(Math.max(0, used)) + ' / ' + fmtBytes(total) })),
+    el('div', { class: 'bar', role: 'img', 'aria-label': label + ' : ' + (total ? Math.round((100 * used) / total) : 0) + ' %' }, i));
+}
+function wzList(items, key, labels) {
+  const colon = I18N.lang === 'fr' ? ' : ' : ': ';
+  return el('ul', { class: 'wz-list' }, ...items.map((x) => {
+    const lv = labels[x[key]] || labels.info;
+    return el('li', { class: 'wz-li' }, el('div', {}, pill(lv[0], lv[1])),
+      el('div', {}, x.name ? el('strong', { text: x.name }) : null, x.name ? colon : null, el('span', { text: x.text }), x.go ? ' ' : null, x.go ? el('a', { href: x.go, text: 'Ouvrir l\'écran' }) : null));
+  }));
+}
+function wzNeedPills(d) {
+  const n = d.need;
+  return el('div', { class: 'wz-pills wz-need' }, el('span', { class: 'pill mono no-i18n', text: d.model }), pill(d.usage, ''), pill(n.ctx + ' jetons', ''), pill(n.parallel + ' requête(s) simultanée(s)', ''),
+    n.tools ? pill('Outils et plugins', '') : null, n.images ? pill('Images', '') : null, n.docs ? pill('Base de documents', '') : null);
+}
+const WZ_FIRST_SHORT = { rapide: 'rapide', ralentie: 'ralenti', lente: 'lent' };
+/* Étape 2 : tout tient sur un écran. Un tableau court (une ligne par moteur) sert de sélecteur ; une seule fiche est dépliée à la fois. */
+function wzRow(o, d) {
+  const st = o.integrated === false ? ['Non intégré', ''] : WZ_STATE[o.state] || WZ_STATE.na, p = o.perf || {}, m = o.memory, on = o.tech === wz.show;
+  const speed = p.low != null && p.high != null ? TPS(p.low) + ' à ' + TPS(p.high) : p.each != null ? TPS(d.need.parallel > 1 ? p.total : p.each) : '-';
+  const mem = (used, total) => fmtBytes(Math.max(0, used)) + ' / ' + fmtBytes(total);
+  return el('tr', { class: on ? 'on' : '', 'data-tech': o.tech },
+    el('th', { scope: 'row' }, el('div', { class: 'wz-pills' },
+      el('button', { class: 'wz-pick no-i18n', type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-controls': 'wz-fiche', text: o.label,
+        onclick: () => { wz.show = o.tech; renderWizard(); const b = $('#wz-table tr.on .wz-pick'); if (b) b.focus(); } }),
+      o.recommended ? pill('Conseillé', 'info') : null, o.current ? pill('En place', '') : null)),
+    el('td', {}, pill(st[0], st[1])),
+    el('td', { class: 'num' }, el('strong', { text: speed }), o.measured ? el('div', { class: 'small muted', text: 'mesuré : ' + TPS(o.measured.tps) }) : null),
+    el('td', { class: 'num wz-wide', text: m && m.vram_total ? mem(m.vram, m.vram_total) : '-' }),
+    el('td', { class: 'num wz-wide' + (m && m.ram > m.ram_avail ? ' over' : ''), text: m && m.ram ? mem(m.ram, m.ram_avail) : '-' }),
+    el('td', { class: 'wz-wide', text: o.first ? WZ_FIRST_SHORT[o.first] : '-' }));
+}
+function wzFiche(o) {
+  const p = o.perf || {}, m = o.memory, facts = [];
+  if (p.low != null && p.high != null) facts.push(['Débit estimé', 'de ' + TPS(p.low) + ' à ' + TPS(p.high) + ' jetons/s (estimation)']);
+  else if (p.each != null) facts.push(['Débit estimé', TPS(p.each) + ' jetons/s' + (p.n > 1 ? ' par requête, ' + TPS(p.total) + ' jetons/s au total sur ' + p.n + ' requêtes' : ' (' + p.label + ')')]);
+  if (o.measured) facts.push(['Mesuré sur 7 jours', TPS(o.measured.tps) + ' jetons/s sur ' + o.measured.n + ' réponse(s)']);
+  if (o.load_s && m) facts.push(['Chargement à froid', 'environ ' + o.load_s + ' s']);
+  if (o.first) facts.push(['Premier jeton', WZ_FIRST[o.first] || o.first]);
+  const keep = o.viable ? (lv) => lv !== 'info' : (lv) => lv === 'bad';   // une fiche écartée ne détaille que ce qui l'écarte
+  const hard = o.limits.filter((l) => keep(l.level)), soft = o.limits.filter((l) => !keep(l.level));
+  const wu = o.webui || [], wuHard = o.viable ? wu.filter((x) => x.state === 'warn' || x.state === 'bad') : [], wuSoft = wu.filter((x) => !wuHard.includes(x));
+  const can = o.apply || (o.viable && o.prereq.length > 0 && o.steps.length > 0);
+  return el('section', { class: 'card wide wz-fiche' + (o.recommended ? ' rec' : ''), id: 'wz-fiche', 'data-tech': o.tech, 'aria-label': o.label, 'aria-live': 'polite' },
+    el('header', { class: 'wz-fiche-h' },
+      el('div', {}, el('h3', { class: 'no-i18n', text: o.label }), el('p', { class: 'small wz-where', text: o.where })),
+      can ? el('button', { class: 'btn' + (o.recommended ? ' primary' : ''), type: 'button', id: 'wz-choose', text: 'Choisir ' + o.label, onclick: () => { wz.pick = o.tech; wz.step = 3; wz.error = ''; renderWizard(); wzFocus(); } })
+        : el('span', { class: 'small muted', text: o.integrated === false ? 'Évaluation seule : rien à mettre en place.' : o.current && o.viable ? 'Déjà en place avec ces réglages.' : 'Ne peut pas être mis en place pour ce besoin.' })),
+    el('div', { class: 'wz-cols' },
+      el('div', {}, facts.length ? kv(facts) : null,
+        m ? el('div', { class: 'meters' }, m.vram_total ? wzMeter('Mémoire vidéo', m.vram, m.vram_total) : null, m.ram ? wzMeter('Mémoire système', m.ram, m.ram_avail) : null) : null),
+      el('div', {},
+        hard.length ? el('div', {}, el('h4', { text: 'Limites' }), wzList(hard, 'level', WZ_LEVEL)) : null,
+        wuHard.length ? el('div', {}, el('h4', { class: 'no-i18n', text: 'Open WebUI' }), wzList(wuHard, 'state', WZ_WEBUI)) : null,
+        soft.length || wuSoft.length ? el('details', { class: 'fold' }, el('summary', { text: 'Autres points (' + (soft.length + wuSoft.length) + ')' }),
+          soft.length ? wzList(soft, 'level', WZ_LEVEL) : null, wuSoft.length ? wzList(wuSoft, 'state', WZ_WEBUI) : null) : null)));
+}
+function wzCompare() {
+  const d = wz.data;
+  if (!d.options.some((o) => o.tech === wz.show)) wz.show = d.recommended || d.current;
+  const cols = ['Moteur', 'Verdict', d.need.parallel > 1 ? 'Débit cumulé (jetons/s)' : 'Débit (jetons/s)', 'Mémoire vidéo', 'Mémoire système', 'Premier jeton'];
+  return [el('div', { class: 'card wide wz-sum' },
+    el('h2', { text: d.summary }), wzNeedPills(d),
+    el('div', { class: 'table-wrap' }, el('table', { class: 'dense wz-table', id: 'wz-table' },
+      el('caption', { class: 'sr', text: 'Les moteurs comparés pour ce besoin ; choisissez une ligne pour voir sa fiche.' }),
+      el('thead', {}, el('tr', {}, ...cols.map((c, i) => el('th', { scope: 'col', class: (i === 2 || i === 3 || i === 4 ? 'num' : '') + (i > 2 ? ' wz-wide' : ''), text: c })))),
+      el('tbody', {}, ...d.options.map((o) => wzRow(o, d))))),
+    d.notes.length ? el('details', { class: 'fold wz-notes-d' }, el('summary', { text: 'À savoir avant de lire ces chiffres (' + d.notes.length + ')' }), el('ul', { class: 'wz-notes small' }, ...d.notes.map((x) => el('li', { text: x })))) : null,
+    el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', id: 'wz-edit', text: 'Modifier le besoin', onclick: () => { wz.step = 1; wz.error = ''; renderWizard(); } }),
+      el('span', { class: 'muted small', text: 'Débits estimés d\'après la taille du modèle et les débits mémoire de ce serveur. Rien n\'est modifié avant l\'étape « Bascule ».' }))),
+  wzFiche(d.options.find((o) => o.tech === wz.show))];
+}
+function wzSwitch() {
+  const d = wz.data, o = d.options.find((x) => x.tech === wz.pick);
+  if (!o) { wz.step = 2; return wzCompare(); }
+  const cur = d.options.find((x) => x.current) || {}, a = (cur.perf || {}), b = o.perf || {};
+  const val = (p) => (p.low != null && p.high != null ? TPS(p.low) + ' à ' + TPS(p.high) + ' jetons/s' : p.each != null ? TPS(d.need.parallel > 1 ? p.total : p.each) + ' jetons/s' : 'non estimé');
+  const accept = o.limits.filter((l) => l.level !== 'info'), wu = (o.webui || []).filter((x) => x.state === 'warn' || x.state === 'bad');
+  const perf = cur.tech === o.tech ? [['Débit estimé avec ces réglages', val(b)]] : [['Aujourd\'hui avec ' + (cur.label || '-'), val(a)], ['Après la bascule vers ' + o.label, val(b)]];
+  if (cur.measured) perf.push(['Mesuré aujourd\'hui', TPS(cur.measured.tps) + ' jetons/s sur ' + cur.measured.n + ' réponse(s)']);
+  return [el('div', { class: 'card wide' },
+    el('h2', { text: 'Basculer vers ' + o.label }), wzNeedPills(d),
+    o.prereq.length ? el('div', { class: 'wz-block' }, el('h3', { text: 'À faire avant' }),
+      el('ul', { class: 'wz-ul' }, ...o.prereq.map((p) => el('li', {}, el('span', { text: p.text }), ' ', el('a', { href: p.go, text: 'Ouvrir l\'écran' })))),
+      el('p', { class: 'small muted', text: 'Revenez ensuite ici : la comparaison sera refaite avec ce qui est installé.' })) : null,
+    el('div', { class: 'wz-cols' },
+      el('div', {},
+        el('div', { class: 'wz-block' }, el('h3', { text: 'Ce qui sera fait' }), el('ol', { class: 'wz-ol' }, ...o.steps.map((s) => el('li', { text: s })))),
+        el('div', { class: 'wz-block' }, el('h3', { text: 'Débit attendu' }), kv(perf)),
+        el('details', { class: 'fold' }, el('summary', { text: 'Réglages retenus pour ce serveur (' + o.tuning.length + ')' }), el('ul', { class: 'wz-ul small' }, ...o.tuning.map((s) => el('li', { text: s }))))),
+      accept.length || wu.length ? el('div', { class: 'wz-block' }, el('h3', { text: 'Ce que vous acceptez' }),
+        accept.length ? wzList(accept, 'level', WZ_LEVEL) : null, wu.length ? wzList(wu, 'state', WZ_WEBUI) : null) : null),
+    wz.error ? el('p', { class: 'error', role: 'alert', text: wz.error }) : null,
+    el('div', { class: 'row' },
+      el('button', { class: 'btn primary', type: 'button', id: 'wz-apply', disabled: wz.busy || !o.apply, text: wz.busy ? 'Bascule en cours...' : 'Basculer vers ' + o.label, onclick: () => void wzApply(o) }),
+      el('button', { class: 'btn', type: 'button', disabled: wz.busy, text: 'Revenir à la comparaison', onclick: () => { wz.step = 2; wz.error = ''; renderWizard(); } })))];
+}
+async function wzApply(o) {
+  if (wz.busy) return;
+  wz.busy = true; wz.error = ''; renderWizard();
+  try {
+    const r = await api('/api/switch/apply', { json: { model: wz.data.model, tech: o.tech, need: wz.need } });
+    wz.done = Object.assign(r, { label: o.label }); wz.step = 4; opt.at = 0; wz.cat = null;
+    wz.busy = false; await loadWizard();
+  } catch (e) { wz.error = e.message; wz.busy = false; renderWizard(); }
+  wzFocus();
+}
+function wzCheck() {
+  const r = wz.done;
+  return [el('div', { class: 'card wide' },
+    el('h2', { text: 'Bascule faite vers ' + r.label }),
+    el('ol', { class: 'wz-ol' }, ...r.done.map((s) => el('li', { text: s }))),
+    el('p', { class: 'small', text: 'Une estimation ne vaut que confirmée. Mesurez le débit réel : le premier passage charge le modèle, les suivants donnent le débit. Performance > Optimisation affiche ensuite l\'écart entre l\'estimation et la mesure.' }),
+    wz.error ? el('p', { class: 'error', role: 'alert', text: wz.error }) : null,
+    el('div', { class: 'row' },
+      el('button', { class: 'btn primary', type: 'button', text: 'Mesurer le débit réel', onclick: () => void wzBench() }),
+      el('a', { class: 'btn', href: r.go || '#optimize/routes', text: 'Ouvrir l\'écran du moteur' }),
+      el('button', { class: 'btn', type: 'button', text: 'Comparer un autre modèle', onclick: () => wizardOpen() })))];
+}
+async function wzBench() {
+  try { await api('/api/bench/run', { json: { model: wz.done.bench || wz.done.model, runs: 2 } }); location.hash = '#perf/bench'; } catch (e) { wz.error = e.message; renderWizard(); }
+}
+$('#webui-tasks-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, out = $('#webui-tasks-msg');
+  out.className = 'small';
+  try {
+    const d = await api('/api/webui/tasks', { json: { model: f.elements.model.value } });
+    out.textContent = d.job ? 'Enregistré ; Open WebUI est recréé (voir la tâche).' : 'Enregistré.'; out.classList.add('okmsg');
+    if (d.job) followJob(d.job);
+    void loadWebui();
+  } catch (e) { out.textContent = e.message; out.classList.add('error'); }
+});

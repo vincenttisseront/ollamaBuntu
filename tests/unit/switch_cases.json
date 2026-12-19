@@ -1,0 +1,5234 @@
+{
+"cases": {
+"cpu_only": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [],
+"ram_avail": 30064771072,
+"vram": 0
+},
+"model": "qwen3:14b",
+"moe": false,
+"need": {
+"ctx": 8192,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": false,
+"usage": "chat"
+},
+"notes": [],
+"options": [
+{
+"apply": false,
+"current": true,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [],
+"load_s": 10,
+"measured": null,
+"memory": {
+"ram": 11327976243,
+"ram_avail": 30064771072,
+"vram": 1116154626,
+"vram_total": 0
+},
+"other_model": false,
+"perf": {
+"each": 1.7,
+"label": "très lente",
+"n": 1,
+"total": 1.7
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"ctx": 8192,
+"kv": "f16",
+"parallel": 1
+},
+"state": "warn",
+"steps": [],
+"tech": "ollama",
+"tuning": [
+"Contexte de 8192 jetons pour ce modèle seulement.",
+"Cache de contexte f16 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Sur le processeur, sans carte graphique",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Sans carte graphique, placer les experts en mémoire système n'apporte rien : Ollama sert déjà tout sur le processeur."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "llamacpp",
+"tuning": [],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Sans objet sans carte graphique",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Strata demande une carte graphique de calcul."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "strata",
+"tuning": [],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom dans la liste."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Sans objet sans carte graphique",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM demande une carte graphique : il ne déborde pas sur le processeur."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet sans carte graphique",
+"would": "bad"
+}
+],
+"recommended": "ollama",
+"summary": "Ollama sert déjà ce modèle avec les réglages qui conviennent à ce besoin : rien à changer.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Conversation",
+"weights": 9985798963
+},
+"dense_api": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "qwen3:14b",
+"moe": false,
+"need": {
+"ctx": 8192,
+"docs": false,
+"images": false,
+"parallel": 4,
+"tools": false,
+"usage": "api"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": true,
+"current": true,
+"first": "rapide",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 10,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 14495514624,
+"vram": 13954080309,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 24.5,
+"label": "confortable",
+"n": 4,
+"total": 97.9
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"ctx": 8192,
+"kv": "q8_0",
+"parallel": 4
+},
+"state": "ok",
+"steps": [
+"Passer Ollama de 1 à 4 requête(s) simultanée(s)."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 8192 jetons pour ce modèle seulement.",
+"Cache de contexte q8_0 et 4 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "bad",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : ce modèle n'annonce pas l'appel d'outils, Open WebUI ne pourra pas les appeler en mode natif."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "info",
+"text": "Sans effet ici : ce modèle ne raisonne pas avant de répondre."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (4 requêtes simultanées)."
+}
+],
+"where": "Entièrement sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "rapide",
+"gainless": true,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "Le modèle tient déjà sur la carte avec Ollama : le moteur llama.cpp n'ajoute pas de débit, seulement ses réglages propres (cache de contexte par moteur, réutilisation des débuts d'invite)."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ce modèle lit les images avec Ollama ; servi par un moteur llama.cpp, une image jointe est refusée (réponse 400)."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les demandes en mode brut (« raw », « suffix », « context ») sont refusées par un moteur : certaines extensions de complétion de code s'en servent."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 10 s à chaque changement."
+}
+],
+"load_s": 10,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 14495514624,
+"vram": 13954080309,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 24.5,
+"label": "confortable",
+"n": 4,
+"total": 97.9
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 8192,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": false,
+"n_cpu_moe": 0,
+"parallel": 4
+},
+"state": "ok",
+"steps": [
+"Créer un moteur llama.cpp pour qwen3:14b : contexte 8192, cache q8_0, 4 requête(s) simultanée(s).",
+"Le routeur lui envoie les demandes de ce modèle : les applications gardent la même adresse et le même nom."
+],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "bad",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : ce modèle n'annonce pas l'appel d'outils, Open WebUI ne pourra pas les appeler en mode natif."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "info",
+"text": "Sans effet ici : ce modèle ne raisonne pas avant de répondre."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (4 requêtes simultanées)."
+}
+],
+"where": "Entièrement sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 11,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:14b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 4,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 4,
+"vision": "off"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 8192 jetons et 4 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (4 requêtes simultanées)."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 15,2 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": "ollama",
+"summary": "Ollama reste le bon moteur pour ce besoin ; ses réglages sont à ajuster.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Applications",
+"weights": 9985798963
+},
+"dense_big": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "gemma4:27b",
+"moe": false,
+"need": {
+"ctx": 65536,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": true,
+"usage": "agent"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": false,
+"current": true,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Même en débordant sur la mémoire système, le modèle ne tient pas avec ce contexte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 17,
+"measured": null,
+"memory": {
+"ram": 19158506929,
+"ram_avail": 14495514624,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 1.2,
+"label": "très lente",
+"n": 1,
+"total": 1.2
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 65536,
+"kv": "q8_0",
+"parallel": 1
+},
+"state": "bad",
+"steps": [
+"Fixer le contexte de gemma4:27b à 65536 jetons.",
+"Passer le cache de contexte d'Ollama de f16 à q8_0."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 65536 jetons pour ce modèle seulement.",
+"Cache de contexte q8_0 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Plugins",
+"state": "info",
+"text": "La liste des plugins n'a pas pu être lue (Le conteneur Open WebUI est arrêté) : leurs effets ne sont pas vérifiés."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "Outils : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Ne tient pas dans la mémoire de ce serveur",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "lente",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Ce modèle n'est pas à experts : llama.cpp le ferait déborder par couches, comme Ollama, sans gain de débit."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les demandes en mode brut (« raw », « suffix », « context ») sont refusées par un moteur : certaines extensions de complétion de code s'en servent."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 17 s à chaque changement."
+}
+],
+"load_s": 17,
+"measured": null,
+"memory": {
+"ram": 19158506929,
+"ram_avail": 14495514624,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 1.2,
+"label": "très lente",
+"n": 1,
+"total": 1.2
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 65536,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": false,
+"n_cpu_moe": 0,
+"parallel": 1
+},
+"state": "bad",
+"steps": [],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Plugins",
+"state": "info",
+"text": "La liste des plugins n'a pas pu être lue (Le conteneur Open WebUI est arrêté) : leurs effets ne sont pas vérifiés."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "Outils : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "44 % des couches sur la carte, le reste sur le processeur",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 11,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas gemma4:27b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 1,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 65536,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "off"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 65536 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Plugins",
+"state": "info",
+"text": "La liste des plugins n'a pas pu être lue (Le conteneur Open WebUI est arrêté) : leurs effets ne sont pas vérifiés."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "Outils : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 48,2 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": null,
+"summary": "Aucun moteur ne couvre ce besoin avec ce modèle sur ce serveur : réduisez le contexte ou choisissez un modèle plus léger.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Développement et agents",
+"weights": 16750372454
+},
+"dense_chat": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "qwen3:14b",
+"moe": false,
+"need": {
+"ctx": 8192,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": false,
+"usage": "chat"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": false,
+"current": true,
+"first": "rapide",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [],
+"load_s": 10,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 14495514624,
+"vram": 12444130869,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 38.1,
+"label": "rapide",
+"n": 1,
+"total": 38.1
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"ctx": 8192,
+"kv": "f16",
+"parallel": 1
+},
+"state": "ok",
+"steps": [],
+"tech": "ollama",
+"tuning": [
+"Contexte de 8192 jetons pour ce modèle seulement.",
+"Cache de contexte f16 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Entièrement sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "rapide",
+"gainless": true,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "Le modèle tient déjà sur la carte avec Ollama : le moteur llama.cpp n'ajoute pas de débit, seulement ses réglages propres (cache de contexte par moteur, réutilisation des débuts d'invite)."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 10 s à chaque changement."
+}
+],
+"load_s": 10,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 14495514624,
+"vram": 11814985269,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 39.2,
+"label": "rapide",
+"n": 1,
+"total": 39.2
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 8192,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": false,
+"n_cpu_moe": 0,
+"parallel": 1
+},
+"state": "ok",
+"steps": [
+"Créer un moteur llama.cpp pour qwen3:14b : contexte 8192, cache q8_0, 1 requête(s) simultanée(s).",
+"Le routeur lui envoie les demandes de ce modèle : les applications gardent la même adresse et le même nom."
+],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Entièrement sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 11,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:14b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 1,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "off"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 8192 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 14495514624,
+"vram": 15461882265,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 38.1,
+"label": "rapide",
+"n": 1,
+"total": 38.1
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans intérêt pour ce besoin : aucun gain pour une ou deux requêtes à la fois",
+"would": "warn"
+}
+],
+"recommended": "ollama",
+"summary": "Ollama sert déjà ce modèle avec les réglages qui conviennent à ce besoin : rien à changer.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Conversation",
+"weights": 9985798963
+},
+"huge": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "geant:70b",
+"moe": false,
+"need": {
+"ctx": 8192,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": false,
+"usage": "chat"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": false,
+"current": true,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Même en débordant sur la mémoire système, le modèle ne tient pas avec ce contexte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 43,
+"measured": null,
+"memory": {
+"ram": 29493674639,
+"ram_avail": 14495514624,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 0.6,
+"label": "très lente",
+"n": 1,
+"total": 0.6
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"kv": "q8_0",
+"parallel": 1
+},
+"state": "bad",
+"steps": [
+"Passer le cache de contexte d'Ollama de f16 à q8_0."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 8192 jetons pour ce modèle seulement.",
+"Cache de contexte q8_0 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Ne tient pas dans la mémoire de ce serveur",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "lente",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Ce modèle n'est pas à experts : llama.cpp le ferait déborder par couches, comme Ollama, sans gain de débit."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 43 s à chaque changement."
+}
+],
+"load_s": 43,
+"measured": null,
+"memory": {
+"ram": 29493674639,
+"ram_avail": 14495514624,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 0.6,
+"label": "très lente",
+"n": 1,
+"total": 0.6
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 8192,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": false,
+"n_cpu_moe": 0,
+"parallel": 1
+},
+"state": "bad",
+"steps": [],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "34 % des couches sur la carte, le reste sur le processeur",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 11,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas geant:70b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 1,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "off"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 8192 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 46,5 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": null,
+"summary": "Aucun moteur ne couvre ce besoin avec ce modèle sur ce serveur : réduisez le contexte ou choisissez un modèle plus léger.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Conversation",
+"weights": 42949672960
+},
+"moe_agent_ready": {
+"current": "ollama",
+"gain_pct": 86,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "qwen3:30b-a3b",
+"moe": true,
+"need": {
+"ctx": 32768,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": true,
+"usage": "agent"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage).",
+"Avec Ollama, le débit mesuré (6,2 jetons/s) est loin de l'estimation (22,2) : mesurez la mémoire du serveur et calibrez la carte avant de vous fier aux chiffres (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": true,
+"current": true,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Ollama fait déborder des couches entières : chaque jeton relit cette part à la vitesse de la mémoire système, bien plus lente que la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Ollama ne sait pas laisser seulement les experts en mémoire système : c'est ce que fait le moteur llama.cpp."
+},
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 19,
+"measured": {
+"n": 12,
+"tps": 6.2,
+"ttft_ms": 500
+},
+"memory": {
+"ram": 5039338814,
+"ram_avail": 14495514624,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 22.2,
+"label": "confortable",
+"n": 1,
+"total": 22.2
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 32768,
+"kv": "q8_0",
+"parallel": 1
+},
+"state": "warn",
+"steps": [
+"Fixer le contexte de qwen3:30b-a3b à 32768 jetons.",
+"Passer le cache de contexte d'Ollama de f16 à q8_0."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 32768 jetons pour ce modèle seulement.",
+"Cache de contexte q8_0 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "ok",
+"text": "Contexte suffisant (32768 jetons) pour reprendre un fichier .pptx joint."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "75 % des couches sur la carte, le reste sur le processeur",
+"would": ""
+},
+{
+"apply": true,
+"current": false,
+"first": "ralentie",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "La lecture d'une longue invite est plus lente que la génération quand des experts sont en mémoire système : le premier jeton d'un gros document ou d'une longue consigne se fait attendre."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les demandes en mode brut (« raw », « suffix », « context ») sont refusées par un moteur : certaines extensions de complétion de code s'en servent."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Un seul moteur occupe la carte à la fois : 33 % des demandes de la semaine visent d'autres modèles (qwen3:14b), soit environ 1,7 changement(s) par jour, chacun au prix d'un chargement d'environ 19 s."
+}
+],
+"load_s": 19,
+"measured": null,
+"memory": {
+"ram": 5149873556,
+"ram_avail": 14495514624,
+"vram": 16382139674,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 41.3,
+"label": "rapide",
+"n": 1,
+"total": 41.3
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"boot": false,
+"cache_reuse": 256,
+"ctx": 32768,
+"idle_min": 15,
+"kv": "q8_0",
+"mlock": true,
+"n_cpu_moe": 14,
+"parallel": 1
+},
+"state": "ok",
+"steps": [
+"Créer un moteur llama.cpp pour qwen3:30b-a3b : contexte 32768, cache q8_0, 1 requête(s) simultanée(s), experts de 14 couche(s) en mémoire système.",
+"Le routeur lui envoie les demandes de ce modèle : les applications gardent la même adresse et le même nom."
+],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Experts verrouillés en mémoire système : ils ne sont jamais déplacés vers le disque.",
+"S'arrête après 15 minutes sans demande pour rendre la carte aux autres modèles ; la demande suivante attend le chargement (environ 19 s)."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "ok",
+"text": "Contexte suffisant (32768 jetons) pour reprendre un fichier .pptx joint."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Experts de 14 couche(s) sur 48 en mémoire système, le reste sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 11,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:30b-a3b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : les autres modèles demandés cette semaine (qwen3:14b) y deviennent très lents ou ne tiennent plus."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 1,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 32768,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "off"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 32768 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "warn",
+"text": "Contexte suffisant (32768 jetons), mais l'assistant est à rebâtir sur le modèle de Strata (Open WebUI > Plugins > Assistant PowerPoint)."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 22,0 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": "llamacpp",
+"summary": "llama.cpp donnerait environ 86 % de débit en plus que Ollama pour ce besoin.",
+"t": 1800000000,
+"traffic": {
+"names": [
+"qwen3:14b"
+],
+"others": 6,
+"requests": 18,
+"share": 33,
+"switches_day": 1.7
+},
+"usage": "Développement et agents",
+"weights": 18575733555
+},
+"moe_chat": {
+"current": "ollama",
+"gain_pct": 53,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "qwen3:30b-a3b",
+"moe": true,
+"need": {
+"ctx": 8192,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": false,
+"usage": "chat"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage).",
+"Avec Ollama, le débit mesuré (6,2 jetons/s) est loin de l'estimation (34,5) : mesurez la mémoire du serveur et calibrez la carte avant de vous fier aux chiffres (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": true,
+"current": true,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Ollama fait déborder des couches entières : chaque jeton relit cette part à la vitesse de la mémoire système, bien plus lente que la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Ollama ne sait pas laisser seulement les experts en mémoire système : c'est ce que fait le moteur llama.cpp."
+},
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 19,
+"measured": {
+"n": 12,
+"tps": 6.2,
+"ttft_ms": 500
+},
+"memory": {
+"ram": 3755881790,
+"ram_avail": 14495514624,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 34.5,
+"label": "rapide",
+"n": 1,
+"total": 34.5
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"kv": "q8_0",
+"parallel": 1
+},
+"state": "warn",
+"steps": [
+"Passer le cache de contexte d'Ollama de f16 à q8_0."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 8192 jetons pour ce modèle seulement.",
+"Cache de contexte q8_0 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "80 % des couches sur la carte, le reste sur le processeur",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "ralentie",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "La lecture d'une longue invite est plus lente que la génération quand des experts sont en mémoire système : le premier jeton d'un gros document ou d'une longue consigne se fait attendre."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Un seul moteur occupe la carte à la fois : 33 % des demandes de la semaine visent d'autres modèles (qwen3:14b), soit environ 1,7 changement(s) par jour, chacun au prix d'un chargement d'environ 19 s."
+}
+],
+"load_s": 19,
+"measured": null,
+"memory": {
+"ram": 4046329223,
+"ram_avail": 14495514624,
+"vram": 16202226983,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 52.8,
+"label": "rapide",
+"n": 1,
+"total": 52.8
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": true,
+"settings": {
+"boot": false,
+"cache_reuse": 256,
+"ctx": 8192,
+"idle_min": 15,
+"kv": "q8_0",
+"mlock": true,
+"n_cpu_moe": 11,
+"parallel": 1
+},
+"state": "ok",
+"steps": [
+"Créer un moteur llama.cpp pour qwen3:30b-a3b : contexte 8192, cache q8_0, 1 requête(s) simultanée(s), experts de 11 couche(s) en mémoire système.",
+"Le routeur lui envoie les demandes de ce modèle : les applications gardent la même adresse et le même nom."
+],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Experts verrouillés en mémoire système : ils ne sont jamais déplacés vers le disque.",
+"S'arrête après 15 minutes sans demande pour rendre la carte aux autres modèles ; la demande suivante attend le chargement (environ 19 s)."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Experts de 11 couche(s) sur 48 en mémoire système, le reste sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 11,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:30b-a3b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : les autres modèles demandés cette semaine (qwen3:14b) y deviennent très lents ou ne tiennent plus."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 1,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "off"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 8192 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "info",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 19,8 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": "llamacpp",
+"summary": "llama.cpp donnerait environ 53 % de débit en plus que Ollama pour ce besoin.",
+"t": 1800000000,
+"traffic": {
+"names": [
+"qwen3:14b"
+],
+"others": 6,
+"requests": 18,
+"share": 33,
+"switches_day": 1.7
+},
+"usage": "Conversation",
+"weights": 18575733555
+},
+"moe_docs_images": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "qwen3:30b-a3b",
+"moe": true,
+"need": {
+"ctx": 16384,
+"docs": true,
+"images": true,
+"parallel": 6,
+"tools": false,
+"usage": "docs"
+},
+"notes": [
+"Ce modèle ne lit pas les images, quel que soit le moteur : choisissez un modèle de vision pour ce besoin.",
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": true,
+"current": true,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Ollama fait déborder des couches entières : chaque jeton relit cette part à la vitesse de la mémoire système, bien plus lente que la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Ollama ne sait pas laisser seulement les experts en mémoire système : c'est ce que fait le moteur llama.cpp."
+},
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 19,
+"measured": null,
+"memory": {
+"ram": 8461890878,
+"ram_avail": 14495514624,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 2.6,
+"label": "très lente",
+"n": 6,
+"total": 15.8
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"ctx": 16384,
+"kv": "q8_0",
+"parallel": 6
+},
+"state": "warn",
+"steps": [
+"Fixer le contexte de qwen3:30b-a3b à 16384 jetons.",
+"Passer le cache de contexte d'Ollama de f16 à q8_0.",
+"Passer Ollama de 1 à 6 requête(s) simultanée(s)."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 16384 jetons pour ce modèle seulement.",
+"Cache de contexte q8_0 et 6 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "bad",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : ce modèle n'annonce pas l'appel d'outils, Open WebUI ne pourra pas les appeler en mode natif."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "ok",
+"text": "Contexte suffisant (16384 jetons) pour reprendre un fichier .pptx joint."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "info",
+"text": "Sans effet ici : ce modèle ne raisonne pas avant de répondre."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (6 requêtes simultanées)."
+}
+],
+"where": "64 % des couches sur la carte, le reste sur le processeur",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "ralentie",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "La lecture d'une longue invite est plus lente que la génération quand des experts sont en mémoire système : le premier jeton d'un gros document ou d'une longue consigne se fait attendre."
+},
+{
+"go": "",
+"level": "bad",
+"text": "Un moteur llama.cpp de l'appliance ne lit pas les images (réponse 400) : ce besoin n'est pas couvert."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 19 s à chaque changement."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Les embeddings restent servis par Ollama : il ne reste que 0,3 Go de mémoire vidéo à côté du moteur, l'indexation d'un gros lot de documents passera par le processeur."
+},
+{
+"go": "#llamacpp/program",
+"level": "bad",
+"text": "La version installée de llama-server ne sait pas placer les experts en mémoire système : mettez-la à jour."
+}
+],
+"load_s": 19,
+"measured": null,
+"memory": {
+"ram": 8828354668,
+"ram_avail": 14495514624,
+"vram": 16126210626,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 2.9,
+"label": "très lente",
+"n": 6,
+"total": 17.1
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 16384,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": true,
+"n_cpu_moe": 24,
+"parallel": 6
+},
+"state": "bad",
+"steps": [],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Experts verrouillés en mémoire système : ils ne sont jamais déplacés vers le disque.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "bad",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : ce modèle n'annonce pas l'appel d'outils, Open WebUI ne pourra pas les appeler en mode natif."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "ok",
+"text": "Contexte suffisant (16384 jetons) pour reprendre un fichier .pptx joint."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "info",
+"text": "Sans effet ici : ce modèle ne raisonne pas avant de répondre."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (6 requêtes simultanées)."
+}
+],
+"where": "Experts de 24 couche(s) sur 48 en mémoire système, le reste sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 12,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:30b-a3b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Les embeddings de la base de documents sont calculés sur le processeur : l'indexation d'un gros lot est nettement plus lente."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata accepte au plus 4 requêtes simultanées ; le besoin en demande 6."
+},
+{
+"go": "",
+"level": "info",
+"text": "Images : lecteur sur processeur, quelques secondes par image et environ 1 Go de mémoire système."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 4,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 16384,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 4,
+"vision": "cpu"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 16384 jetons et 4 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "warn",
+"text": "Contexte suffisant (16384 jetons), mais l'assistant est à rebâtir sur le modèle de Strata (Open WebUI > Plugins > Assistant PowerPoint)."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (4 requêtes simultanées)."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 28,0 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": "ollama",
+"summary": "Ollama reste le bon moteur pour ce besoin ; ses réglages sont à ajuster.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Documents",
+"weights": 18575733555
+},
+"moe_engine": {
+"current": "llamacpp",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "qwen3:30b-a3b",
+"moe": true,
+"need": {
+"ctx": 8192,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": false,
+"usage": "chat"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage).",
+"Avec llama.cpp, le débit mesuré (21 jetons/s) est loin de l'estimation (52,8) : mesurez la mémoire du serveur et calibrez la carte avant de vous fier aux chiffres (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": true,
+"current": false,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Ollama fait déborder des couches entières : chaque jeton relit cette part à la vitesse de la mémoire système, bien plus lente que la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Ollama ne sait pas laisser seulement les experts en mémoire système : c'est ce que fait le moteur llama.cpp."
+},
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 19,
+"measured": null,
+"memory": {
+"ram": 3755881790,
+"ram_avail": 14495514624,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 34.5,
+"label": "rapide",
+"n": 1,
+"total": 34.5
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"kv": "q8_0",
+"parallel": 1
+},
+"state": "warn",
+"steps": [
+"Supprimer le moteur llama.cpp « qwen30 » : le routeur renvoie alors ce modèle à Ollama.",
+"Fixer le contexte de qwen3:30b-a3b à 8192 jetons.",
+"Passer le cache de contexte d'Ollama de f16 à q8_0."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 8192 jetons pour ce modèle seulement.",
+"Cache de contexte q8_0 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Open WebUI est réglé sur « llama.cpp seulement » : ce modèle n'y apparaîtra plus tant que vous ne repassez pas à « Ollama et llama.cpp » (Open WebUI > Moteurs et tâches)."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite sont confiés à llama3.2:3b : ils n'occupent plus le modèle des conversations."
+}
+],
+"where": "80 % des couches sur la carte, le reste sur le processeur",
+"would": ""
+},
+{
+"apply": true,
+"current": true,
+"first": "ralentie",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "La lecture d'une longue invite est plus lente que la génération quand des experts sont en mémoire système : le premier jeton d'un gros document ou d'une longue consigne se fait attendre."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 19 s à chaque changement."
+}
+],
+"load_s": 19,
+"measured": {
+"n": 8,
+"tps": 21.0,
+"ttft_ms": 500
+},
+"memory": {
+"ram": 4046329223,
+"ram_avail": 14495514624,
+"vram": 16202226983,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 52.8,
+"label": "rapide",
+"n": 1,
+"total": 52.8
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 8192,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": true,
+"n_cpu_moe": 11,
+"parallel": 1
+},
+"state": "ok",
+"steps": [
+"Modifier le moteur « qwen30 » : contexte 8192, cache q8_0, 1 requête(s) simultanée(s), experts de 11 couche(s) en mémoire système.",
+"Le routeur lui envoie les demandes de ce modèle : les applications gardent la même adresse et le même nom."
+],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Experts verrouillés en mémoire système : ils ne sont jamais déplacés vers le disque.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite sont confiés à llama3.2:3b : ils n'occupent plus le modèle des conversations."
+}
+],
+"where": "Experts de 11 couche(s) sur 48 en mémoire système, le reste sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 11,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:30b-a3b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les moteurs llama.cpp déjà créés ne peuvent pas tourner pendant que Strata tient la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 1,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "off"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 8192 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite sont confiés à llama3.2:3b : ils n'occupent plus le modèle des conversations."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 19,8 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": "llamacpp",
+"summary": "llama.cpp reste le bon moteur pour ce besoin ; ses réglages sont à ajuster.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 8,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Conversation",
+"weights": 18575733555
+},
+"nvidia_api": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": true,
+"gpus": [
+"NVIDIA GeForce RTX 4090"
+],
+"ram_avail": 62277025792,
+"vram": 25769803776
+},
+"model": "qwen3:14b",
+"moe": false,
+"need": {
+"ctx": 8192,
+"docs": false,
+"images": false,
+"parallel": 4,
+"tools": false,
+"usage": "api"
+},
+"notes": [],
+"options": [
+{
+"apply": true,
+"current": true,
+"first": "rapide",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 10,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 62277025792,
+"vram": 16470662709,
+"vram_total": 25769803776
+},
+"other_model": false,
+"perf": {
+"each": 35.4,
+"label": "rapide",
+"n": 4,
+"total": 141.5
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"ctx": 8192,
+"kv": "f16",
+"parallel": 4
+},
+"state": "ok",
+"steps": [
+"Passer Ollama de 1 à 4 requête(s) simultanée(s)."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 8192 jetons pour ce modèle seulement.",
+"Cache de contexte f16 et 4 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (4 requêtes simultanées)."
+}
+],
+"where": "Entièrement sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "rapide",
+"gainless": true,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "Le modèle tient déjà sur la carte avec Ollama : le moteur llama.cpp n'ajoute pas de débit, seulement ses réglages propres (cache de contexte par moteur, réutilisation des débuts d'invite)."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les demandes en mode brut (« raw », « suffix », « context ») sont refusées par un moteur : certaines extensions de complétion de code s'en servent."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 10 s à chaque changement."
+}
+],
+"load_s": 10,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 62277025792,
+"vram": 13954080309,
+"vram_total": 25769803776
+},
+"other_model": false,
+"perf": {
+"each": 39.3,
+"label": "rapide",
+"n": 4,
+"total": 157.2
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 8192,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": false,
+"n_cpu_moe": 0,
+"parallel": 4
+},
+"state": "ok",
+"steps": [
+"Créer un moteur llama.cpp pour qwen3:14b : contexte 8192, cache q8_0, 4 requête(s) simultanée(s).",
+"Le routeur lui envoie les demandes de ce modèle : les applications gardent la même adresse et le même nom."
+],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (4 requêtes simultanées)."
+}
+],
+"where": "Entièrement sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "ralentie",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:14b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 62277025792,
+"vram": 25769803776,
+"vram_total": 25769803776
+},
+"other_model": true,
+"perf": {
+"each": 100.8,
+"high": 112.3,
+"label": "rapide",
+"low": 100.8,
+"n": 4,
+"total": 100.8
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 4,
+"vision": "off"
+},
+"state": "warn",
+"steps": [
+"Activer le profil « Strata d'abord » : contexte 8192, 4 requête(s) simultanée(s).",
+"Réserver la carte à Strata et passer Ollama sur le processeur (Ollama redémarre).",
+"Déclarer Strata au routeur sous le nom « qwen3.6:35b-a3b »."
+],
+"tech": "strata",
+"tuning": [
+"Contexte de 8192 jetons et 4 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (4 requêtes simultanées)."
+}
+],
+"where": "Experts les plus utilisés sur la carte, copie de tous les experts en mémoire système",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 62277025792,
+"vram": 23192823398,
+"vram_total": 25769803776
+},
+"other_model": false,
+"perf": {
+"each": 44.6,
+"label": "rapide",
+"n": 4,
+"total": 178.4
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "À envisager : son traitement par lots sert ce besoin",
+"would": "ok"
+}
+],
+"recommended": "ollama",
+"summary": "Ollama reste le bon moteur pour ce besoin ; ses réglages sont à ajuster.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Applications",
+"weights": 9985798963
+},
+"small_ctx": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 14495514624,
+"vram": 17179869184
+},
+"model": "petit:8k",
+"moe": false,
+"need": {
+"ctx": 8192,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": true,
+"usage": "agent"
+},
+"notes": [
+"Ce modèle accepte au plus 8192 jetons de contexte : la comparaison est faite avec 8192.",
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": false,
+"current": true,
+"first": "rapide",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [],
+"load_s": 4,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 14495514624,
+"vram": 6265283543,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 85.1,
+"label": "rapide",
+"n": 1,
+"total": 85.1
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"ctx": 8192,
+"kv": "f16",
+"parallel": 1
+},
+"state": "ok",
+"steps": [],
+"tech": "ollama",
+"tuning": [
+"Contexte de 8192 jetons pour ce modèle seulement.",
+"Cache de contexte f16 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Open WebUI",
+"state": "info",
+"text": "Open WebUI n'est pas déployé sur ce serveur : rien à vérifier de ce côté."
+}
+],
+"where": "Entièrement sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "rapide",
+"gainless": true,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "Le modèle tient déjà sur la carte avec Ollama : le moteur llama.cpp n'ajoute pas de débit, seulement ses réglages propres (cache de contexte par moteur, réutilisation des débuts d'invite)."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les demandes en mode brut (« raw », « suffix », « context ») sont refusées par un moteur : certaines extensions de complétion de code s'en servent."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 4 s à chaque changement."
+}
+],
+"load_s": 4,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 14495514624,
+"vram": 5824881623,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 89.3,
+"label": "rapide",
+"n": 1,
+"total": 89.3
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 8192,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": false,
+"n_cpu_moe": 0,
+"parallel": 1
+},
+"state": "ok",
+"steps": [
+"Créer un moteur llama.cpp pour petit:8k : contexte 8192, cache q8_0, 1 requête(s) simultanée(s).",
+"Le routeur lui envoie les demandes de ce modèle : les applications gardent la même adresse et le même nom."
+],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": true,
+"webui": [
+{
+"name": "Open WebUI",
+"state": "info",
+"text": "Open WebUI n'est pas déployé sur ce serveur : rien à vérifier de ce côté."
+}
+],
+"where": "Entièrement sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "bad",
+"text": "Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts (17,5 Gio) et il manque environ 11,0 Gio de mémoire système (système, Open WebUI, Ollama et marge déduits). Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas petit:8k."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 14495514624,
+"vram": 17179869184,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": null,
+"high": null,
+"label": "non estimée",
+"low": null,
+"n": 1,
+"total": null
+},
+"prereq": [
+{
+"go": "#strata/setup",
+"text": "Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure)."
+}
+],
+"recommended": false,
+"settings": {
+"ctx": 8192,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "off"
+},
+"state": "bad",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 8192 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": false,
+"webui": [
+{
+"name": "Open WebUI",
+"state": "info",
+"text": "Open WebUI n'est pas déployé sur ce serveur : rien à vérifier de ce côté."
+}
+],
+"where": "Non viable sur cette machine",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": {
+"ram": 0,
+"ram_avail": 14495514624,
+"vram": 15461882265,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 85.1,
+"label": "rapide",
+"n": 1,
+"total": 85.1
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans intérêt pour ce besoin : aucun gain pour une ou deux requêtes à la fois",
+"would": "warn"
+}
+],
+"recommended": "ollama",
+"summary": "Ollama sert déjà ce modèle avec les réglages qui conviennent à ce besoin : rien à changer.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Développement et agents",
+"weights": 4294967296
+},
+"strata_on": {
+"current": "ollama",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 30064771072,
+"vram": 17179869184
+},
+"model": "qwen3:30b-a3b",
+"moe": true,
+"need": {
+"ctx": 32768,
+"docs": false,
+"images": false,
+"parallel": 1,
+"tools": true,
+"usage": "agent"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": false,
+"current": true,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "#strata/profile",
+"level": "bad",
+"text": "La carte est réservée à Strata (profil « Strata d'abord ») : Ollama ne sert plus que sur le processeur. Désactivez d'abord le profil pour rendre la carte à Ollama."
+}
+],
+"load_s": 19,
+"measured": null,
+"memory": {
+"ram": 21796959027,
+"ram_avail": 30064771072,
+"vram": 1245003644,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 5.0,
+"label": "lente",
+"n": 1,
+"total": 5.0
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 32768,
+"kv": "f16",
+"parallel": 1
+},
+"state": "bad",
+"steps": [
+"Fixer le contexte de qwen3:30b-a3b à 32768 jetons."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 32768 jetons pour ce modèle seulement.",
+"Cache de contexte f16 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "ok",
+"text": "Contexte suffisant (32768 jetons) pour reprendre un fichier .pptx joint."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Sur le processeur, sans carte graphique",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "ralentie",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "La lecture d'une longue invite est plus lente que la génération quand des experts sont en mémoire système : le premier jeton d'un gros document ou d'une longue consigne se fait attendre."
+},
+{
+"go": "#strata/profile",
+"level": "bad",
+"text": "La carte est réservée à Strata (profil « Strata d'abord ») : un moteur llama.cpp manquerait de mémoire vidéo. Désactivez d'abord le profil."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les demandes en mode brut (« raw », « suffix », « context ») sont refusées par un moteur : certaines extensions de complétion de code s'en servent."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 19 s à chaque changement."
+}
+],
+"load_s": 19,
+"measured": null,
+"memory": {
+"ram": 5149873556,
+"ram_avail": 30064771072,
+"vram": 16382139674,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 41.3,
+"label": "rapide",
+"n": 1,
+"total": 41.3
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 32768,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": true,
+"n_cpu_moe": 14,
+"parallel": 1
+},
+"state": "bad",
+"steps": [],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Experts verrouillés en mémoire système : ils ne sont jamais déplacés vers le disque.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "ok",
+"text": "Contexte suffisant (32768 jetons) pour reprendre un fichier .pptx joint."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Experts de 14 couche(s) sur 48 en mémoire système, le reste sur la carte",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "ralentie",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:30b-a3b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 30064771072,
+"vram": 17169131765,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": 34.6,
+"high": 71.4,
+"label": "rapide",
+"low": 34.6,
+"n": 1,
+"total": 34.6
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 32768,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "off"
+},
+"state": "warn",
+"steps": [],
+"tech": "strata",
+"tuning": [
+"Contexte de 32768 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "warn",
+"text": "Contexte suffisant (32768 jetons), mais l'assistant est à rebâtir sur le modèle de Strata (Open WebUI > Plugins > Assistant PowerPoint)."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Experts les plus utilisés sur la carte, copie de tous les experts en mémoire système",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 22,0 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": null,
+"summary": "La carte est réservée à Strata : ce modèle ne peut être servi que sur le processeur. Désactivez le profil « Strata d'abord » pour comparer les autres moteurs.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 0,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Développement et agents",
+"weights": 18575733555
+},
+"strata_ready": {
+"current": "llamacpp",
+"gain_pct": -46,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 30064771072,
+"vram": 17179869184
+},
+"model": "qwen3:30b-a3b",
+"moe": true,
+"need": {
+"ctx": 32768,
+"docs": false,
+"images": true,
+"parallel": 1,
+"tools": true,
+"usage": "agent"
+},
+"notes": [
+"Ce modèle ne lit pas les images, quel que soit le moteur : choisissez un modèle de vision pour ce besoin.",
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": true,
+"current": false,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Ollama fait déborder des couches entières : chaque jeton relit cette part à la vitesse de la mémoire système, bien plus lente que la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Ollama ne sait pas laisser seulement les experts en mémoire système : c'est ce que fait le moteur llama.cpp."
+},
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 19,
+"measured": {
+"n": 12,
+"tps": 6.2,
+"ttft_ms": 500
+},
+"memory": {
+"ram": 5039338814,
+"ram_avail": 30064771072,
+"vram": 16492674416,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 22.2,
+"label": "confortable",
+"n": 1,
+"total": 22.2
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"ctx": 32768,
+"kv": "q8_0",
+"parallel": 1
+},
+"state": "warn",
+"steps": [
+"Supprimer le moteur llama.cpp « qwen30 » : le routeur renvoie alors ce modèle à Ollama.",
+"Fixer le contexte de qwen3:30b-a3b à 32768 jetons.",
+"Passer le cache de contexte d'Ollama de f16 à q8_0."
+],
+"tech": "ollama",
+"tuning": [
+"Contexte de 32768 jetons pour ce modèle seulement.",
+"Cache de contexte q8_0 et 1 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "ok",
+"text": "Contexte suffisant (32768 jetons) pour reprendre un fichier .pptx joint."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "75 % des couches sur la carte, le reste sur le processeur",
+"would": ""
+},
+{
+"apply": false,
+"current": true,
+"first": "ralentie",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "La lecture d'une longue invite est plus lente que la génération quand des experts sont en mémoire système : le premier jeton d'un gros document ou d'une longue consigne se fait attendre."
+},
+{
+"go": "",
+"level": "bad",
+"text": "Un moteur llama.cpp de l'appliance ne lit pas les images (réponse 400) : ce besoin n'est pas couvert."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les demandes en mode brut (« raw », « suffix », « context ») sont refusées par un moteur : certaines extensions de complétion de code s'en servent."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Un seul moteur occupe la carte à la fois : 33 % des demandes de la semaine visent d'autres modèles (qwen3:14b), soit environ 1,7 changement(s) par jour, chacun au prix d'un chargement d'environ 19 s."
+}
+],
+"load_s": 19,
+"measured": null,
+"memory": {
+"ram": 5149873556,
+"ram_avail": 30064771072,
+"vram": 16382139674,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 41.3,
+"label": "rapide",
+"n": 1,
+"total": 41.3
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"boot": false,
+"cache_reuse": 256,
+"ctx": 32768,
+"idle_min": 15,
+"kv": "q8_0",
+"mlock": true,
+"n_cpu_moe": 14,
+"parallel": 1
+},
+"state": "bad",
+"steps": [],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Experts verrouillés en mémoire système : ils ne sont jamais déplacés vers le disque.",
+"S'arrête après 15 minutes sans demande pour rendre la carte aux autres modèles ; la demande suivante attend le chargement (environ 19 s)."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "ok",
+"text": "Contexte suffisant (32768 jetons) pour reprendre un fichier .pptx joint."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Experts de 14 couche(s) sur 48 en mémoire système, le reste sur la carte",
+"would": ""
+},
+{
+"apply": true,
+"current": false,
+"first": "ralentie",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Strata ne sert que les modèles de son catalogue : c'est Qwen3.6-35B-A3B (UD-Q4_K_XL) (21,3 Go à télécharger) qui répondra sous le nom « qwen3.6:35b-a3b », pas qwen3:30b-a3b."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : les autres modèles demandés cette semaine (qwen3:14b) y deviennent très lents ou ne tiennent plus."
+},
+{
+"go": "",
+"level": "info",
+"text": "Images : lecteur sur processeur, quelques secondes par image et environ 1 Go de mémoire système."
+},
+{
+"go": "",
+"level": "info",
+"text": "Les moteurs llama.cpp déjà créés ne peuvent pas tourner pendant que Strata tient la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 18790481920,
+"ram_avail": 30064771072,
+"vram": 17169131765,
+"vram_total": 17179869184
+},
+"other_model": true,
+"perf": {
+"each": 34.6,
+"high": 71.4,
+"label": "rapide",
+"low": 34.6,
+"n": 1,
+"total": 34.6
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 32768,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 1,
+"vision": "cpu"
+},
+"state": "warn",
+"steps": [
+"Activer le profil « Strata d'abord » : contexte 32768, 1 requête(s) simultanée(s).",
+"Réserver la carte à Strata et passer Ollama sur le processeur (Ollama redémarre).",
+"Déclarer Strata au routeur sous le nom « qwen3.6:35b-a3b »."
+],
+"tech": "strata",
+"tuning": [
+"Contexte de 32768 jetons et 1 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "warn",
+"text": "Strata apparaît sous le nom « qwen3.6:35b-a3b » : c'est un autre modèle dans la liste, à choisir dans chaque conversation (ou à définir comme modèle par défaut)."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "warn",
+"text": "Contexte suffisant (32768 jetons), mais l'assistant est à rebâtir sur le modèle de Strata (Open WebUI > Plugins > Assistant PowerPoint)."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"go": "#webui/engines",
+"name": "Tâches de fond",
+"state": "warn",
+"text": "Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente."
+}
+],
+"where": "Experts les plus utilisés sur la carte, copie de tous les experts en mémoire système",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 22,0 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": "ollama",
+"summary": "Ollama est le moteur qui couvre le mieux ce besoin.",
+"t": 1800000000,
+"traffic": {
+"names": [
+"qwen3:14b"
+],
+"others": 6,
+"requests": 18,
+"share": 33,
+"switches_day": 1.7
+},
+"usage": "Développement et agents",
+"weights": 18575733555
+},
+"strata_serving": {
+"current": "strata",
+"gain_pct": null,
+"hw": {
+"calibrated": false,
+"gpus": [
+"AMD Radeon RX 7800 XT"
+],
+"ram_avail": 30064771072,
+"vram": 17179869184
+},
+"model": "qwen3.6:35b-a3b",
+"moe": true,
+"need": {
+"ctx": 4096,
+"docs": true,
+"images": false,
+"parallel": 2,
+"tools": false,
+"usage": "docs"
+},
+"notes": [
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage)."
+],
+"options": [
+{
+"apply": false,
+"current": false,
+"first": "lente",
+"gainless": false,
+"go": "#ollama/context",
+"integrated": true,
+"label": "Ollama",
+"limits": [
+{
+"go": "#strata/profile",
+"level": "bad",
+"text": "La carte est réservée à Strata (profil « Strata d'abord ») : Ollama ne sert plus que sur le processeur. Désactivez d'abord le profil pour rendre la carte à Ollama."
+},
+{
+"go": "",
+"level": "info",
+"text": "Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 23541789491,
+"ram_avail": 30064771072,
+"vram": 1309428154,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 6.5,
+"label": "lente",
+"n": 2,
+"total": 13.0
+},
+"prereq": [],
+"recommended": false,
+"settings": {
+"ctx": 4096,
+"kv": "f16",
+"parallel": 2
+},
+"state": "bad",
+"steps": [],
+"tech": "ollama",
+"tuning": [
+"Contexte de 4096 jetons pour ce modèle seulement.",
+"Cache de contexte f16 et 2 requête(s) simultanée(s) : réglages communs à tous les modèles d'Ollama."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle reste proposé sous le même nom ; les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : appel d'outils natif pris en charge par Ollama pour ce modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 4096 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre coupe la réflexion du modèle, comme aujourd'hui."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (2 requêtes simultanées)."
+}
+],
+"where": "Sur le processeur, sans carte graphique",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "ralentie",
+"gainless": false,
+"go": "#llamacpp/engine",
+"integrated": true,
+"label": "llama.cpp",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "La lecture d'une longue invite est plus lente que la génération quand des experts sont en mémoire système : le premier jeton d'un gros document ou d'une longue consigne se fait attendre."
+},
+{
+"go": "#strata/profile",
+"level": "bad",
+"text": "La carte est réservée à Strata (profil « Strata d'abord ») : un moteur llama.cpp manquerait de mémoire vidéo. Désactivez d'abord le profil."
+},
+{
+"go": "",
+"level": "info",
+"text": "Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ 23 s à chaque changement."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Les embeddings restent servis par Ollama : il ne reste que 0,3 Go de mémoire vidéo à côté du moteur, l'indexation d'un gros lot de documents passera par le processeur."
+}
+],
+"load_s": 23,
+"measured": null,
+"memory": {
+"ram": 8319217434,
+"ram_avail": 30064771072,
+"vram": 16217427410,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 26.3,
+"label": "confortable",
+"n": 2,
+"total": 52.5
+},
+"prereq": [
+{
+"go": "#llamacpp/program",
+"text": "Installer le programme llama.cpp (Performance > llama.cpp > Programme)."
+}
+],
+"recommended": false,
+"settings": {
+"boot": true,
+"cache_reuse": 256,
+"ctx": 4096,
+"idle_min": 0,
+"kv": "q8_0",
+"mlock": true,
+"n_cpu_moe": 15,
+"parallel": 2
+},
+"state": "bad",
+"steps": [],
+"tech": "llamacpp",
+"tuning": [
+"Cache de contexte q8_0 propre à ce moteur : les autres modèles ne changent pas.",
+"Réutilisation des débuts d'invite (256 jetons) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message.",
+"Experts verrouillés en mémoire système : ils ne sont jamais déplacés vers le disque.",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement."
+],
+"viable": false,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent."
+},
+{
+"name": "Outils",
+"state": "ok",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 4096 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "ok",
+"text": "Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (2 requêtes simultanées)."
+}
+],
+"where": "Experts de 15 couche(s) sur 40 en mémoire système, le reste sur la carte",
+"would": ""
+},
+{
+"apply": true,
+"current": true,
+"first": "ralentie",
+"gainless": false,
+"go": "#strata/profile",
+"integrated": true,
+"label": "Strata",
+"limits": [
+{
+"go": "",
+"level": "warn",
+"text": "Ollama passe en annexe sur le processeur (mémoire plafonnée à 2 Go) : il ne sert plus que de petits modèles, lentement."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Les embeddings de la base de documents sont calculés sur le processeur : l'indexation d'un gros lot est nettement plus lente."
+},
+{
+"go": "",
+"level": "info",
+"text": "Strata propose des contextes de 8192 à 65536 jetons : 8192 sera utilisé."
+},
+{
+"go": "",
+"level": "info",
+"text": "Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche."
+}
+],
+"load_s": 23,
+"measured": {
+"n": 5,
+"tps": 24.0,
+"ttft_ms": 500
+},
+"memory": {
+"ram": 18790481920,
+"ram_avail": 30064771072,
+"vram": 17158394347,
+"vram_total": 17179869184
+},
+"other_model": false,
+"perf": {
+"each": 37.1,
+"high": 76.1,
+"label": "rapide",
+"low": 37.1,
+"n": 2,
+"total": 37.1
+},
+"prereq": [],
+"recommended": true,
+"settings": {
+"ctx": 8192,
+"model": "qwen36-q4",
+"name": "qwen3.6:35b-a3b",
+"parallel": 2,
+"vision": "off"
+},
+"state": "ok",
+"steps": [
+"Activer le profil « Strata d'abord » : contexte 8192, 2 requête(s) simultanée(s).",
+"Réserver la carte à Strata et passer Ollama sur le processeur (Ollama redémarre).",
+"Déclarer Strata au routeur sous le nom « qwen3.6:35b-a3b »."
+],
+"tech": "strata",
+"tuning": [
+"Contexte de 8192 jetons et 2 requête(s) simultanée(s) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles."
+],
+"viable": true,
+"webui": [
+{
+"name": "Liste des modèles",
+"state": "ok",
+"text": "Le modèle garde son nom dans la liste."
+},
+{
+"name": "Outils",
+"state": "warn",
+"text": "2 outil(s) installé(s) (Générer des présentations PowerPoint, Wikipédia) : l'appel d'outils passe par la même traduction que llama.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus."
+},
+{
+"name": "Assistant PowerPoint",
+"state": "info",
+"text": "Avec 8192 jetons de contexte, un fichier .pptx joint volumineux ne passera pas : l'assistant en demande au moins 16384."
+},
+{
+"name": "Bouton « réflexion »",
+"state": "warn",
+"text": "Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata."
+},
+{
+"name": "Tâches de fond",
+"state": "ok",
+"text": "Titres, étiquettes et suggestions de suite passent en parallèle de vos messages (2 requêtes simultanées)."
+}
+],
+"where": "Experts les plus utilisés sur la carte, copie de tous les experts en mémoire système",
+"would": ""
+},
+{
+"apply": false,
+"current": false,
+"first": "",
+"gainless": false,
+"go": "",
+"integrated": false,
+"label": "vLLM",
+"limits": [
+{
+"go": "",
+"level": "info",
+"text": "vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin."
+},
+{
+"go": "",
+"level": "bad",
+"text": "vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait 24,1 Go, la carte lui en offre 14,4."
+},
+{
+"go": "",
+"level": "warn",
+"text": "Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle."
+},
+{
+"go": "",
+"level": "warn",
+"text": "vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte."
+},
+{
+"go": "",
+"level": "info",
+"text": "Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête."
+}
+],
+"load_s": null,
+"measured": null,
+"memory": null,
+"other_model": false,
+"perf": {
+"each": null,
+"label": "non estimée",
+"n": 1,
+"total": null
+},
+"prereq": [],
+"recommended": false,
+"settings": {},
+"state": "na",
+"steps": [],
+"tech": "vllm",
+"tuning": [],
+"viable": false,
+"webui": [],
+"where": "Sans objet ici : le modèle ne tient pas entièrement sur la carte",
+"would": "bad"
+}
+],
+"recommended": "strata",
+"summary": "Strata reste le bon moteur pour ce besoin ; ses réglages sont à ajuster.",
+"t": 1800000000,
+"traffic": {
+"names": [],
+"others": 0,
+"requests": 5,
+"share": 0,
+"switches_day": 0.0
+},
+"usage": "Documents",
+"weights": 22870700851
+}
+},
+"ctx_choices": [
+4096,
+8192,
+16384,
+32768,
+65536
+],
+"max_parallel": 8,
+"usages": [
+{
+"ctx": 8192,
+"docs": false,
+"id": "chat",
+"images": false,
+"label": "Conversation",
+"parallel": 1,
+"text": "Une ou deux personnes discutent dans Open WebUI ou le Chat de la console.",
+"tools": false
+},
+{
+"ctx": 32768,
+"docs": false,
+"id": "agent",
+"images": false,
+"label": "Développement et agents",
+"parallel": 1,
+"text": "Outils, longues consignes et gros fichiers : le contexte compte plus que le nombre de personnes.",
+"tools": true
+},
+{
+"ctx": 16384,
+"docs": true,
+"id": "docs",
+"images": false,
+"label": "Documents",
+"parallel": 1,
+"text": "Questions sur une base de documents : des extraits sont ajoutés à chaque demande.",
+"tools": false
+},
+{
+"ctx": 8192,
+"docs": false,
+"id": "api",
+"images": false,
+"label": "Applications",
+"parallel": 4,
+"text": "Plusieurs applications appellent le serveur en même temps avec leurs clés d'API.",
+"tools": false
+}
+]
+}

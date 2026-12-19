@@ -64,11 +64,11 @@ MIB = 1024 ** 2
 # experts partagés, tête de sortie) ; kv_kib : cache de contexte par mot et par conversation (10 couches d'attention + bloc MTP, docs/QWEN36.md).
 MODELS = {
     "qwen36-q4": {"family": "qwen36", "model": "ud-q4_k_xl", "name": "qwen3.6:35b-a3b", "label": "Qwen3.6-35B-A3B (UD-Q4_K_XL)",
-                  "file_gib": 21.3, "experts_gib": 17.5, "dense_gib": 3.0, "kv_kib": 45, "state_gib": 0.07, "mtp_gib": 1.0, "default": True},
+                  "file_gib": 21.3, "experts_gib": 17.5, "dense_gib": 3.0, "kv_kib": 45, "state_gib": 0.07, "mtp_gib": 1.0, "experts": 256, "used": 8, "default": True},
     "qwen36-q6": {"family": "qwen36", "model": "ud-q6_k_xl", "name": "qwen3.6:35b-a3b-q6", "label": "Qwen3.6-35B-A3B (UD-Q6_K_XL)",
-                  "file_gib": 30.4, "experts_gib": 24.6, "dense_gib": 4.0, "kv_kib": 45, "state_gib": 0.07, "mtp_gib": 1.0},
+                  "file_gib": 30.4, "experts_gib": 24.6, "dense_gib": 4.0, "kv_kib": 45, "state_gib": 0.07, "mtp_gib": 1.0, "experts": 256, "used": 8},
     "qwen36-q8": {"family": "qwen36", "model": "q8_0", "name": "qwen3.6:35b-a3b-q8", "label": "Qwen3.6-35B-A3B (Q8_0)",
-                  "file_gib": 35.2, "experts_gib": 31.9, "dense_gib": 3.3, "kv_kib": 45, "state_gib": 0.07, "mtp_gib": 1.0},
+                  "file_gib": 35.2, "experts_gib": 31.9, "dense_gib": 3.3, "kv_kib": 45, "state_gib": 0.07, "mtp_gib": 1.0, "experts": 256, "used": 8},
 }
 DEFAULT_MODEL = "qwen36-q4"
 

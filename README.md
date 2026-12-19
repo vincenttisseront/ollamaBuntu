@@ -21,6 +21,10 @@ Captures de démarrage obtenues sous QEMU (BIOS et UEFI) : `docs/assets/captures
 |---|---|---|
 | ![](docs/assets/captures/12-console-tableau-de-bord.png) | ![](docs/assets/captures/13-console-optimisation.png) | ![](docs/assets/captures/14-console-moteur-ollama.png) |
 
+| Performance > Assistant de bascule : les moteurs comparés pour un besoin |
+|---|
+| ![](docs/assets/captures/15-console-assistant-bascule.png) |
+
 Captures de la console prises sur le banc visuel (`tools/visuel/`) : la vraie console devant un matériel simulé (Radeon RX 7800 XT 16 Go, 16 Go de
 mémoire système) et des données d'essai synthétiques. Les débits affichés ne sont donc pas des mesures.
 
@@ -32,6 +36,9 @@ matériel ; mesures), **Modèles**, **Applications** (chat, Open WebUI, document
 **Performance > Optimisation** répond à une question : quel est le meilleur débit que ce serveur peut donner, et que manque-t-il pour l'atteindre ?
 Un score, le matériel détecté et sa stratégie, la liste des actions classées par effet (à faire, en place, en option, limites du matériel), et pour chaque
 modèle le moteur le plus rapide sur cette machine avec l'écart entre débit estimé et débit mesuré. Détails : `docs/EXPLOITATION.md`.
+
+**Performance > Assistant de bascule** compare Ollama, llama.cpp, Strata et vLLM pour un modèle et un usage avant tout changement : débit estimé et mesuré,
+mémoire, limites, effets sur Open WebUI et ses plugins, puis applique le moteur choisi avec les réglages calculés pour ce serveur.
 
 ## Démarrage rapide
 

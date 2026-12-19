@@ -40,6 +40,8 @@ python3 tests/unit/balance_queue_test.py         # places par serveur, refus 429
 python3 tests/unit/prio_critical_test.py       # priorité critique + places réservées du plafond global
 python3 tests/unit/optimize_test.py            # optimisation selon le matériel : profil de la machine, débit par moteur, actions classées, score, route HTTP
 node tests/unit/optimize_ui_test.js            # console : Performance > Optimisation, en-tête des écrans Ollama, llama.cpp et Strata, tuiles du tableau de bord (jsdom, FR et EN)
+python3 tests/unit/switch_test.py              # assistant de bascule : besoin, débit en parallèle, Ollama / llama.cpp / Strata / vLLM, limites, effets sur Open WebUI, bascule appliquée, tâches de fond
+node tests/unit/switch_ui_test.js              # console : les quatre étapes de l'assistant sur les évaluations réelles de switch.py (tests/unit/switch_cases.py), FR et EN
 python3 tests/unit/queue_test.py                 # file d'attente : priorités, vieillissement, plafond global, file pleine, délai dépassé, routeur en vrais échanges HTTP
 python3 tests/unit/privacy_test.py               # confidentialité : motifs (IBAN, carte, sécu, téléphone, e-mail, IP, secrets), anonymisation avant le modèle, termes interdits globaux et par clé, routeur de bout en bout
 python3 tests/unit/privacy_admin_test.py         # confidentialité côté console : réglages, statistiques, essai, termes par clé, routes, audit

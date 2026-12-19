@@ -40,6 +40,7 @@
         <button class="nav-head" type="button" aria-expanded="false" aria-controls="nav-performance">Performance</button>
         <div class="nav-list" id="nav-performance">
           <a href="#optimize" data-admin>Optimisation</a>
+          <a href="#assistant" data-admin>Assistant de bascule</a>
           <a href="#ollama" data-admin>Ollama</a>
           <a href="#llamacpp" data-admin>llama.cpp</a>
           <a href="#strata" data-admin>Strata</a>
@@ -170,6 +171,11 @@
       </div>
     </section>
 
+    <section id="view-assistant" class="view hidden">
+      <div class="section-title"><div><h1>Assistant de bascule</h1><p class="lede">Avant de changer de moteur pour un modèle : le débit que vous obtiendrez, ce que vous perdrez, et ce que cela change pour Open WebUI.</p></div></div>
+      <ol id="wz-steps" class="wz-steps" aria-label="Étapes de l'assistant"></ol>
+      <div id="wz-body" class="wz-body"><p class="muted small">Chargement...</p></div>
+    </section>
     <section id="view-ollama" class="view hidden">
       <div class="section-title"><h1>Ollama</h1><button class="btn engine-refresh" type="button" data-engine="ollama">Actualiser</button></div>
       <div id="eh-ollama" class="engine-head" data-above data-admin aria-live="polite"></div>
@@ -648,8 +654,8 @@
     <section id="view-webui" class="view hidden">
       <div class="section-title"><h1 id="webui-title">Open WebUI</h1><button id="webui-refresh" class="btn" type="button">Actualiser</button></div>
       <div class="grid">
-        <div id="webui-status" class="card"></div>
-        <div id="webui-terminal" class="card wide hidden">
+        <div id="webui-status" class="card" data-panel="overview" data-label="Vue d'ensemble"></div>
+        <div id="webui-terminal" class="card wide hidden" data-panel="terminal" data-label="Open Terminal">
         <h2>Open Terminal</h2>
         <p class="muted small">Un poste de travail Linux pour les modèles d'Open WebUI : ils y exécutent des commandes et des scripts, lisent et modifient des fichiers (Word, Excel, PowerPoint, PDF...) et vous rendent le résultat à télécharger. Il contient Python (python-pptx, python-docx, openpyxl, pandas, matplotlib), LibreOffice, pandoc et un navigateur sans écran. Chaque utilisateur d'Open WebUI a son propre espace de travail ; ce n'est pas une frontière de sécurité entre eux (même conteneur). Le service n'est joignable que depuis ce serveur : Open WebUI le relaie, la clé ne quitte pas le serveur.</p>
         <div id="terminal-state"></div>
@@ -674,7 +680,7 @@
           <div class="row"><button id="terminal-submit" class="btn primary" type="submit">Déployer</button><span id="terminal-msg" class="small"></span></div>
         </form>
       </div>
-        <div id="webui-plugins" class="card wide hidden">
+        <div id="webui-plugins" class="card wide hidden" data-panel="plugins" data-label="Plugins">
         <h2>Plugins</h2>
         <p class="muted small">Les plugins ajoutent des capacités aux modèles dans Open WebUI : des outils (par exemple créer une présentation PowerPoint), des filtres, des actions ou des pipes. Un plugin est du code Python qui s'exécute dans le conteneur Open WebUI, avec accès à ses données : n'installez que des sources que vous connaissez. Seules les adresses GitHub sont acceptées, et l'installation porte sur le fichier exact que vous avez prévisualisé.</p>
         <div id="plugins-msg" class="small" aria-live="polite"></div>
@@ -703,7 +709,7 @@
         </form>
         <div id="plugins-preview"></div>
       </div>
-      <div id="webui-url" class="card hidden">
+      <div id="webui-url" class="card hidden" data-panel="access" data-label="Accès">
           <h2>Adresse publique</h2>
           <p class="muted small">Adresse sous laquelle les utilisateurs ouvrent Open WebUI, par exemple un nom DNS ou un reverse proxy placé devant ce serveur (https://ia.entreprise.com). Elle sert au bouton « Ouvrir Open WebUI » et est transmise à Open WebUI (WEBUI_URL). Ce nom doit joindre le port 8443 de ce serveur, en HTTPS. Laissez vide pour utiliser l'adresse du serveur et le port 8443.</p>
           <form id="webui-url-form" autocomplete="off">
@@ -711,7 +717,7 @@
             <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="webui-url-msg" class="small"></span></div>
           </form>
         </div>
-        <div id="webui-backends" class="card hidden">
+        <div id="webui-backends" class="card hidden" data-panel="engines" data-label="Moteurs et tâches">
           <h2>Moteurs d'inférence</h2>
           <p class="muted small">Choisissez ce qu'Open WebUI propose : les modèles d'Ollama, ceux des moteurs llama.cpp, ou les deux. Avec « llama.cpp seulement », aucun modèle Ollama n'apparaît dans Open WebUI : rien ne vient donc se charger en plus dans la mémoire vidéo pendant qu'un moteur llama.cpp tourne (un seul moteur à la fois). Open WebUI est recréé pour appliquer le choix (données conservées).</p>
           <form id="webui-backends-form" autocomplete="off">
@@ -725,7 +731,15 @@
             <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="webui-backends-msg" class="small"></span></div>
           </form>
         </div>
-        <div id="webui-sso" class="card hidden">
+        <div id="webui-tasks" class="card hidden" data-panel="engines" data-label="Moteurs et tâches">
+          <h2>Tâches de fond</h2>
+          <p class="muted small">Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite de chaque conversation. Confiées à un petit modèle, ces demandes n'occupent plus le modèle principal : utile dès qu'il ne traite qu'une requête à la fois ou garde des experts en mémoire système. Choisissez un modèle léger qui ne raisonne pas avant de répondre. Open WebUI est recréé pour appliquer le choix (données conservées).</p>
+          <form id="webui-tasks-form" autocomplete="off">
+            <label>Modèle des tâches de fond <select name="model"></select></label>
+            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="webui-tasks-msg" class="small" aria-live="polite"></span></div>
+          </form>
+        </div>
+        <div id="webui-sso" class="card hidden" data-panel="access" data-label="Accès">
           <h2>Connexion unique (SSO)</h2>
           <p class="muted small">Permet de se connecter à Open WebUI avec votre fournisseur d'identité (OpenID Connect : Entra ID, Keycloak, Google, Authentik…). Créez chez le fournisseur une application « web » (client confidentiel) avec l'adresse de retour affichée ci-dessous, puis renseignez l'émetteur, l'identifiant et le secret. L'enregistrement recrée le conteneur Open WebUI (données conservées). Ces réglages sont désormais pilotés d'ici : ceux de l'interface d'administration d'Open WebUI ne sont plus conservés au redémarrage.</p>
           <form id="webui-sso-form" autocomplete="off">
@@ -758,7 +772,7 @@
             <div class="row"><button class="btn primary" type="submit">Enregistrer et appliquer</button><button class="btn" type="button" id="webui-sso-test">Tester le fournisseur</button><span id="webui-sso-msg" class="small"></span></div>
           </form>
         </div>
-        <div id="webui-pwd" class="card hidden">
+        <div id="webui-pwd" class="card hidden" data-panel="access" data-label="Accès">
           <h2>Mot de passe administrateur</h2>
           <p class="muted small">Réinitialise le mot de passe d'un compte Open WebUI directement dans sa base (Open WebUI doit être démarré). Sans adresse, le premier administrateur est utilisé. Les connexions déjà ouvertes restent valables jusqu'à leur expiration ; redémarrez Open WebUI pour les couper.</p>
           <form id="webui-pwd-form" autocomplete="off">
@@ -768,7 +782,7 @@
             <div class="row"><button class="btn primary" type="submit">Réinitialiser le mot de passe</button><span id="webui-pwd-msg" class="small"></span></div>
           </form>
         </div>
-        <div id="webui-deploy" class="card hidden">
+        <div id="webui-deploy" class="card hidden" data-panel="overview" data-label="Vue d'ensemble">
           <h2>Déployer une interface de chat</h2>
           <p class="muted small">Interface de chat complète (historique, documents, comptes) branchée sur les modèles de ce serveur, publiée en HTTPS sur le port 8443. Une seule interface à la fois. Nécessite un accès Internet (Docker et des images de plusieurs Go) et 10 Go libres.</p>
           <form id="webui-form" autocomplete="off">
