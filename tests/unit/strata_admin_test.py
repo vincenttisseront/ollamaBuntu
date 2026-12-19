@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Console : profil « Strata d'abord » (Modèles > Strata). Détection de la Radeon RX 7800 XT 16 Go + 16 Go de RAM, plan, activation (fichiers du
+"""Console : profil « Strata d'abord » (Performance > Strata). Détection de la Radeon RX 7800 XT 16 Go + 16 Go de RAM, plan, activation (fichiers du
 service, annexe Ollama, table des moteurs, services), refus (non installé, pas de carte, nom déjà pris), désactivation (tout revient), moteur protégé
 dans le panneau llama.cpp, tâches (préparation, installation sous le compte « strata »), routes HTTP, droits et journal d'audit."""
 import http.client, json, os, sys, tempfile, threading, time
@@ -106,8 +106,8 @@ ok(server.strata_reconcile() is True and "MemoryMax=2048M" in open(os.environ["O
    "plafond d'Ollama disparu (sauvegarde restaurée) : réécrit, Ollama relancé sur le processeur")
 
 # ---------------------------------------------------------------- moteur protégé dans le panneau llama.cpp
-ok("Modèles > Strata" in (raises(server.engine_save, {"id": "strata", "ctx": 4096}) or ""), "panneau llama.cpp : modification du moteur Strata refusée")
-ok("Modèles > Strata" in (raises(server.engine_save, {"model": "x", "source": "strata"}) or ""), "panneau llama.cpp : création d'un moteur « strata » refusée")
+ok("Performance > Strata" in (raises(server.engine_save, {"id": "strata", "ctx": 4096}) or ""), "panneau llama.cpp : modification du moteur Strata refusée")
+ok("Performance > Strata" in (raises(server.engine_save, {"model": "x", "source": "strata"}) or ""), "panneau llama.cpp : création d'un moteur « strata » refusée")
 ok("désactivant le profil" in (raises(server.engine_delete, "strata") or ""), "panneau llama.cpp : suppression du moteur Strata refusée")
 
 # ---------------------------------------------------------------- service et tâches

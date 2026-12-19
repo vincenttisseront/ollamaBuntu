@@ -105,7 +105,7 @@ E = {
 "Aucun problème détecté": "No problem detected", "Aucun disque lisible.": "No readable disk.", "Aucune grappe RAID.": "No RAID array.", "Aucune erreur Xid.": "No Xid error.",
 "smartmontools n'est pas installé : la santé des disques ne peut pas être lue.": "smartmontools is not installed: disk health cannot be read.",
 "Installer smartmontools": "Install smartmontools", "Installation de smartmontools (santé des disques)": "Installing smartmontools (disk health)",
-">>> smartmontools installé : la santé des disques apparaît dans Système > Matériel.": ">>> smartmontools installed: disk health appears under System > Hardware.",
+">>> smartmontools installé : la santé des disques apparaît dans Performance > Matériel > Santé du matériel.": ">>> smartmontools installed: disk health appears under Performance > Hardware > Hardware health.",
 "Visibilité des cartes": "Card visibility", "secteurs réalloués": "reallocated sectors", "secteurs en attente": "pending sectors", "secteurs irrécupérables": "uncorrectable sectors",
 "Disque en mauvaise santé (SMART)": "Disk in poor health (SMART)", "Grappe RAID dégradée": "Degraded RAID array", "Erreur matérielle de la carte graphique (Xid)": "Graphics card hardware error (Xid)",
 # --- journal d'audit
@@ -169,7 +169,7 @@ E = {
 "lundi": "Monday", "mardi": "Tuesday", "mercredi": "Wednesday", "jeudi": "Thursday", "vendredi": "Friday", "samedi": "Saturday", "dimanche": "Sunday",
 "Aller à...": "Go to...", "aucune adresse": "no address",
 "Plus": "More",
-"non enregistré": "not recorded", "Extrait désactivé : Journaux > Requêtes": "Excerpt disabled: Logs > Requests",
+"non enregistré": "not recorded", "Extrait désactivé : Activité > Requêtes": "Excerpt disabled: Activity > Requests",
 # --- alertes
 "Carte graphique indisponible ou inutilisée par Ollama.": "Graphics card unavailable or not used by Ollama.",
 "aucun modèle": "no model", "expirée": "expired", "aujourd'hui": "today",

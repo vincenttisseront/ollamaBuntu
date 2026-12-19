@@ -85,7 +85,7 @@ async function scenario(lang) {
   const w = make(lang), $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)], L = (fr, en) => (lang === 'en' ? en : fr), T = (s) => $(s).textContent;
   const submit = (s) => $(s).dispatchEvent(new w.Event('submit', { cancelable: true }));
   ok(await until(() => !$('#app').classList.contains('hidden')), L('console affichée', 'EN: shown'));
-  ok(!!$('#nav-more-list a[href="#rag"]'), L('lien « Documents » dans le menu « Plus »', 'EN: nav link'));
+  ok(!!$('#nav-applications a[href="#rag"]'), L('lien « Documents » dans le menu Applications', 'EN: nav link'));
   w.location.hash = '#rag';
   ok(await until(() => $$('#rag-docs tbody tr').length === 3), L('liste des documents chargée', 'EN: documents listed'));
   const rows = $$('#rag-docs tbody tr').map((r) => [...r.children].map((c) => c.textContent));

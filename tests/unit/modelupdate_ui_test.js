@@ -60,7 +60,7 @@ async function scenario(lang) {
   ok(await until(() => !$('#app').classList.contains('hidden')), L('console affichée', 'EN: shown'));
   w.location.hash = '#models/updates';
   ok(await until(() => $$('#mu-days input').length === 7), L('onglet « Mises à jour » chargé', 'EN: updates tab loaded'));
-  ok([...$$('#view-models > .subtabs a')].map((a) => a.dataset.key).join().includes('tuning,updates,disk'), L('onglet placé avant « Espace disque »', 'EN: tab order'));
+  ok([...$$('#view-models > .subtabs a')].map((a) => a.dataset.key).join().includes('hf,updates,disk'), L('onglet placé avant « Espace disque »', 'EN: tab order'));
   const f = $('#mu-form').elements;
   ok(f.enabled.checked && f.start.value === '03:00' && f.window.value === '180' && f.drop_pct.value === '30' && f.keep_days.value === '7' && f.suite.value === 's1' && $$('#mu-days input:checked').map((i) => i.value).join() === '6', L('formulaire rempli avec la configuration', 'EN: form prefilled'));
   ok([...f.suite.options].map((o) => o.text).join('|') === L('Test rapide seulement|Contrôle RH', 'Quick test only|Contrôle RH'), L('liste des jeux de tests de validation', 'EN: suites list'));

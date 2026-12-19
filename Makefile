@@ -1,4 +1,4 @@
-.PHONY: lint i18n i18n-check test test-ui bundle
+.PHONY: lint i18n i18n-check test test-ui bundle captures
 
 lint:
 	# SC2319 exclu : les tests écrivent « [ condition ]; ok $$? » à dessein (le code de retour de la condition)
@@ -51,6 +51,7 @@ test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/perf2_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/accel_admin_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/rag_fast_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 -I tests/unit/optimize_test.py
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/gpu_auto_test.py
 	bash tests/unit/crypt_engine_test.sh
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/unit/online_update_test.py
@@ -101,6 +102,12 @@ test-ui:
 	node tests/unit/fit_ui_test.js
 	node tests/unit/webui_plugins_ui_test.js
 	node tests/unit/webui_terminal_ui_test.js
+	node tests/unit/optimize_ui_test.js
+
+# Captures de la console (Playwright requis ; définir OB_BANC_PASSWORD, lancer d'abord : python3 tools/visuel/banc.py 8765)
+captures:
+	mkdir -p captures-console
+	node tools/visuel/captures.js 8765 captures-console
 
 # Archive de mise à jour en ligne (OB_VERSION=AAAA.MM.JJ-HHMM, OB_SIGNING_KEY=clé privée pour signer)
 bundle:

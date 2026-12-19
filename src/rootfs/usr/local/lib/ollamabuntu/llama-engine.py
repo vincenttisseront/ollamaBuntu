@@ -190,7 +190,7 @@ class Engine:
     def binary_path(self):
         b = os.environ.get("OB_LLAMA_BINARY") or load_json(GLOBAL_FILE, {}).get("binary") or ""
         if not b or not os.path.isfile(b) or not os.access(b, os.X_OK):
-            raise EngineError("le moteur llama.cpp n'est pas installé (Modèles > Moteur MoE > Installer)")
+            raise EngineError("le moteur llama.cpp n'est pas installé (Performance > llama.cpp > Programme)")
         return b
 
     def caps_for(self, binary):
@@ -362,7 +362,7 @@ class Engine:
             except OSError:
                 pass
             if time.time() - t0 > limit:
-                raise EngineError("Strata ne répond pas sur 127.0.0.1:%d après %d s : vérifiez le service (Modèles > Strata)" % (bport, limit))
+                raise EngineError("Strata ne répond pas sur 127.0.0.1:%d après %d s : vérifiez le service (Performance > Strata)" % (bport, limit))
             time.sleep(1)
         with self.cond:
             self.state, self.proc, self.started, self.start_s = "ready", External(bport), time.time(), time.time() - t0

@@ -38,6 +38,8 @@ python3 tests/unit/flex_balance_test.py          # répartition avec modèle dif
 python3 tests/unit/balancing_test.py             # vitesse mesurée, coût estimé, file centrale (ordre), préchargement, réglages de la console
 python3 tests/unit/balance_queue_test.py         # places par serveur, refus 429 après attente, requêtes doublées (serveurs simulés HTTP/HTTPS)
 python3 tests/unit/prio_critical_test.py       # priorité critique + places réservées du plafond global
+python3 tests/unit/optimize_test.py            # optimisation selon le matériel : profil de la machine, débit par moteur, actions classées, score, route HTTP
+node tests/unit/optimize_ui_test.js            # console : Performance > Optimisation, en-tête des écrans Ollama, llama.cpp et Strata, tuiles du tableau de bord (jsdom, FR et EN)
 python3 tests/unit/queue_test.py                 # file d'attente : priorités, vieillissement, plafond global, file pleine, délai dépassé, routeur en vrais échanges HTTP
 python3 tests/unit/privacy_test.py               # confidentialité : motifs (IBAN, carte, sécu, téléphone, e-mail, IP, secrets), anonymisation avant le modèle, termes interdits globaux et par clé, routeur de bout en bout
 python3 tests/unit/privacy_admin_test.py         # confidentialité côté console : réglages, statistiques, essai, termes par clé, routes, audit
@@ -90,6 +92,18 @@ python3 tests/unit/online_update_test.py     # nécessite : openssl
 npm install --no-save jsdom@24 && make test-ui   # console web (mise à jour en ligne)
 make i18n-check    # le catalogue anglais est-il à jour par rapport à tools/i18n/ ?
 make lint          # shellcheck
+```
+
+## Banc visuel
+
+`tools/visuel/banc.py` lance la vraie console (mêmes `server.py`, `index.html`, `app.js`, `app.css`) devant un matériel simulé et des données d'essai
+synthétiques, en HTTP sur 127.0.0.1 ; `tools/visuel/captures.js` en prend les captures à 1440 px et à 390 px, en sombre et en clair, et liste les erreurs de page.
+Deux scénarios : `avant` (rien de réglé) et `regle` (tout en place). Un changement visuel se vérifie sur ces images, pas seulement avec jsdom.
+
+```sh
+export OB_BANC_PASSWORD=$(head -c 12 /dev/urandom | base64)   # mot de passe du compte d'essai, à garder pour les deux commandes
+python3 tools/visuel/banc.py 8765 avant &
+NODE_PATH=<dossier de playwright> node tools/visuel/captures.js 8765 captures-console
 ```
 
 ## Banc de régression de l'auteur

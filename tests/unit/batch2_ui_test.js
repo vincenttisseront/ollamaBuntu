@@ -70,15 +70,15 @@ function make(lang) {
 
   // 1. thème
   const root = w.document.documentElement;
-  ok(!root.hasAttribute('data-theme') && $('#theme-btn').getAttribute('aria-label') === 'Thème : automatique', 'thème : automatique au départ');
+  ok(root.getAttribute('data-theme') === 'dark' && $('#theme-btn').getAttribute('aria-label') === 'Thème : sombre', 'thème : sombre au départ');
   $('#theme-btn').click();
   ok(root.getAttribute('data-theme') === 'light' && w.localStorage.getItem('ob-theme') === 'light' && $('#theme-btn').getAttribute('aria-label') === 'Thème : clair', 'thème : clair, mémorisé');
   $('#theme-btn').click();
-  ok(root.getAttribute('data-theme') === 'dark', 'thème : sombre');
+  ok(root.getAttribute('data-theme') === 'auto' && w.localStorage.getItem('ob-theme') === 'auto' && $('#theme-btn').getAttribute('aria-label') === 'Thème : automatique', 'thème : automatique (suit le système)');
   $('#theme-btn').click();
-  ok(!root.hasAttribute('data-theme') && w.localStorage.getItem('ob-theme') === 'auto', 'thème : retour à automatique');
+  ok(root.getAttribute('data-theme') === 'dark' && w.localStorage.getItem('ob-theme') === 'dark', 'thème : retour au sombre');
   const css = fs.readFileSync(path.join(WEB, 'app.css'), 'utf8');
-  ok(css.includes(':root[data-theme=dark]') && css.includes(':root:not([data-theme=light])'), 'feuille de style : thème forcé et thème du système respectant le choix « clair »');
+  ok(css.includes(':root[data-theme=light]') && /@media \(prefers-color-scheme:light\)\{:root\[data-theme=auto\]/.test(css) && css.includes("url(\"/fonts/geist.woff2\")"), 'feuille de style : sombre par défaut, clair forcé, automatique selon le système, polices servies par l\'appliance');
 
   // 2. cloche
   ok(await until(() => $('#bell-n').textContent === '2' && !$('#bell-n').classList.contains('hidden')), 'cloche : 2 alertes comptées');
@@ -171,9 +171,12 @@ function make(lang) {
   key('k', { ctrlKey: true });
   ok(!$('#palette').classList.contains('hidden') && w.document.activeElement === $('#pal-q') && $$('#pal-list li').length > 10, 'palette : ouverte par Ctrl+K, focus dans la recherche');
   $('#pal-q').value = 'journ'; $('#pal-q').dispatchEvent(new w.Event('input'));
-  ok($$('#pal-list li').some((l) => l.textContent.startsWith('Journaux')) && $$('#pal-list li').every((l) => l.textContent.toLowerCase().includes('journ')), 'palette : filtre');
+  ok($$('#pal-list li').some((l) => l.textContent.startsWith('Activité › Journaux système')) && $$('#pal-list li').every((l) => l.textContent.toLowerCase().includes('journ')), 'palette : filtre');
   $('#pal-q').value = 'stat'; $('#pal-q').dispatchEvent(new w.Event('input'));
-  ok($$('#pal-list li').some((l) => l.textContent.includes('Journaux › Statistiques')), 'palette : onglets proposés');
+  ok($$('#pal-list li').some((l) => l.textContent.includes('Activité › Statistiques')), 'palette : onglets proposés');
+  $('#pal-q').value = 'avances'; $('#pal-q').dispatchEvent(new w.Event('input'));
+  ok($$('#pal-list li').some((l) => l.textContent.includes('Ollama › Paramètres avancés') && l.textContent.includes('Onglet expert')), 'palette : les onglets experts restent accessibles, signalés comme tels');
+  $('#pal-q').value = 'stat'; $('#pal-q').dispatchEvent(new w.Event('input'));
   $('#pal-q').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   ok($('#palette').classList.contains('hidden') && w.location.hash === '#logs/stats', 'palette : Entrée ouvre l\'onglet');
   key('k', { ctrlKey: true });
@@ -191,7 +194,7 @@ function make(lang) {
   const e = make('en');
   const $e = (x) => e.document.querySelector(x);
   ok(await until(() => !$e('#app').classList.contains('hidden') && $e('#bell-n').textContent === '2'), 'console en anglais affichée');
-  ok($e('#theme-btn').getAttribute('aria-label') === 'Theme: automatic' && $e('#bell').getAttribute('aria-label') === '2 active alert(s)', 'anglais : thème et cloche');
+  ok($e('#theme-btn').getAttribute('aria-label') === 'Theme: dark' && $e('#bell').getAttribute('aria-label') === '2 active alert(s)', 'anglais : thème et cloche');
   e.document.getElementById('bell').click();
   ok(await until(() => $e('#bell-pop').textContent.includes('API key “RH” expires in 3 day(s)') && $e('#bell-pop').textContent.includes('Disk 95% full')), 'anglais : alertes de la cloche');
   ok(await until(() => $e('#dash-fleet').textContent.includes('GPU 45% - ') && $e('#dash-fleet').textContent.includes('In memory: gemma4:12b') && $e('#dash-fleet').textContent.includes('Server fleet')), 'anglais : parc sur le tableau de bord');

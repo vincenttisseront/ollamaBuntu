@@ -94,9 +94,10 @@ async function scenario(lang) {
   ok(await until(() => !$('#app').classList.contains('hidden')), L('console affichée', 'EN: shown'));
   // --- onglets
   ok(await go('#perf/cache', () => $$('#ac-cache-stats table').length === 1), L('onglet « Caches » chargé', 'EN: caches tab loaded'));
-  const keys = $$('#view-perf > .subtabs a').map((a) => a.dataset.key);
-  ok(keys.join() === 'bench,profiles,warmup,predict,guard,autobench,kv,parallel,cache,tune,aclog', L('onglets d\'accélération à leur place', 'EN: tab order'));
-  ok($('#view-perf > .subtabs a[data-key=autobench]').textContent.trim() === L('Mesure continue', 'Continuous measurement') && $('#view-perf > .subtabs a[data-key=kv]').textContent.trim() === L('Cache de contexte', 'Context cache') && $('#view-perf > .subtabs a[data-key=aclog]').textContent.trim() === L('Journal d\'accélération', 'Acceleration log'), L('libellés des onglets', 'EN: tab labels'));
+  const keys = $$('#view-perf > .subtabs a').map((a) => a.dataset.key), okeys = $$('#view-ollama > .subtabs a').map((a) => a.dataset.key);
+  ok(keys.join() === 'bench,autobench,guard,tune,cache,aclog' && okeys.join() === 'overview,context,profiles,warmup,parallel,kv,predict,placement,advanced', L('onglets d\'accélération à leur place : mesures d\'un côté, réglages d\'Ollama de l\'autre', 'EN: tab order'));
+  ok($('#view-perf > .subtabs a[data-key=autobench]').textContent.trim() === L('Mesure continue', 'Continuous measurement') && $('#view-ollama > .subtabs a[data-key=kv]').textContent.trim() === L('Cache de contexte', 'Context cache') && $('#view-perf > .subtabs a[data-key=aclog]').textContent.trim() === L('Journal d\'accélération', 'Acceleration log'), L('libellés des onglets', 'EN: tab labels'));
+  ok($('#view-ollama > .subtabs a[data-key=predict]').classList.contains('expert') && $('#view-ollama > .subtabs a[data-key=predict]').classList.contains('hidden') && !$('#view-ollama > .subtabs a[data-key=kv]').classList.contains('expert'), L('préchauffage prédictif : onglet expert, masqué hors du mode expert', 'EN: expert tab hidden'));
   // --- caches
   const cf = $('#ac-cache-form').elements;
   ok(cf.responses.checked && !cf.embeddings.checked && cf.ttl.value === '3600' && cf.max_mb.value === '64' && cf.max_entry_kb.value === '512', L('réglages du cache préremplis', 'EN: cache fields prefilled'));
@@ -200,7 +201,7 @@ async function scenario(lang) {
   if (lang === 'en') {
     for (const k of ['cache', 'guard', 'predict', 'autobench', 'kv', 'parallel', 'aclog']) {
       w.location.hash = '#perf/' + k; await sleep(120);
-      const rest = leftovers(w, '#panel-perf-' + k);
+      const rest = leftovers(w, '#panel-' + (['predict', 'kv', 'parallel'].includes(k) ? 'ollama' : 'perf') + '-' + k);
       ok(rest.length === 0, 'EN: ' + k + ' : aucun reste de français' + (rest.length ? ' → ' + JSON.stringify(rest.slice(0, 4)) : ''));
     }
   }

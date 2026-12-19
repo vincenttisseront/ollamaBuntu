@@ -575,7 +575,7 @@ def diagnose_failure(lines):
         return "llama-server refuse une option (%s) : corrigez-la dans les réglages du moteur (« Options supplémentaires » comprises)" % " : ".join(g.strip() for g in m.groups() if g)
     m = re.search(r"unknown model architecture: '([^']{1,60})'", text)
     if m:
-        return "architecture « %s » inconnue de cette version de llama.cpp : installez la dernière version (Modèles > Moteur MoE > Programme)" % m.group(1)
+        return "architecture « %s » inconnue de cette version de llama.cpp : installez la dernière version (Performance > llama.cpp > Programme)" % m.group(1)
     if re.search(r"out of memory|failed to allocate|ErrorOutOfDeviceMemory|hipMalloc failed|cudaMalloc failed|unable to allocate", text, re.I):
         return "mémoire insuffisante : augmentez les couches d'experts gardées en mémoire système (--n-cpu-moe), réduisez le contexte ou le cache"
     if re.search(r"invalid magic|not a valid gguf|data is not within the file bounds|premature end|file is too small|failed to read magic", text, re.I):

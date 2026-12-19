@@ -190,6 +190,13 @@
    "license": "OFL-1.1"
   },
   {
+   "category": "Console et appliance",
+   "name": "Geist et Geist Mono",
+   "role": "Polices de la console web, servies par l'appliance",
+   "url": "https://github.com/vercel/geist-font",
+   "license": "SIL Open Font License 1.1"
+  },
+  {
    "category": "Mises à jour et sécurité",
    "name": "OSV.dev",
    "role": "Criticité des mises à jour de sécurité",

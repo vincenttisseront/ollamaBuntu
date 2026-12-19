@@ -1645,7 +1645,7 @@ class Router(http.server.BaseHTTPRequestHandler):
             conf = reqlog_conf()
             if conf["response_excerpt"]:   # capture aussi un extrait de la réponse du modèle (débogage)
                 self._resp_excerpt = (conf["chars"], conf["mask"], privacy.active_cats(privacy_conf()))
-            if conf["prompt_excerpt"] and body:   # désactivé par défaut : réglage de la console (Journaux > Requêtes)
+            if conf["prompt_excerpt"] and body:   # désactivé par défaut : réglage de la console (Activité > Requêtes)
                 excerpt = prompt_excerpt(path, body, conf["chars"], privacy.active_cats(privacy_conf()), mask=conf["mask"])
                 if excerpt:
                     self.req_meta["prompt"] = excerpt

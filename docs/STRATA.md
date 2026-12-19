@@ -1,7 +1,7 @@
 # Strata d'abord
 
 Profil d'exploitation qui place [Strata](https://github.com/Niko1221/Strata) (licence MIT) au cœur de l'appliance. Console web :
-**Modèles > Strata** (premier onglet).
+**Performance > Strata** (onglet « Plan mémoire et profil » ; la vue d'ensemble dit d'abord si Strata est viable sur la machine).
 
 ## Le paradigme
 
@@ -69,4 +69,4 @@ manque (sauvegarde restaurée) est rétabli.
 - Rien de ceci n'a tourné sur une Radeon RX 7800 XT réelle : les essais utilisent un faux serveur compatible OpenAI. Le débit réel reste à mesurer.
 - Le programme d'installation de Strata n'a pas été exécuté sur l'appliance ; s'il demande des paquets système, la tâche « Installer » le dira.
 - Les tailles du catalogue sont des estimations ; si Strata choisit un autre placement au démarrage, son journal (`journalctl -u ollamabuntu-strata`) l'indique.
-- Le panneau « Moteur MoE » ne peut ni modifier ni supprimer le moteur Strata ; un moteur llama.cpp démarré pendant que Strata tient la carte manquerait de mémoire vidéo.
+- L'écran llama.cpp ne peut ni modifier ni supprimer le moteur Strata ; un moteur llama.cpp démarré pendant que Strata tient la carte manquerait de mémoire vidéo.

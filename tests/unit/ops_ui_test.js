@@ -54,7 +54,7 @@ function make(lang) {
   ok(await until(() => !$('#app').classList.contains('hidden')), 'console affichée');
   ok(await until(() => $('#dash-alerts').textContent.includes('Disque occupé à 95 %')), 'tableau de bord : alerte active affichée');
   ok($('#dash-alerts').textContent.includes('gemma4:12b tourne à 40 % sur le processeur'), 'tableau de bord : débordement CPU/GPU signalé avec le pourcentage');
-  ok($('#dash-alerts a[href="#models"]') !== null, 'lien vers le réglage recommandé');
+  ok($('#dash-alerts a[href="#ollama/context"]') !== null, 'lien vers le réglage recommandé (Ollama > Contexte)');
 
   w.location.hash = '#models/tuning';
   ok(await until(() => $('#tuning-body').textContent.includes('gemma4:12b')), 'réglage automatique : modèles listés');

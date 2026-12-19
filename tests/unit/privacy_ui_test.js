@@ -1,4 +1,4 @@
-// Confidentialité (Journaux > Confidentialité, termes interdits d'une clé) : jsdom, FR et EN.
+// Confidentialité (Activité > Confidentialité, termes interdits d'une clé) : jsdom, FR et EN.
 // Prérequis : npm install jsdom (ou NODE_PATH).   Usage : node tests/unit/privacy_ui_test.js
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');

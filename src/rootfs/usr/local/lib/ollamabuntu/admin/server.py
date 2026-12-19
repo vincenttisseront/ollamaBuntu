@@ -60,6 +60,7 @@ import hw  # noqa: E402  disponibilité des GPU pour Ollama, santé du matériel
 import perf  # noqa: E402  mesure de débit, profils, préchauffage, garde-fou de débit
 import audit  # noqa: E402  journal d'audit des actions d'administration
 import report  # noqa: E402  rapport hebdomadaire
+import optimize  # noqa: E402  optimisation selon le matériel : actions classées, moteurs, débit mesuré
 import modelupdate  # noqa: E402  mise à jour des modèles avec retour arrière
 import evals  # noqa: E402  laboratoire : comparateur de modèles, tests de non-régression
 import costs  # noqa: E402  imputation des coûts par clé et par équipe
@@ -104,6 +105,8 @@ STATIC = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/i18n/en.json": ("i18n/en.json", "application/json; charset=utf-8"),
+    "/fonts/geist.woff2": ("fonts/geist.woff2", "font/woff2"),              # polices de la console, servies par l'appliance (CSP : font-src 'self')
+    "/fonts/geist-mono.woff2": ("fonts/geist-mono.woff2", "font/woff2"),
 }
 
 LOG_SOURCES = {
@@ -167,7 +170,7 @@ setcap cap_perfmon+ep /usr/local/bin/ollama || true
 systemctl restart ollama
 sleep 8
 echo ">>> GPU vus par Vulkan :"; vulkaninfo --summary 2>/dev/null | grep -E "deviceName|deviceType" || true
-echo ">>> Vulkan activé. L'onglet GPU indique si Ollama utilise la carte."
+echo ">>> Vulkan activé. L'écran Matériel indique si Ollama utilise la carte."
 """),
     "install-rocm": ("Installation du support AMD ROCm pour Ollama", """\
 set -e
@@ -183,14 +186,14 @@ sum=$(grep -E "[ /]$f\\$" "$tmp/sha256sum.txt" | cut -d' ' -f1)
 echo "$sum  $tmp/$f" | sha256sum -c -
 case $f in *.zst) zstd -dc "$tmp/$f" | tar -xf - -C /usr/local --no-same-owner ;; *) tar -xzf "$tmp/$f" -C /usr/local --no-same-owner ;; esac
 systemctl restart ollama
-echo ">>> Module ROCm installé. L'onglet GPU indique si Ollama utilise la carte."
-echo ">>> Les GPU AMD sont réglés automatiquement à chaque démarrage d'Ollama (détail par carte dans l'onglet GPU)."
+echo ">>> Module ROCm installé. L'écran Matériel indique si Ollama utilise la carte."
+echo ">>> Les GPU AMD sont réglés automatiquement à chaque démarrage d'Ollama (détail par carte dans l'écran Matériel)."
 """),
 }
 
 JOBS.update({k: (strata.TITLES[k], strata.script("check")) for k in strata.KINDS.values()})
 JOBS.update({
-    "install-smart": ("Installation de smartmontools (santé des disques)", "export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a\nset -e\napt-get install -y smartmontools\necho \">>> smartmontools installé : la santé des disques apparaît dans Système > Matériel.\"\n"),
+    "install-smart": ("Installation de smartmontools (santé des disques)", "export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a\nset -e\napt-get install -y smartmontools\necho \">>> smartmontools installé : la santé des disques apparaît dans Performance > Matériel > Santé du matériel.\"\n"),
     "apt-refresh": ("Recherche des mises à jour", "set -e\napt-get update\necho \">>> Listes des paquets actualisées.\"\n"),
     "update-security": ("Installation des mises à jour de sécurité", """\
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
@@ -519,7 +522,10 @@ def fit_one(m, hwr, st, ctx_conf, rows, now):
 def fit_row(shape, plan, engines, rows, now):
     rec = next((s for s in plan["scenarios"] if s["id"] == plan["recommended"]), None)
     moe = next((s for s in plan["scenarios"] if s["mode"] == "moe"), None)
-    return {"name": shape["name"], "weights": shape["weights"], "moe": shape["moe"], "experts": shape.get("experts"), "used": shape.get("used"), "layers": shape.get("layers"),
+    cur = next((s for s in plan["scenarios"] if s.get("label") == "Réglages actuels"), None)
+    over = next((s for s in plan["scenarios"] if str(s.get("label") or "").startswith("Pour comparaison")), None)
+    return {"current_fits": plan.get("current_fits"), "tps_current": cur["tps"] if cur else None, "tps_overflow": over["tps"] if over else None,
+            "name": shape["name"], "weights": shape["weights"], "moe": shape["moe"], "experts": shape.get("experts"), "used": shape.get("used"), "layers": shape.get("layers"),
             "max_ctx": shape.get("max_ctx"), "verdict": plan["verdict"], "label": FIT_LABELS.get(plan["verdict"], plan["verdict"]), "known_shape": plan["kv_known"],
             "ctx": rec["ctx"] if rec else None, "kv": rec["kv"] if rec else None, "tps": rec["tps"] if rec else None, "tps_label": fit.speed_label(rec["tps"] if rec else None),
             "n_cpu_moe": moe["n_cpu_moe"] if moe else None, "measured": fit.measured_tps(rows, shape["name"], now, norm=short_name),
@@ -740,7 +746,7 @@ def engine_save(data):
     """Crée ou modifie un moteur. Source « ollama » : le modèle doit être installé dans Ollama (son fichier est lu sur place, jamais copié).
     Source « local » : le moteur sert un GGUF du magasin local, téléchargé directement (utile pour les architectures qu'Ollama ne sait pas importer)."""
     if data.get("id") == strata.ENGINE_ID or data.get("source") == "strata":
-        raise ValueError("le moteur Strata se règle dans Modèles > Strata")
+        raise ValueError("le moteur Strata se règle dans Performance > Strata")
     with _engine_lock:
         engines, exclusive = engines_load()
         cur = next((e for e in engines if e.get("id") == data.get("id")), None) if data.get("id") else None
@@ -802,7 +808,7 @@ def engine_save(data):
 
 def engine_delete(eid):
     if eid == strata.ENGINE_ID:
-        raise ValueError("le moteur Strata se retire en désactivant le profil (Modèles > Strata)")
+        raise ValueError("le moteur Strata se retire en désactivant le profil (Performance > Strata)")
     with _engine_lock:
         engines, exclusive = engines_load()
         if not any(e.get("id") == eid for e in engines):
@@ -1078,7 +1084,7 @@ def _llama_install(backend):
             except (OSError, ValueError):
                 pass
         if backend == "vulkan" and not vulkan_ready()["icd"]:
-            _llama_log("Attention : aucun pilote Vulkan détecté. Installez-le (GPU > Activer Vulkan) avant de démarrer un moteur.")
+            _llama_log("Attention : aucun pilote Vulkan détecté. Installez-le (Performance > Matériel > Activer Vulkan) avant de démarrer un moteur.")
         _llama_log("Installation terminée.")
         with _llama_lock:
             _llama_inst.update(state="done", error="", t=time.time())
@@ -4639,7 +4645,7 @@ def perf_view():
 
 
 # ------------------------------------------------------------- accélération ---
-# Compléments de l'écran Performance : caches du routeur, préchauffage prédictif, mesure continue, parallélisme adaptatif,
+# Compléments des écrans Mesures et Ollama (menu Performance) : caches du routeur, préchauffage prédictif, mesure continue, parallélisme adaptatif,
 # cache de contexte validé par le Laboratoire, contrôles de la machine.
 ACCEL_FILE = os.path.join(ETC, "perf2.json")
 CACHE_FILE = os.path.join(ETC, "cache.json")
@@ -5453,6 +5459,74 @@ def hw_view(max_age=120):
     data["issues"] = hw.hw_issues(smart, data["raid"], data["xid"])
     _hw_cache.update(t=time.time(), data=data)
     return data
+
+
+# ------------------------------------------------ optimisation selon le matériel ---
+# Performance > Optimisation et en-tête des écrans Ollama, llama.cpp et Strata : un seul document, assemblé à partir des calculs existants
+# (ajustement, contrôles de la machine, accélération, plan Strata) et du journal des requêtes. Rien n'est modifié ici.
+_opt = {"t": 0.0, "data": None}
+_opt_lock = threading.Lock()
+
+
+def engine_want_moe(e):
+    """Couches d'experts à garder en mémoire système pour CE moteur (son contexte, son cache, son parallélisme), d'après le calcul d'ajustement.
+    None si le modèle n'est pas un modèle à experts installé dans Ollama, ou si le calcul est impossible."""
+    if e.get("source") not in (None, "ollama"):
+        return None
+    try:
+        m = next(t for t in ollama_json("GET", "/api/tags", timeout=10)[1].get("models", []) if t.get("name") == e.get("model"))
+    except (StopIteration, OSError, ValueError):
+        return None
+    shape = fit.model_from_show(m["name"], m.get("size"), fit_show(m["name"], m.get("digest")))
+    if shape is None or not shape.get("moe"):
+        return None
+    try:
+        return fit.solve_moe(shape, fit.resolve_hw(fit_hw(), fit_conf()), int(e.get("ctx") or 8192), e.get("kv") or "q8_0", int(e.get("parallel") or 1))
+    except (TypeError, ValueError):
+        return None
+
+
+def optimize_context():
+    """Tout ce que le calcul d'optimisation lit, rassemblé une fois."""
+    fv = fit_view()
+    env = read_env()
+    cpu_model = ""
+    for line in read_text("/proc/cpuinfo").splitlines():
+        if line.startswith("model name"):
+            cpu_model = line.split(":", 1)[1].strip()
+            break
+    engines = [dict(e, status=engine_status(e), want_moe=engine_want_moe(e)) for e in engines_load()[0]]
+    sv = strata_view()
+    try:
+        running = ollama_json("GET", "/api/ps", timeout=3, addr=OLLAMA_ADDR)[1].get("models", [])
+    except (OSError, ValueError):
+        running = []
+    try:
+        checks = sys_view()
+    except Exception as e:   # noqa: BLE001 - un contrôle de plus ne doit pas casser l'écran
+        sys.stderr.write("optimisation, contrôles machine : %s\n" % e)
+        checks = []
+    acfg = accel_conf()
+    lb = llama_binary()
+    gpus = gpu_metrics()
+    return {"hw": dict(fv["hw"], cores=os.cpu_count(), cpu=cpu_model), "settings": fv["settings"], "env": env, "models": fv["models"], "engines": engines,
+            "llama": {"installed": lb["installed"], "tag": lb.get("tag"), "backend": lb.get("backend")},
+            "strata": {"installed": sv["installed"], "enabled": bool(sv["profile"].get("enabled")), "plan": sv["plan"], "health": sv["health"], "service": sv["service"], "name": sv["name"]},
+            "ollama": {"service": run(["systemctl", "is-active", "ollama.service"], 5).strip() or "inconnu", "version": ollama_version(), "running": running},
+            "checks": checks, "kv": kv_advice(), "parallel": parallel_view(), "warmup": warmup_config(), "predict": bool(acfg["predict"].get("enabled")),
+            "profile": perf.detect_profile(env), "rows": read_requests(20000),
+            "live": {"gpus": [{"name": g.get("name"), "util": g.get("util"), "mem_used": g.get("mem_used"), "mem_total": g.get("mem_total"), "temp": g.get("temp"), "power": g.get("power")} for g in gpus],
+                     "ram_total": fv["hw"]["ram_total"], "ram_avail": fv["hw"]["ram_avail"]}}
+
+
+def optimize_view(max_age=15):
+    """Document d'optimisation, gardé quelques secondes : plusieurs écrans le demandent à la suite."""
+    with _opt_lock:
+        if _opt["data"] is not None and time.time() - _opt["t"] < max_age:
+            return _opt["data"]
+        data = optimize.build(optimize_context(), time.time(), norm=short_name)
+        _opt.update(t=time.time(), data=data)
+        return data
 
 
 # ------------------------------------------------------ export Prometheus ---
@@ -6621,7 +6695,7 @@ def gpu_info():
                 else:
                     msg.append("Il n'a pas été chargé au démarrage"
                                + (" : Secure Boot est actif, la clé du pilote doit être inscrite (MOK)." if secure_boot
-                                  else " : consultez Journaux > Noyau."))
+                                  else " : consultez Activité > Journaux système > Noyau."))
             else:
                 msg.append("Pilote NVIDIA absent"
                            + (" (pilote libre « %s » actif, inutilisable pour le calcul)." % drv if drv else "."))
@@ -6664,7 +6738,7 @@ def gpu_info():
                 actions = [a for a in actions if not a.startswith("install")]
             elif ready and not dev["dropped"]:
                 state = "warn"
-                msg.append("Pilote prêt mais carte non utilisée par Ollama : redémarrez Ollama, sinon consultez Journaux > Ollama.")
+                msg.append("Pilote prêt mais carte non utilisée par Ollama : redémarrez Ollama, sinon consultez Activité > Journaux système > Ollama.")
                 if vid == "0x1002" and rocm and kfd is False:
                     msg.append("Le compte ollama n'a pas accès au périphérique ROCm (/dev/kfd, groupe render) : appliquez la mise à jour de l'appliance, puis redémarrez le serveur.")
                 elif vid == "0x1002" and rocm and hint:
@@ -7246,7 +7320,7 @@ def hf_sharded_script(info, name):
               "  printf '%%s' '%s' > \"$tmp/meta.json\"" % meta,
               '  rm -rf "$dest"; mv "$tmp" "$dest"',
               '  echo ">>> ERREUR : Ollama n\'a pas pu importer ce modèle (architecture probablement trop récente pour cette version d\'Ollama). '
-              'Le fichier est conservé dans le magasin GGUF local (aucun retéléchargement) : ouvrez Modèles > Moteur MoE > GGUF local, puis « Créer un moteur » pour « %s »."' % slug,
+              'Le fichier est conservé dans le magasin GGUF local (aucun retéléchargement) : ouvrez Performance > llama.cpp > GGUF local, puis « Créer un moteur » pour « %s »."' % slug,
               '  exit 1',
               'fi']
     lines.append('rm -rf "$tmp"')
@@ -7777,7 +7851,7 @@ def webui_set_backends(mode):
     if mode not in WEBUI_BACKENDS:
         raise ValueError("choix inconnu")
     if mode != "ollama" and not engines_load()[0]:
-        raise ValueError("Aucun moteur llama.cpp n'est créé : créez-en un dans Modèles > Moteur llama.cpp.")
+        raise ValueError("Aucun moteur llama.cpp n'est créé : créez-en un dans Performance > llama.cpp.")
     return webui_write_backends(mode)
 
 
@@ -8581,7 +8655,7 @@ def librechat_status():
 
 
 # ---------------------------------------------------------------- serveur ---
-ADMIN_GET = {"/api/agentguard", "/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
+ADMIN_GET = {"/api/optimize", "/api/agentguard", "/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
              "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/webui/terminal", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
@@ -8594,12 +8668,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("%s - %s\n" % (self.client_address[0], fmt % args))
 
-    def send_head(self, code, ctype, length=None, extra=None):
+    def send_head(self, code, ctype, length=None, extra=None, cache=False):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         if length is not None:
             self.send_header("Content-Length", str(length))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "public, max-age=604800" if cache else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -8627,7 +8701,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 body = f.read()
         except OSError:
             return self.send_json(404, {"error": "introuvable"})
-        self.send_head(200, ctype, len(body))
+        self.send_head(200, ctype, len(body), cache=ctype.startswith("font/"))   # une police ne change qu'avec la version : gardée par le navigateur
         self.wfile.write(body)
 
     def read_json(self, limit=None):
@@ -8906,6 +8980,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, prom_status())
             if path == "/api/gpu/guard":
                 return self.send_json(200, guard_status())
+            if path == "/api/optimize":
+                return self.send_json(200, optimize_view(0 if (query.get("refresh") or [""])[0] == "1" else 15))
             if path == "/api/perf":
                 return self.send_json(200, perf_view())
             if path == "/api/accel":
