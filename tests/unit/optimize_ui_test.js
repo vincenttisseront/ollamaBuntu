@@ -186,4 +186,4 @@ function leftovers(w, sel) {
   w.close();
   console.log('\n' + n + ' vérifications réussies');
   process.exit(0);
-})();
+})().catch((e) => { console.error(e); process.exit(1); });

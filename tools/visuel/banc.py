@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Banc visuel : la vraie console (server.py, index.html, app.js, app.css) devant un matériel simulé, pour la regarder et la capturer
 sans appliance. Machine simulée : Radeon RX 7800 XT 16 Go + 16 Go de mémoire système ; données d'essai synthétiques (aucune donnée réelle),
-compte d'essai « admin » créé dans un dossier temporaire (mot de passe du banc : voir PASSWORD ci-dessous, sans valeur hors du banc).
+compte d'essai « admin » créé dans un dossier temporaire (mot de passe : variable OB_BANC_PASSWORD, à définir pour le banc comme pour les captures).
 
   python3 tools/visuel/banc.py [port] [scenario]     scenario : « avant » (rien de réglé, par défaut) ou « regle » (tout en place)
   node tools/visuel/captures.js <port> <dossier>     captures à 1440 px et à 390 px, thèmes sombre et clair (voir ce fichier)
@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 SCEN = sys.argv[2] if len(sys.argv) > 2 else "avant"
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-PASSWORD = "Demo-banc-2026"   # compte d'essai du banc, créé à chaque lancement dans un dossier temporaire
+PASSWORD = os.environ.get("OB_BANC_PASSWORD") or sys.exit("définir OB_BANC_PASSWORD (mot de passe du compte d'essai « admin » du banc, créé à chaque lancement)")
 tmp = tempfile.mkdtemp(prefix="ob-demo-"); ETC = os.path.join(tmp, "etc"); os.makedirs(ETC); os.makedirs(os.path.join(tmp, "state"))
 SHARE = os.path.join(tmp, "share"); os.makedirs(SHARE)
 logo = os.path.join(REPO, "src/rootfs/usr/share/ollamabuntu/icon.svg")
@@ -24,7 +24,7 @@ LIB = os.path.join(REPO, "src/rootfs/usr/local/lib/ollamabuntu")
 sys.path.insert(0, LIB); sys.path.insert(0, os.path.join(LIB, "admin"))
 import server, perf  # noqa: E402
 GIB = 1024 ** 3
-random.seed(7)
+rng = random.SystemRandom()   # le banc n'a pas besoin d'une suite reproductible
 server.VERSION = "2026.12.19-1700"
 for name in ("AUDIT_FILE", "FIT_FILE", "ENGINES_FILE", "LLAMA_GLOBAL", "CONTEXT_FILE", "STRATA_CONF", "WARMUP_FILE", "ACCEL_FILE"):
     setattr(server, name, os.path.join(ETC, name.lower() + ".json"))
@@ -107,11 +107,11 @@ def day_curve(h):   # activité de bureau : creux la nuit, deux pointes
 
 
 for i in range(24 * 12):
-    ts = NOW - 86400 + i * 300 + random.uniform(0, 280)
+    ts = NOW - 86400 + i * 300 + rng.uniform(0, 280)
     lt = time.localtime(ts)
-    if random.random() > day_curve(lt.tm_hour + lt.tm_min / 60.0) * 0.9:
+    if rng.random() > day_curve(lt.tm_hour + lt.tm_min / 60.0) * 0.9:
         continue
-    r = random.random()
+    r = rng.random()
     if r < 0.62:
         model, inst, base = "qwen3:14b", "127.0.0.1:11434", 39.0 if SCEN == "regle" else 31.0
     elif r < 0.82:
@@ -120,25 +120,25 @@ for i in range(24 * 12):
         model, inst, base = "gemma4:12b", "127.0.0.1:11434", 47.0
     else:
         model, inst, base = "llama3.2:3b", "127.0.0.1:11434", 96.0
-    tps = round(base * random.uniform(0.9, 1.08), 1)
-    out = random.randint(60, 900)
-    ROWS.append({"ts": round(ts, 3), "client": random.choice(["Scanoria", "DocManagement", "open-webui", "admin"]), "ip": "10.0.0.%d" % random.randint(10, 40), "path": "/api/chat", "model": model, "instance": inst,
-                 "status": 200 if random.random() > 0.02 else 500, "aborted": False, "ms": int(out / tps * 1000 + 400), "ttft_ms": int(random.uniform(260, 620) * (2.4 if "30b" in model else 1)),
-                 "in_tok": random.randint(200, 5200), "out_tok": out, "tps": tps})
+    tps = round(base * rng.uniform(0.9, 1.08), 1)
+    out = rng.randint(60, 900)
+    ROWS.append({"ts": round(ts, 3), "client": rng.choice(["Scanoria", "DocManagement", "open-webui", "admin"]), "ip": "10.0.0.%d" % rng.randint(10, 40), "path": "/api/chat", "model": model, "instance": inst,
+                 "status": 200 if rng.random() > 0.02 else 500, "aborted": False, "ms": int(out / tps * 1000 + 400), "ttft_ms": int(rng.uniform(260, 620) * (2.4 if "30b" in model else 1)),
+                 "in_tok": rng.randint(200, 5200), "out_tok": out, "tps": tps})
 ROWS.sort(key=lambda r: r["ts"])
 server.read_requests = lambda n=5000: ROWS[-n:]
 # --- séries du tableau de bord
 for i in range(360):
     t = NOW - 3600 + i * 10
     busy = 0.5 + 0.5 * math.sin(i / 23.0) ** 2
-    server._metrics["samples"].append({"t": t, "cpu": round(12 + 20 * busy + random.uniform(-3, 3), 1), "mem": round(41 + 4 * busy, 1),
-                                       "gpus": {"0000:03:00.0": {"u": round(25 + 60 * busy + random.uniform(-6, 6), 1), "m": round(58 + 3 * busy, 1), "t": round(52 + 14 * busy, 1), "p": round(90 + 130 * busy, 1)}},
-                                       "req": 1 if random.random() < 0.25 * busy else 0, "tok": int(380 * busy * random.random()), "tps": round((39 if SCEN == "regle" else 31) * random.uniform(0.9, 1.08), 1) if random.random() < 0.5 else None,
-                                       "ttft": int(random.uniform(280, 600)) if random.random() < 0.5 else None, "qw": 0, "qa": 1 if busy > 0.8 else 0})
+    server._metrics["samples"].append({"t": t, "cpu": round(12 + 20 * busy + rng.uniform(-3, 3), 1), "mem": round(41 + 4 * busy, 1),
+                                       "gpus": {"0000:03:00.0": {"u": round(25 + 60 * busy + rng.uniform(-6, 6), 1), "m": round(58 + 3 * busy, 1), "t": round(52 + 14 * busy, 1), "p": round(90 + 130 * busy, 1)}},
+                                       "req": 1 if rng.random() < 0.25 * busy else 0, "tok": int(380 * busy * rng.random()), "tps": round((39 if SCEN == "regle" else 31) * rng.uniform(0.9, 1.08), 1) if rng.random() < 0.5 else None,
+                                       "ttft": int(rng.uniform(280, 600)) if rng.random() < 0.5 else None, "qw": 0, "qa": 1 if busy > 0.8 else 0})
 server._metrics["names"]["0000:03:00.0"] = "AMD Radeon RX 7800 XT"
 server.metrics_worker = lambda: None
 import http.server  # noqa: E402
 httpd = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), server.Handler)   # le banc n'écoute que sur cette machine
 httpd.daemon_threads = True
-print("banc visuel sur http://127.0.0.1:%d (scénario %s)" % (httpd.server_address[1], SCEN), flush=True)
+print("banc visuel sur http://127.0.0.1:%d (scénario %s)" % (httpd.server_address[1], SCEN), flush=True)  # NOSONAR : boucle locale, jamais exposée
 httpd.serve_forever()

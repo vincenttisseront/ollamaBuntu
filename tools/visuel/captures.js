@@ -3,6 +3,7 @@
 //   OB_CHROME=/chemin/vers/chrome   navigateur à utiliser (sinon celui de Playwright) ; FULL=1 ajoute la page entière.
 // Les erreurs de page (JavaScript, ressources) sont listées à la fin : une capture ne vaut que si la liste est vide.
 const { chromium } = require('playwright');
+if (!process.env.OB_BANC_PASSWORD) { console.error('définir OB_BANC_PASSWORD (le même que pour banc.py)'); process.exit(2); }
 const port = process.argv[2] || '8765', out = process.argv[3] || '.', prefix = process.argv[4] || '', only = (process.argv[5] || '').split(',').filter(Boolean);
 const SHOTS = [
   ['dashboard', '#dashboard/overview', 1440, 'dark'], ['optimize-plan', '#optimize/plan', 1440, 'dark'], ['optimize-routes', '#optimize/routes', 1440, 'dark'],
@@ -22,10 +23,10 @@ const SHOTS = [
     page.on('pageerror', (e) => errors.push(name + ' : ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/favicon|401/.test(m.text())) errors.push(name + ' (console) : ' + m.text().slice(0, 200)); });
     await page.goto('http://127.0.0.1:' + port + '/');
-    await page.evaluate(async (th) => {
+    await page.evaluate(async ([th, pw]) => {
       localStorage.setItem('ob-theme', th);
-      await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'X-OB': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ user: 'admin', password: 'Demo-banc-2026' }) });
-    }, theme);
+      await fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'X-OB': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ user: 'admin', password: pw }) });
+    }, [theme, process.env.OB_BANC_PASSWORD]);
     await page.goto('http://127.0.0.1:' + port + '/' + hash);
     await page.reload();
     await page.waitForSelector('#app:not(.hidden)', { timeout: 15000 });
@@ -38,4 +39,4 @@ const SHOTS = [
   await browser.close();
   console.log(errors.length ? 'ERREURS\n' + errors.join('\n') : 'aucune erreur de page');
   process.exit(errors.length ? 1 : 0);
-})();
+})().catch((e) => { console.error(e); process.exit(1); });

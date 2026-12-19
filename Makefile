@@ -104,7 +104,7 @@ test-ui:
 	node tests/unit/webui_terminal_ui_test.js
 	node tests/unit/optimize_ui_test.js
 
-# Captures de la console (Playwright requis ; lancer d'abord : python3 tools/visuel/banc.py 8765)
+# Captures de la console (Playwright requis ; définir OB_BANC_PASSWORD, lancer d'abord : python3 tools/visuel/banc.py 8765)
 captures:
 	mkdir -p captures-console
 	node tools/visuel/captures.js 8765 captures-console

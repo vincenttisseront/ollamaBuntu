@@ -101,6 +101,7 @@ synthétiques, en HTTP sur 127.0.0.1 ; `tools/visuel/captures.js` en prend les c
 Deux scénarios : `avant` (rien de réglé) et `regle` (tout en place). Un changement visuel se vérifie sur ces images, pas seulement avec jsdom.
 
 ```sh
+export OB_BANC_PASSWORD=$(head -c 12 /dev/urandom | base64)   # mot de passe du compte d'essai, à garder pour les deux commandes
 python3 tools/visuel/banc.py 8765 avant &
 NODE_PATH=<dossier de playwright> node tools/visuel/captures.js 8765 captures-console
 ```
