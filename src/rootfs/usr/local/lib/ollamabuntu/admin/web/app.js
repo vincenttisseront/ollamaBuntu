@@ -1069,7 +1069,7 @@ $('#cm-form').addEventListener('submit', async (ev) => {
 });
 async function deleteCustom(name) {
   if (!(await ask('Supprimer le modèle personnalisé « ' + name + ' » ? Le modèle de base est conservé.'))) return;
-  try { await api('/api/models/custom/delete', { json: { name } }); await loadCustom(); loadModels(); } catch (e) { void fail(e.message); }
+  try { await api('/api/models/custom/delete', { json: { name } }); await loadCustom(); void loadModels(); } catch (e) { void fail(e.message); }
 }
 $('#pl-save').addEventListener('click', async () => {
   const models = [...$$('#pl-list input:checked')].map((i) => i.value);
@@ -1137,7 +1137,7 @@ async function fleetRoute(s) {
   if (!(await modal({ title: on ? 'Activer la répartition de charge' : 'Désactiver la répartition de charge',
     message: on ? 'Les requêtes reçues par cette console pour un modèle présent sur « ' + s.name + ' » pourront y être envoyées, selon la charge de chaque serveur. « ' + s.name + ' » délivre pour cela un jeton limité à l\'utilisation des modèles ; sa propre politique d\'usage de l\'IA continue de s\'appliquer.'
       : 'Les requêtes ne seront plus envoyées à « ' + s.name + ' » ; son jeton de routage est révoqué.', ok: on ? 'Activer' : 'Désactiver', danger: !on }))) return;
-  try { await api('/api/fleet/servers/route', { json: { id: s.id, enabled: on } }); loadFleet(); } catch (e) { void fail(e.message); }
+  try { await api('/api/fleet/servers/route', { json: { id: s.id, enabled: on } }); void loadFleet(); } catch (e) { void fail(e.message); }
 }
 function syncReport(results) {
   return Object.entries(results).map(([name, r]) => {
@@ -1204,7 +1204,7 @@ async function fleetModelMap(s, v) {
     if (a.value === b.value) { fail('Un modèle ne peut pas se remplacer lui-même : ' + a.value); return; }
     map[a.value] = b.value;
   }
-  try { await api('/api/fleet/servers/modelmap', { json: { id: s.id, map } }); loadFleet(); } catch (e) { void fail(e.message); }
+  try { await api('/api/fleet/servers/modelmap', { json: { id: s.id, map } }); void loadFleet(); } catch (e) { void fail(e.message); }
 }
 async function fleetSync(id, name, kinds) {
   kinds = kinds || fleetState.kinds;
@@ -1243,17 +1243,17 @@ $('#fleet-form').addEventListener('submit', async (ev) => {
 });
 async function fleetAction(s, id, label) {
   if (!(await ask(label + ' sur « ' + s.name + ' » ?', { ok: label }))) return;
-  try { await api('/api/fleet/servers/action', { json: { id: s.id, action: id } }); notify('Action envoyée à « ' + s.name + ' » : ' + label + '.'); setTimeout(loadFleet, 1500); } catch (e) { void fail(e.message); }
+  try { await api('/api/fleet/servers/action', { json: { id: s.id, action: id } }); void notify('Action envoyée à « ' + s.name + ' » : ' + label + '.'); setTimeout(loadFleet, 1500); } catch (e) { void fail(e.message); }
 }
 async function fleetRemove(s) {
   if (!(await ask('Retirer « ' + s.name + ' » de cette console ? Pensez aussi à révoquer l\'accès sur le serveur lui-même.', { ok: 'Retirer', danger: true }))) return;
-  try { await api('/api/fleet/servers/remove', { json: { id: s.id } }); loadFleet(); } catch (e) { void fail(e.message); }
+  try { await api('/api/fleet/servers/remove', { json: { id: s.id } }); void loadFleet(); } catch (e) { void fail(e.message); }
 }
 async function fleetRepin(s) {
   const yes = await modal({ title: 'Certificat changé', message: 'Le certificat de « ' + s.name + ' » ne correspond plus à celui approuvé. C\'est normal après une réinstallation ou un renouvellement ; sinon, quelqu\'un pourrait s\'interposer. Comparez la nouvelle empreinte avec celle affichée sur le serveur.',
     body: el('code', { class: 'fp token', text: s.new_fingerprint }), ok: 'Approuver ce certificat', danger: true });
   if (!yes) return;
-  try { await api('/api/fleet/servers/repin', { json: { id: s.id, fingerprint: s.new_fingerprint } }); loadFleet(); } catch (e) { void fail(e.message); }
+  try { await api('/api/fleet/servers/repin', { json: { id: s.id, fingerprint: s.new_fingerprint } }); void loadFleet(); } catch (e) { void fail(e.message); }
 }
 
 /* -------------------------------------------- gestion centralisée (serveur géré) */
@@ -1279,7 +1279,7 @@ $('#fm-add').addEventListener('click', async () => {
 });
 async function memberRevoke(c) {
   if (!(await ask('Révoquer l\'accès de « ' + c.name + ' » ? Cette console principale ne pourra plus superviser ce serveur.', { ok: 'Révoquer', danger: true }))) return;
-  try { await api('/api/fleet/member/revoke', { json: { id: c.id } }); loadMember(); } catch (e) { void fail(e.message); }
+  try { await api('/api/fleet/member/revoke', { json: { id: c.id } }); void loadMember(); } catch (e) { void fail(e.message); }
 }
 
 /* ------------------------------------------------- boîtes de dialogue */
@@ -1926,7 +1926,7 @@ async function pluginValves(p) {
     options: f.options.map((o) => [o, String(o)]), min: -1e9, max: 1e9, advanced: false, recommended: '' }));
   const form = obForm(fields, Object.fromEntries(d.fields.map((f) => [f.key, f.value])));
   if (!(await modal({ title: 'Réglages de « ' + p.name + ' »', body: form.node, ok: 'Enregistrer' }))) return;
-  try { await api('/api/webui/plugins/valves', { json: { family: p.family, id: p.id, values: form.read() } }); notify('Réglages enregistrés.'); } catch (e) { void fail(e.message); }
+  try { await api('/api/webui/plugins/valves', { json: { family: p.family, id: p.id, values: form.read() } }); void notify('Réglages enregistrés.'); } catch (e) { void fail(e.message); }
 }
 async function pluginInstall(src, a, replace, btn, done) {
   if (!(await ask('Installer « ' + a.title + ' » ? Ce code s\'exécutera dans le conteneur Open WebUI, avec accès à ses données.\n\nSource : ' + src))) return;
@@ -2355,7 +2355,7 @@ async function loadRag() {
   const STATE = { queued: 'en attente', extract: 'lecture du fichier', embed: 'indexation', error: 'échec' };
   $('#rag-jobs').replaceChildren(...d.jobs.map((j) => el('div', { class: 'rag-job' + (j.state === 'error' ? ' error' : '') },
     el('strong', { text: j.name }), el('span', { class: 'muted', text: ' (' + j.collection + ') : ' }), el('span', { text: j.state === 'error' ? j.error : j.total ? 'indexation ' + j.done + ' / ' + j.total : STATE[j.state] }),
-    j.state === 'error' ? el('button', { class: 'btn sm', type: 'button', text: 'Retirer', onclick: async () => { try { await api('/api/rag/delete', { json: { id: j.id } }); } catch (e) { void fail(e.message); } loadRag(); } }) : null)));
+    j.state === 'error' ? el('button', { class: 'btn sm', type: 'button', text: 'Retirer', onclick: async () => { try { await api('/api/rag/delete', { json: { id: j.id } }); } catch (e) { void fail(e.message); } void loadRag(); } }) : null)));
   $('#rag-docs').replaceChildren(d.docs.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'dense' },
     el('thead', {}, el('tr', {}, ...['Document', 'Base', 'Extraits', 'Taille', 'Ajouté le', ''].map((h, i) => el('th', { class: i >= 2 && i <= 3 ? 'num' : '', text: h })))),
     el('tbody', {}, ...d.docs.map((x) => el('tr', {}, el('td', { class: 'name', text: x.name }, x.model !== c.embed_model ? el('span', { class: 'sso-tag', text: 'à réindexer' }) : null), el('td', { text: x.collection }), el('td', { class: 'num', text: String(x.chunks) }),
@@ -2547,7 +2547,7 @@ async function loadFit() {
   if (w_active() !== f.ram_gbps) f.ram_gbps.value = conf.ram_gbps || '';
   if (w_active() !== f.gpu_gbps) f.gpu_gbps.value = conf.gpu_gbps || '';
   $('#fit-calib').replaceChildren(conf.calib ? el('span', {}, el('span', { text: 'Carte calibrée sur ' + conf.calib.model + ' : ' + DEC(Math.round(conf.calib.gpu_gbps)) + ' Go/s effectifs (' + DEC(conf.calib.tps) + ' jetons/s mesurés). ' }),
-    el('button', { class: 'btn sm', type: 'button', text: 'Effacer le calibrage', onclick: async () => { try { await api('/api/fit/config', { json: { clear_calibration: true } }); } catch (e) { void fail(e.message); } loadFit(); } })) : el('span', { class: 'muted', text: 'Carte non calibrée : choisissez, dans le tableau, un modèle qui tient en mémoire vidéo et que vous avez déjà utilisé.' }));
+    el('button', { class: 'btn sm', type: 'button', text: 'Effacer le calibrage', onclick: async () => { try { await api('/api/fit/config', { json: { clear_calibration: true } }); } catch (e) { void fail(e.message); } void loadFit(); } })) : el('span', { class: 'muted', text: 'Carte non calibrée : choisissez, dans le tableau, un modèle qui tient en mémoire vidéo et que vous avez déjà utilisé.' }));
   const card = $('#fit-detail-card');
   if (d.detail) { card.classList.remove('hidden'); renderFitDetail(d.detail); } else card.classList.add('hidden');
 }
@@ -2884,7 +2884,7 @@ $('#strata-enable').addEventListener('click', async () => {
     + 'Les applications qui demandent « ' + ($('#strata-name').value.trim() || (strata.data && strata.data.name) || 'qwen3.6:35b-a3b') + ' » sont servies par Strata. Le chargement du modèle prend une à trois minutes.'
     + (p && p.verdict !== 'ok' ? '\n\n' + p.verdict_text : '');
   if (!(await ask(msg, { ok: 'Activer' }))) return;
-  try { await api('/api/strata/profile', { json: Object.assign(strataForm(), { enabled: true }) }); notify('Profil activé : Strata démarre (suivez l\'état ici).'); } catch (e) { void fail(e.message); }
+  try { await api('/api/strata/profile', { json: Object.assign(strataForm(), { enabled: true }) }); void notify('Profil activé : Strata démarre (suivez l\'état ici).'); } catch (e) { void fail(e.message); }
   loadStrata();
 });
 $('#strata-disable').addEventListener('click', async () => {
@@ -2892,7 +2892,7 @@ $('#strata-disable').addEventListener('click', async () => {
   try { await api('/api/strata/profile', { json: { enabled: false } }); } catch (e) { void fail(e.message); }
   loadStrata();
 });
-$('#strata-svc-restart').addEventListener('click', async () => { try { await api('/api/strata/service', { json: { action: 'restart' } }); } catch (e) { void fail(e.message); } loadStrata(); });
+$('#strata-svc-restart').addEventListener('click', async () => { try { await api('/api/strata/service', { json: { action: 'restart' } }); } catch (e) { void fail(e.message); } void loadStrata(); });
 $('#strata-svc-stop').addEventListener('click', async () => {
   if (!(await ask('Arrêter le service Strata ? Les applications reçoivent une erreur pour ce modèle jusqu\'au redémarrage.', { ok: 'Arrêter', danger: true }))) return;
   try { await api('/api/strata/service', { json: { action: 'stop' } }); } catch (e) { void fail(e.message); }
@@ -2914,7 +2914,7 @@ $('#strata-launch-form').addEventListener('submit', async (ev) => {
 $('#strata-official').addEventListener('click', () => { $('#strata-cmd').value = (strata.data && strata.data.official_install) || ''; $('#strata-cmd').focus(); });
 $('#strata-install-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  try { await api('/api/strata/config', { json: { install_cmd: $('#strata-cmd').value } }); notify('Commande enregistrée.'); } catch (e) { void fail(e.message); }
+  try { await api('/api/strata/config', { json: { install_cmd: $('#strata-cmd').value } }); void notify('Commande enregistrée.'); } catch (e) { void fail(e.message); }
   loadStrata();
 });
 $('#strata-install').addEventListener('click', async () => {
@@ -3219,7 +3219,7 @@ $('#lab-cmp-default').addEventListener('click', () => { if (lab.data) $('#lab-pr
 $('#lab-cmp-run').addEventListener('click', async () => {
   const models = [$('#lab-m1').value, $('#lab-m2').value, $('#lab-m3').value].filter(Boolean), prompts = $('#lab-prompts').value.split('\n').map((x) => x.trim()).filter(Boolean);
   if (new Set(models).size !== models.length) { fail('Choisissez des modèles différents.'); return; }
-  try { await api('/api/lab/compare', { json: { models, prompts, num_predict: Number($('#lab-len').value) } }); loadLab(); } catch (e) { void fail(e.message); }
+  try { await api('/api/lab/compare', { json: { models, prompts, num_predict: Number($('#lab-len').value) } }); void loadLab(); } catch (e) { void fail(e.message); }
 });
 const LAB_STARTER = { name: 'Contrôle de base', model: '', auto: false, cases: [
   { name: 'Culture générale', prompt: 'Quelle est la capitale de la France ? Réponds en une phrase.', expect: { contains: ['Paris'], language: 'fr', max_chars: 400 } },
@@ -3301,11 +3301,11 @@ async function labRun(s) {
     if (!(await modal({ title: 'Lancer « ' + s.name + ' »', message: 'Choisissez le modèle à tester.', body: sel, ok: 'Lancer' }))) return;
     model = sel.value;
   }
-  try { await api('/api/lab/run', { json: { id: s.id, model } }); loadLab(); } catch (e) { void fail(e.message); }
+  try { await api('/api/lab/run', { json: { id: s.id, model } }); void loadLab(); } catch (e) { void fail(e.message); }
 }
 async function labDelete(s) {
   if (!(await ask('Supprimer le jeu « ' + s.name + ' » et son historique d\'exécutions ?', { ok: 'Supprimer', danger: true }))) return;
-  try { await api('/api/lab/suite/delete', { json: { id: s.id } }); loadLab(); } catch (e) { void fail(e.message); }
+  try { await api('/api/lab/suite/delete', { json: { id: s.id } }); void loadLab(); } catch (e) { void fail(e.message); }
 }
 function labDetails(r) {
   return modal({ title: 'Détail de l\'exécution', message: r.suite_name + ' - ' + r.model + ' - ' + fmtDate(r.t), cancel: null, kind: 'wide', body: el('div', { class: 'lab-detail' }, ...r.results.map((x) => el('div', { class: 'lab-case' },
@@ -3372,7 +3372,7 @@ async function muRollback(name) {
 $('#mu-run').addEventListener('click', async () => {
   const models = $$('#mu-models input:checked').map((i) => i.value);
   if (!(await ask('Mettre à jour ' + models.length + ' modèle(s) maintenant ?\n' + models.map((m) => '• ' + m).join('\n') + '\nLes modèles sont rechargés pendant le test : évitez de le faire quand des utilisateurs travaillent.', { ok: 'Mettre à jour' }))) return;
-  try { await api('/api/mu/run', { json: { models } }); loadMu(); } catch (e) { void fail(e.message); }
+  try { await api('/api/mu/run', { json: { models } }); void loadMu(); } catch (e) { void fail(e.message); }
 });
 function renderMuHistory(d) {
   $('#mu-history').replaceChildren(d.history.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'dense' },
@@ -4136,7 +4136,7 @@ function renderProfiles(d) {
 }
 async function applyProfile(p) {
   if (!(await ask('Appliquer le profil « ' + p.label + ' » ?\n' + p.diff.map((c) => '• ' + (ENV_LABEL[c.key] || c.key) + ' : ' + envShow(c.key, c.from) + ' → ' + envShow(c.key, c.to)).join('\n') + '\nOllama redémarre et les modèles chargés sont déchargés.', { ok: 'Appliquer' }))) return;
-  try { await api('/api/perf/profile', { json: { id: p.id, apply: true } }); await notify('Profil appliqué : Ollama redémarre. Refaites une mesure pour comparer.', { title: 'Profil de performance' }); setTimeout(loadPerformance, 3000); loadPerformance(); } catch (e) { void fail(e.message); }
+  try { await api('/api/perf/profile', { json: { id: p.id, apply: true } }); await notify('Profil appliqué : Ollama redémarre. Refaites une mesure pour comparer.', { title: 'Profil de performance' }); setTimeout(loadPerformance, 3000); void loadPerformance(); } catch (e) { void fail(e.message); }
 }
 function modelChecks(selected) {
   return el('div', { class: 'checks mods' }, ...(pf.models.length ? pf.models.map((m) => el('label', { class: 'check' }, el('input', { type: 'checkbox', value: m, checked: (selected || []).includes(m) || null }), ' ' + m)) : [el('span', { class: 'muted small', text: 'Aucun modèle installé.' })]));
@@ -4203,7 +4203,7 @@ async function sysFix(c) {
   } else if (!(await ask(c.fix === 'governor' ? 'Passer tous les cœurs en mode « performance » ? La consommation au repos augmente légèrement.'
     : c.fix === 'amd_power' ? 'Fixer les fréquences de la carte AMD au maximum ? Elle sera un peu plus bruyante et consommera davantage au repos ; le réglage survit au redémarrage.'
     : c.fix === 'amd_power_auto' ? 'Rendre à la carte AMD la gestion automatique de ses fréquences ?' : 'Régler vm.swappiness à 10 ?', { ok: 'Corriger' }))) return;
-  try { await api('/api/perf/fix', { json: { id: c.fix, value } }); loadPerformance(); } catch (e) { void fail(e.message); }
+  try { await api('/api/perf/fix', { json: { id: c.fix, value } }); void loadPerformance(); } catch (e) { void fail(e.message); }
 }
 async function loadPerformance() {
   let d;
@@ -4227,7 +4227,7 @@ $('#pf-run').addEventListener('click', async () => {
 });
 $('#pf-clear').addEventListener('click', async () => {
   if (!(await ask('Effacer tout l\'historique des mesures ?', { ok: 'Effacer', danger: true }))) return;
-  try { await api('/api/bench/clear', { json: {} }); loadPerformance(); } catch (e) { void fail(e.message); }
+  try { await api('/api/bench/clear', { json: {} }); void loadPerformance(); } catch (e) { void fail(e.message); }
 });
 
 /* ------------------------------------------------ accélération : caches, préchauffage prédictif, mesure continue, cache de contexte, parallélisme */
@@ -4457,7 +4457,7 @@ $('#au-status').addEventListener('change', loadAudit);
 $('#au-export').addEventListener('click', () => downloadBlob('/api/audit/export?' + auQuery(), 'audit-ollamabuntu.csv').catch((e) => fail(e.message)));
 $('#au-clear').addEventListener('click', async () => {
   if (!(await ask('Effacer tout le journal d\'audit ? Cette action sera elle-même consignée.', { ok: 'Effacer', danger: true }))) return;
-  try { await api('/api/audit/clear', { json: {} }); loadAudit(); } catch (e) { void fail(e.message); }
+  try { await api('/api/audit/clear', { json: {} }); void loadAudit(); } catch (e) { void fail(e.message); }
 });
 
 /* ------------------------------------------------ rapport hebdomadaire */

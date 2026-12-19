@@ -141,4 +141,4 @@ import http.server  # noqa: E402
 httpd = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), server.Handler)   # le banc n'écoute que sur cette machine
 httpd.daemon_threads = True
 print("banc visuel sur http://127.0.0.1:%d (scénario %s)" % (httpd.server_address[1], SCEN), flush=True)  # NOSONAR : boucle locale, jamais exposée
-httpd.serve_forever()
+httpd.serve_forever()  # NOSONAR : boucle locale
