@@ -67,7 +67,7 @@ async function scenario(lang) {
   const w = make(lang), $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)], L = (fr, en) => (lang === 'en' ? en : fr);
   const T = (s) => $(s).textContent;
   ok(await until(() => !$('#app').classList.contains('hidden')), L('console affichée', 'EN: shown'));
-  ok($$('#nav-more-list a').some((a) => a.getAttribute('href') === '#lab' && a.textContent === L('Laboratoire', 'Lab')), L('menu « Plus » : Laboratoire', 'EN: menu Lab'));
+  ok($$('#nav-modeles a').some((a) => a.getAttribute('href') === '#lab' && a.textContent === L('Laboratoire', 'Lab')), L('menu Modèles : Laboratoire', 'EN: menu Lab'));
   w.location.hash = '#lab';
   ok(await until(() => $('#lab-m1').options.length === 3), L('liste des modèles installés dans les 3 listes', 'EN: model lists'));
   ok([...$$('#view-lab > .subtabs a')].map((a) => a.dataset.key).join() === 'compare,tests', L('onglets Comparateur et Tests', 'EN: tabs'));

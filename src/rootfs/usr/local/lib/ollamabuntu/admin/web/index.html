@@ -24,45 +24,84 @@
 </div>
 
 <div id="app" class="hidden">
-  <header class="top">
-    <div class="brand"><img src="/logo.svg" alt=""><span>Ollama<b>Buntu</b></span><span id="ver" class="ver"></span></div>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <aside id="side" class="side" aria-label="Navigation principale">
+    <a class="brand" href="#dashboard"><img src="/logo.svg" alt="" width="28" height="28"><span>Ollama<b>Buntu</b></span></a>
     <nav id="nav">
-      <a href="#dashboard" data-admin>Tableau de bord</a>
-      <a href="#models">Modèles</a>
-      <a href="#chat">Chat</a>
-      <a href="#gpu" data-admin>GPU</a>
-      <a href="#perf" data-admin>Performance</a>
-      <a href="#system" data-admin>Système</a>
-      <div class="nav-more">
-        <button id="nav-more-btn" class="nav-more-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="nav-more-list">Plus</button>
-        <div id="nav-more-list" class="nav-more-list hidden">
+      <div class="nav-group" data-menu="pilotage">
+        <button class="nav-head" type="button" aria-expanded="false" aria-controls="nav-pilotage">Pilotage</button>
+        <div class="nav-list" id="nav-pilotage">
+          <a href="#dashboard" data-admin>Tableau de bord</a>
+          <a href="#logs" data-admin>Activité</a>
           <a href="#fleet" data-admin>Serveurs</a>
-          <a href="#logs" data-admin>Journaux</a>
-          <a href="#security" data-admin>Sécurité</a>
-          <a href="#webui" data-admin>Open WebUI</a>
-          <a href="#users" data-admin>Utilisateurs</a>
-          <a href="#rag" data-admin>Documents</a>
+        </div>
+      </div>
+      <div class="nav-group" data-menu="performance">
+        <button class="nav-head" type="button" aria-expanded="false" aria-controls="nav-performance">Performance</button>
+        <div class="nav-list" id="nav-performance">
+          <a href="#optimize" data-admin>Optimisation</a>
+          <a href="#ollama" data-admin>Ollama</a>
+          <a href="#llamacpp" data-admin>llama.cpp</a>
+          <a href="#strata" data-admin>Strata</a>
+          <a href="#gpu" data-admin>Matériel</a>
+          <a href="#perf" data-admin>Mesures</a>
+        </div>
+      </div>
+      <div class="nav-group" data-menu="modeles">
+        <button class="nav-head" type="button" aria-expanded="false" aria-controls="nav-modeles">Modèles</button>
+        <div class="nav-list" id="nav-modeles">
+          <a href="#models">Bibliothèque</a>
           <a href="#lab" data-admin>Laboratoire</a>
+        </div>
+      </div>
+      <div class="nav-group" data-menu="applications">
+        <button class="nav-head" type="button" aria-expanded="false" aria-controls="nav-applications">Applications</button>
+        <div class="nav-list" id="nav-applications">
+          <a href="#chat">Chat</a>
+          <a href="#webui" data-admin>Open WebUI</a>
+          <a href="#rag" data-admin>Documents</a>
+        </div>
+      </div>
+      <div class="nav-group" data-menu="administration">
+        <button class="nav-head" type="button" aria-expanded="false" aria-controls="nav-administration">Administration</button>
+        <div class="nav-list" id="nav-administration">
+          <a href="#system" data-admin>Système</a>
+          <a href="#security" data-admin>Sécurité</a>
+          <a href="#users" data-admin>Utilisateurs</a>
           <a href="#about">À propos</a>
         </div>
       </div>
     </nav>
+    <div class="side-foot">
+      <div data-admin>
+        <label class="switch" for="expert-toggle"><input type="checkbox" id="expert-toggle" role="switch" aria-describedby="expert-note"><span>Mode expert</span></label>
+        <p class="muted small" id="expert-note">Affiche les réglages avancés de chaque écran.</p>
+      </div>
+      <div class="side-meta"><span id="ver" class="ver"></span><span id="lang-slot"></span></div>
+    </div>
+  </aside>
+  <div id="side-shade" class="side-shade hidden"></div>
+  <div class="shell">
+  <header class="top">
+    <button id="side-btn" class="icon-btn menu-btn" type="button" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="side"></button>
+    <div id="crumb" class="crumb" aria-live="polite"></div>
     <div class="who">
       <button id="palette-btn" class="icon-btn" type="button" title="Aller à... (Ctrl+K)" aria-label="Aller à... (Ctrl+K)" aria-haspopup="dialog"></button>
-      <span id="bell-wrap" data-admin><button id="bell" class="icon-btn" type="button" title="Alertes" aria-label="Alertes" aria-expanded="false" aria-controls="bell-pop">🔔<span id="bell-n" class="badge hidden">0</span></button>
+      <span id="bell-wrap" data-admin><button id="bell" class="icon-btn" type="button" title="Alertes" aria-label="Alertes" aria-expanded="false" aria-controls="bell-pop"><span id="bell-ic" class="ic"></span><span id="bell-n" class="badge hidden">0</span></button>
         <div id="bell-pop" class="pop hidden" role="region" aria-label="Alertes actives"></div></span>
-      <button id="theme-btn" class="icon-btn" type="button" title="Thème : automatique" aria-label="Thème : automatique"></button>
+      <button id="theme-btn" class="icon-btn" type="button" title="Thème : sombre" aria-label="Thème : sombre"></button>
       <a href="#account" id="who" class="who-link" title="Mon compte"></a><button id="logout" class="btn ghost" type="button">Déconnexion</button></div>
   </header>
   <div id="banner" class="banner hidden"><span id="banner-text"></span><button id="banner-btn" class="btn" type="button">Redémarrer le serveur</button></div>
 
-  <main>
+  <main id="main" tabindex="-1">
     <section id="view-dashboard" class="view">
       <div class="section-title"><h1 id="dash-host">Tableau de bord</h1><span id="dash-version" class="muted"></span></div>
-      <div id="dash-alerts"></div>
-      <div class="grid kpis" id="dash-grid"></div>
-      <div id="dash-fleet"></div>
-      <div class="card">
+      <div id="dash-alerts" data-above></div>
+      <div id="dash-opt" class="dash-opt span" data-admin data-panel="overview" data-label="Vue d'ensemble" aria-live="polite"></div>
+      <div class="grid kpis" id="dash-grid" data-panel="overview" data-label="Vue d'ensemble"></div>
+      <div id="dash-fleet" class="span" data-panel="overview" data-label="Vue d'ensemble"></div>
+      <div class="card wide" data-panel="charts" data-label="Graphiques">
         <div class="card-head"><h2>Performances</h2>
           <div class="seg" id="perf-range" role="group" aria-label="Période affichée">
             <button type="button" data-span="900">15 min</button><button type="button" data-span="3600" class="on">1 h</button><button type="button" data-span="21600">6 h</button><button type="button" data-span="86400">24 h</button>
@@ -70,76 +109,79 @@
         <div class="charts" id="perf-charts"></div>
         <p class="muted small" id="perf-note"></p>
       </div>
-      <div class="card">
+      <div class="card wide" data-panel="requests" data-label="Dernières requêtes">
         <div class="card-head"><h2>Dernières requêtes</h2><a href="#logs/requests" class="small">Toutes les requêtes</a></div>
         <div id="dash-requests"></div>
         <p id="dash-req-note" class="muted small hidden"></p>
       </div>
     </section>
 
-    <section id="view-models" class="view hidden">
-      <div class="section-title"><h1>Modèles</h1>
-        <div class="row"><button id="models-refresh" class="btn" type="button">Actualiser</button><button id="insights-refresh" class="btn" type="button" data-admin>Interroger le registre</button></div></div>
-      <div id="capacity" class="card" data-admin></div>
-      <div class="grid" data-admin>
-      <div class="card" data-panel="add" data-label="Ajouter un modèle">
-        <h2>Télécharger un modèle</h2>
-        <div class="row">
-          <input id="pull-name" list="model-suggestions" placeholder="ex. llama3.2:3b, qwen2.5:7b, mistral, gemma3:4b">
-          <datalist id="model-suggestions">
-            <option value="llama3.2:3b"><option value="llama3.1:8b"><option value="qwen2.5:7b"><option value="qwen2.5-coder:7b">
-            <option value="mistral"><option value="gemma3:4b"><option value="phi4-mini"><option value="nomic-embed-text">
-          </datalist>
-          <button id="pull-btn" class="btn primary" type="button">Télécharger</button>
+    <section id="view-optimize" class="view hidden">
+      <div class="section-title"><div><h1>Optimisation</h1><p class="lede">Le meilleur débit que ce serveur peut donner, et ce qui manque pour l'atteindre.</p></div><button id="opt-refresh" class="btn" type="button">Actualiser</button></div>
+      <div class="card wide" data-admin data-panel="plan" data-label="Plan">
+        <div id="opt-summary" class="opt-summary" aria-live="polite"><p class="muted small">Calcul en cours...</p></div>
+      </div>
+      <div class="card wide" data-admin data-panel="plan" data-label="Plan">
+        <div class="card-head"><h2>Actions classées par effet sur le débit</h2>
+          <div class="seg" id="opt-filter" role="group" aria-label="État des actions">
+            <button type="button" data-state="todo" class="on" aria-pressed="true">À faire</button><button type="button" data-state="done" aria-pressed="false">En place</button><button type="button" data-state="option" aria-pressed="false">En option</button><button type="button" data-state="blocked" aria-pressed="false">Limites du matériel</button><button type="button" data-state="" aria-pressed="false">Tout</button>
+          </div></div>
+        <div class="seg" id="opt-engines" role="group" aria-label="Moteur concerné">
+          <button type="button" data-engine="" class="on" aria-pressed="true">Tous</button><button type="button" data-engine="machine" aria-pressed="false">Machine</button><button type="button" data-engine="ollama" aria-pressed="false">Ollama</button><button type="button" data-engine="llamacpp" aria-pressed="false">llama.cpp</button><button type="button" data-engine="strata" aria-pressed="false">Strata</button>
         </div>
-        <p class="muted small">Nécessite un accès Internet depuis le serveur (registry.ollama.ai). Hugging Face : hf.co/&lt;utilisateur&gt;/&lt;dépôt&gt;:&lt;quantification&gt; (dépôts GGUF), ex. hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M. Les dépôts dont la quantification est découpée en plusieurs fichiers (GGUF « sharded ») sont pris en charge : la console télécharge les morceaux et importe le modèle automatiquement.</p>
-        <div id="pull-progress" class="progress hidden"><div class="bar"><i id="pull-bar"></i></div><div id="pull-status" class="muted small"></div></div>
+        <div id="opt-actions" aria-live="polite"></div>
+        <p class="muted small">Les vitesses sont des estimations tirées de la taille des modèles et des débits mémoire de la machine, tant qu'aucune mesure ne les remplace. Chaque action ouvre l'écran qui l'applique : rien n'est modifié depuis cette liste, sauf les corrections signalées par « Corriger ».</p>
       </div>
-      <div class="card wide" data-admin data-panel="tuning" data-label="Réglage automatique">
-        <div class="card-head"><h2>Réglage automatique du contexte et du parallélisme</h2><button id="tuning-refresh" class="btn" type="button">Actualiser</button></div>
-        <p class="muted small">Un modèle dont le cache ne tient pas dans la mémoire vidéo bascule en partie sur le processeur : le débit s'effondre. Cette recommandation calcule, pour chaque modèle, le contexte et le nombre de requêtes parallèles qui tiennent dans la mémoire des cartes. Le réglage est commun à tous les modèles et redémarre Ollama.</p>
-        <div id="tuning-body"></div>
+      <div class="card wide" data-admin data-panel="routes" data-label="Moteur par modèle">
+        <h2>Le moteur le plus rapide pour chaque modèle</h2>
+        <p class="muted small">Pour chaque modèle installé, le moteur et le placement qui donnent le meilleur débit avec la mémoire de ce serveur, et l'écart entre le débit estimé et le débit mesuré sur les sept derniers jours.</p>
+        <div id="opt-routes"></div>
       </div>
-      <div class="card wide" data-panel="hf" data-label="Hugging Face">
-        <h2>Hugging Face</h2>
-        <p class="muted small">Recherche de modèles au format GGUF sur huggingface.co, puis téléchargement de la quantification choisie. Les modèles « sans censure » (uncensored, abliterated...) sont masqués par défaut.</p>
-        <div class="row">
-          <input id="hf-q" placeholder="ex. llama 3.2, qwen coder, mistral">
-          <select id="hf-mode"><option value="standard">Modèles standard</option><option value="all">Standard et sans censure</option><option value="uncensored">Sans censure seulement</option></select>
-          <button id="hf-search" class="btn" type="button">Rechercher</button>
-        </div>
-        <p id="hf-msg" class="small muted"></p>
-        <div id="hf-results"></div>
-        <div id="hf-quants" class="hidden"></div>
+      <div class="card wide" data-admin data-panel="fit" data-label="Ajustement">
+        <div class="card-head"><h2>Ajustement des modèles à ce serveur</h2><button id="fit-refresh" class="btn" type="button">Actualiser</button></div>
+        <p class="muted small">Pour chaque modèle installé : tient-il en mémoire vidéo, avec quel réglage, et sinon que déborder et à quel prix. La vitesse est une estimation (la génération est limitée par la bande passante mémoire) ; elle se cale sur vos mesures réelles ci-dessous. Un modèle « à experts » (MoE) trop gros peut garder ses experts en mémoire système sans perdre autant de vitesse qu'un débordement par couches : c'est le rôle du moteur llama.cpp (écran llama.cpp).</p>
+        <div id="fit-hw" class="small"></div>
+        <div id="fit-msg" class="small" aria-live="polite"></div>
+        <div id="fit-table"></div>
       </div>
-      <div class="card wide" data-admin data-panel="custom" data-label="Personnalisés et préchargement">
-          <h2>Modèles personnalisés</h2>
-          <p class="muted small">Variante d'un modèle installé avec son propre prompt système et ses paramètres (par exemple un assistant RH qui répond toujours en français, avec une température basse). Les poids ne sont pas dupliqués ; la variante s'utilise par son nom, comme tout modèle.</p>
-          <form id="cm-form" class="pool-form">
-            <div class="row"><label>Nom<input name="name" required maxlength="80" placeholder="ex. assistant-rh"></label><label>Modèle de base<select name="base" required></select></label></div>
-            <label>Prompt système<textarea name="system" rows="4" placeholder="ex. Tu es l'assistant RH de l'entreprise. Réponds en français, de façon concise et factuelle."></textarea></label>
-            <div class="row">
-              <label>Température<input name="temperature" type="number" step="0.05" min="0" max="2" placeholder="par défaut"></label>
-              <label>Contexte (jetons)<input name="num_ctx" type="number" step="256" min="256" max="262144" placeholder="par défaut"></label>
-              <label>Top-p<input name="top_p" type="number" step="0.05" min="0" max="1" placeholder="par défaut"></label>
-              <label>Pénalité de répétition<input name="repeat_penalty" type="number" step="0.05" min="0.5" max="2" placeholder="par défaut"></label>
-            </div>
-            <div class="row"><button class="btn primary" type="submit">Créer ou mettre à jour</button><span id="cm-msg" class="small"></span></div>
-          </form>
-          <div id="cm-list"></div>
-          <h3 class="mt">Préchargement</h3>
-          <p class="muted small">Modèles gardés en mémoire en permanence et rechargés automatiquement après un redémarrage : pas d'attente au premier appel.</p>
-          <div id="pl-list" class="checks"></div>
-          <div class="row"><button id="pl-save" class="btn" type="button">Enregistrer le préchargement</button><span id="pl-msg" class="small"></span></div>
+      <div class="card wide hidden" id="fit-detail-card" data-admin data-panel="fit" data-label="Ajustement">
+        <h2 id="fit-detail-title"></h2>
+        <div id="fit-detail"></div>
       </div>
-      <div class="card" data-panel="add" data-label="Ajouter un modèle">
-        <h2>Vérifier un modèle avant de le télécharger</h2>
-        <div class="row"><input id="check-name" placeholder="ex. gpt-oss:20b, qwen3.5:9b"><button id="check-btn" class="btn" type="button">Vérifier</button></div>
-        <div id="check-result" class="small"></div>
+      <div class="card wide" data-admin data-panel="calib" data-label="Calibrage">
+        <h2>Mesures et calibrage</h2>
+        <p class="muted small">Sans mesure, la vitesse repose sur la bande passante théorique de la carte (reconnue d'après son nom) et sur une mémoire système prudente. Deux mesures la rendent plus fiable : le débit de la mémoire du serveur, et le débit réel d'un modèle qui tient en mémoire vidéo (pris dans vos requêtes récentes).</p>
+        <form id="fit-conf-form" class="user-form" autocomplete="off">
+          <label>Débit de la mémoire du serveur (Go/s)<input name="ram_gbps" type="number" step="0.1" min="1" max="2000" placeholder="non mesuré"></label>
+          <label>Bande passante théorique de la carte (Go/s)<input name="gpu_gbps" type="number" step="1" min="1" max="10000" placeholder="d'après son nom"></label>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="fit-measure" class="btn" type="button">Mesurer la mémoire du serveur</button><span id="fit-conf-msg" class="small" aria-live="polite"></span></div>
+        </form>
+        <p class="muted small">La mesure copie des blocs de mémoire pendant environ 2 secondes : évitez de la lancer en pleine charge. Elle compte une copie comme une lecture (résultat prudent).</p>
+        <div id="fit-calib" class="small"></div>
       </div>
+      <div class="card wide" data-admin data-panel="calib" data-label="Calibrage">
+        <h2>Un modèle Hugging Face, avant de le télécharger</h2>
+        <p class="muted small">Indique, pour chaque quantification, si le modèle tiendrait ici. Seules la taille et l'étiquette « à experts » sont connues avant le téléchargement : le verdict est un ordre de grandeur.</p>
+        <form id="fit-hf-form" class="row" autocomplete="off">
+          <label>Dépôt <input name="repo" maxlength="190" required placeholder="ex. unsloth/Qwen3-30B-A3B-GGUF"></label>
+          <button class="btn" type="submit">Étudier</button><span id="fit-hf-msg" class="small" aria-live="polite"></span>
+        </form>
+        <div id="fit-hf-out"></div>
       </div>
-      <div class="card" data-panel="installed" data-label="Installés"><h2>Modèles installés</h2><div id="models-table"></div></div>
-      <div class="card" data-panel="context" data-label="Taille du contexte">
+    </section>
+
+    <section id="view-ollama" class="view hidden">
+      <div class="section-title"><h1>Ollama</h1><button class="btn engine-refresh" type="button" data-engine="ollama">Actualiser</button></div>
+      <div id="eh-ollama" class="engine-head" data-above data-admin aria-live="polite"></div>
+      <div class="card" data-admin data-panel="overview" data-label="Vue d'ensemble">
+        <h2>Ce qui reste à gagner</h2>
+        <div id="ea-ollama"></div>
+      </div>
+      <div class="card" data-admin data-panel="overview" data-label="Vue d'ensemble">
+        <h2>Débit mesuré sur 24 heures</h2>
+        <div id="es-ollama"></div>
+      </div>
+      <div class="card" data-panel="context" data-label="Contexte">
         <h2>Taille du contexte</h2>
         <p class="muted small">Nombre de jetons qu'un modèle garde en tête pour une conversation : questions, réponses et documents fournis. Plus il est grand, plus le modèle se souvient, mais plus il occupe de mémoire vidéo ; au-delà de la mémoire de la carte, il déborde sur celle du serveur et ralentit fortement.</p>
         <div class="row ctxbar">
@@ -152,38 +194,105 @@
         <div id="ctx-models"></div>
         <p class="muted small" id="ctx-note">La valeur d'un modèle s'applique à toutes les requêtes de l'API d'Ollama (console, Open WebUI, applications), sauf si la requête précise sa propre taille. La mémoire est estimée pour une requête à la fois.</p>
       </div>
-      <div class="card wide" data-admin data-panel="fit" data-label="Ajustement">
-        <div class="card-head"><h2>Ajustement des modèles à ce serveur</h2><button id="fit-refresh" class="btn" type="button">Actualiser</button></div>
-        <p class="muted small">Pour chaque modèle installé : tient-il en mémoire vidéo, avec quel réglage, et sinon que déborder et à quel prix. La vitesse est une estimation (la génération est limitée par la bande passante mémoire) ; elle se cale sur vos mesures réelles ci-dessous. Un modèle « à experts » (MoE) trop gros peut garder ses experts en mémoire système sans perdre autant de vitesse qu'un débordement par couches : c'est le rôle du moteur llama.cpp (onglet « Moteur MoE »).</p>
-        <div id="fit-hw" class="small"></div>
-        <div id="fit-msg" class="small" aria-live="polite"></div>
-        <div id="fit-table"></div>
+      <div class="card wide" data-admin data-panel="context" data-label="Contexte">
+        <div class="card-head"><h2>Réglage automatique du contexte et du parallélisme</h2><button id="tuning-refresh" class="btn" type="button">Actualiser</button></div>
+        <p class="muted small">Un modèle dont le cache ne tient pas dans la mémoire vidéo bascule en partie sur le processeur : le débit s'effondre. Cette recommandation calcule, pour chaque modèle, le contexte et le nombre de requêtes parallèles qui tiennent dans la mémoire des cartes. Le réglage est commun à tous les modèles et redémarre Ollama.</p>
+        <div id="tuning-body"></div>
       </div>
-      <div class="card wide hidden" id="fit-detail-card" data-admin data-panel="fit" data-label="Ajustement">
-        <h2 id="fit-detail-title"></h2>
-        <div id="fit-detail"></div>
+      <div class="card wide" data-panel="profiles" data-label="Profils">
+        <h2>Profils de performance</h2>
+        <p class="muted small">Un profil règle d'un coup flash attention, précision du cache de contexte, parallélisme, durée de maintien en mémoire et nombre de modèles chargés. Les autres réglages ne sont pas touchés. L'application redémarre Ollama (les modèles chargés sont déchargés).</p>
+        <div id="pf-profiles" class="grid"></div>
       </div>
-      <div class="card wide" data-admin data-panel="fit" data-label="Ajustement">
-        <h2>Un modèle Hugging Face, avant de le télécharger</h2>
-        <p class="muted small">Indique, pour chaque quantification, si le modèle tiendrait ici. Seules la taille et l'étiquette « à experts » sont connues avant le téléchargement : le verdict est un ordre de grandeur.</p>
-        <form id="fit-hf-form" class="row" autocomplete="off">
-          <label>Dépôt <input name="repo" maxlength="190" required placeholder="ex. unsloth/Qwen3-30B-A3B-GGUF"></label>
-          <button class="btn" type="submit">Étudier</button><span id="fit-hf-msg" class="small" aria-live="polite"></span>
+      <div class="card wide" data-panel="warmup" data-label="Préchauffage">
+        <h2>Préchauffage des modèles</h2>
+        <p class="muted small">Charge des modèles en mémoire avant que les utilisateurs n'en aient besoin : le premier message ne paie plus le chargement (plusieurs secondes). Le modèle reste chargé pendant la durée de maintien d'Ollama.</p>
+        <form id="pf-warm-form" class="pool-form">
+          <div><div class="small muted">Au démarrage du serveur</div><div id="pf-warm-boot" class="checks"></div></div>
+          <div><div class="small muted">À heures fixes</div><div id="pf-warm-times"></div></div>
+          <div class="row"><button id="pf-warm-add" class="btn" type="button">Ajouter un horaire</button><button class="btn primary" type="submit">Enregistrer</button><button id="pf-warm-now" class="btn" type="button">Préchauffer maintenant (démarrage)</button><span id="pf-warm-msg" class="small" aria-live="polite"></span></div>
         </form>
-        <div id="fit-hf-out"></div>
+        <h3>Derniers préchauffages</h3>
+        <div id="pf-warm-log"></div>
       </div>
-      <div class="card wide" data-admin data-panel="fit" data-label="Ajustement">
-        <h2>Mesures et calibrage</h2>
-        <p class="muted small">Sans mesure, la vitesse repose sur la bande passante théorique de la carte (reconnue d'après son nom) et sur une mémoire système prudente. Deux mesures la rendent plus fiable : le débit de la mémoire du serveur, et le débit réel d'un modèle qui tient en mémoire vidéo (pris dans vos requêtes récentes).</p>
-        <form id="fit-conf-form" class="user-form" autocomplete="off">
-          <label>Débit de la mémoire du serveur (Go/s)<input name="ram_gbps" type="number" step="0.1" min="1" max="2000" placeholder="non mesuré"></label>
-          <label>Bande passante théorique de la carte (Go/s)<input name="gpu_gbps" type="number" step="1" min="1" max="10000" placeholder="d'après son nom"></label>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="fit-measure" class="btn" type="button">Mesurer la mémoire du serveur</button><span id="fit-conf-msg" class="small" aria-live="polite"></span></div>
+      <div class="card wide" data-panel="parallel" data-label="Parallélisme">
+        <h2>Parallélisme adaptatif</h2>
+        <p class="muted small">Observe sur 24 heures combien de demandes se chevauchent et propose le nombre de requêtes traitées en parallèle par modèle, en tenant compte de la mémoire vidéo libre : chaque emplacement de plus réserve son propre cache de contexte. Changer ce réglage redémarre Ollama.</p>
+        <div class="row"><label>Mode <select id="ac-par-mode"><option value="off">Désactivé</option><option value="suggest">Suggérer</option><option value="auto">Appliquer automatiquement les augmentations (serveur au repos, 1 fois par jour au plus)</option></select></label><span id="ac-par-msg" class="small" aria-live="polite"></span></div>
+        <div id="ac-par-body"></div>
+      </div>
+      <div class="card wide" data-panel="kv" data-label="Cache de contexte">
+        <h2>Cache de contexte quantifié</h2>
+        <p class="muted small">Un cache de contexte en q8_0 occupe presque moitié moins de mémoire vidéo qu'en f16 pour une qualité quasi identique : un modèle qui débordait peut alors tenir entièrement sur la carte. Le changement est global (Ollama redémarre) ; « Appliquer et vérifier » rejoue d'abord les jeux de tests du Laboratoire, change le cache, les rejoue de nouveau et revient seul au réglage précédent si un test se dégrade.</p>
+        <div class="row"><label>Mode <select id="ac-kv-mode"><option value="off">Désactivé</option><option value="suggest">Suggérer</option><option value="auto">Appliquer automatiquement (serveur au repos, 1 fois par jour au plus)</option></select></label><span id="ac-kv-msg" class="small" aria-live="polite"></span></div>
+        <div id="ac-kv-body"></div>
+      </div>
+      <div class="card wide" data-panel="predict" data-label="Préchauffage prédictif" data-expert>
+        <h2>Préchauffage prédictif</h2>
+        <p class="muted small">La console compte, par modèle, les demandes de chaque heure (des compteurs seulement : aucun texte, aucun client). Quand un modèle est habituellement demandé dans l'heure qui vient, il est chargé quelques minutes avant : le premier message ne paie plus le chargement. Les jours de semaine et les week-ends sont comptés séparément.</p>
+        <form id="ac-predict-form" class="pool-form">
+          <label class="check"><input type="checkbox" name="enabled"> Précharger les modèles habituellement demandés</label>
+          <div class="row"><label>Avance (minutes avant l'heure) <input name="lead" type="number" min="2" max="30"></label>
+            <label>Modèles préchargés au plus <input name="max_models" type="number" min="1" max="4"></label>
+            <label>Jours d'habitude au minimum <input name="min_days" type="number" min="2" max="14"></label></div>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="ac-predict-msg" class="small" aria-live="polite"></span></div>
         </form>
-        <p class="muted small">La mesure copie des blocs de mémoire pendant environ 2 secondes : évitez de la lancer en pleine charge. Elle compte une copie comme une lecture (résultat prudent).</p>
-        <div id="fit-calib" class="small"></div>
+        <p id="ac-predict-info" class="small muted"></p>
+        <div id="ac-predict-now"></div>
       </div>
-      <div class="card wide" data-admin data-panel="engine" data-label="Moteur MoE">
+      <div class="card" data-panel="placement" data-label="Groupes et épinglage" data-expert>
+        <h2>Groupes de GPU</h2>
+        <p class="muted small">Réservez des cartes à certains modèles : chaque groupe est une instance Ollama qui ne voit que ses cartes, et les requêtes (console, Open WebUI, API) sont orientées automatiquement vers le bon groupe. Les modèles hors groupe utilisent les cartes restantes.</p>
+        <div id="pools-list"></div>
+        <form id="pool-form" class="pool-form">
+          <h3 id="pool-form-title">Nouveau groupe</h3>
+          <label>Nom du groupe<input name="name" maxlength="40" required placeholder="ex. Gros modèles"></label>
+          <div><div class="small muted">GPU réservés au groupe</div><div id="pool-gpus" class="checks"></div></div>
+          <div><div class="small muted">Modèles servis par ce groupe</div><div id="pool-models" class="checks"></div></div>
+          <div class="row"><button class="btn primary" type="submit" id="pool-submit">Créer le groupe</button><button class="btn hidden" type="button" id="pool-cancel">Annuler</button><span id="pool-msg" class="small"></span></div>
+        </form>
+      </div>
+      <div class="card" data-panel="placement" data-label="Groupes et épinglage" data-expert>
+        <h2>Épingler un modèle sur un GPU</h2>
+        <p class="muted small">Crée une variante « modèle:tag-gpuN » qui se charge toujours sur ce GPU, sans le réserver (les autres modèles peuvent aussi l'utiliser). Les poids ne sont pas dupliqués. Utilisez le nom de la variante dans vos applications.</p>
+        <div class="row">
+          <select id="pin-model" aria-label="Modèle"></select>
+          <select id="pin-gpu" aria-label="GPU"></select>
+          <button id="pin-btn" class="btn primary" type="button">Créer la variante</button>
+          <span id="pin-msg" class="small"></span>
+        </div>
+        <div id="pins-list"></div>
+      </div>
+      <div class="card" data-panel="advanced" data-label="Paramètres avancés" data-expert>
+        <h2>Paramètres avancés d'Ollama</h2>
+        <p class="muted small">Laissez vide pour la valeur par défaut. L'enregistrement redémarre Ollama.</p>
+        <form id="env-form"><div id="env-fields" class="env-grid"></div>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer et redémarrer Ollama</button><span id="env-msg" class="small"></span></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-llamacpp" class="view hidden">
+      <div class="section-title"><h1>llama.cpp</h1><button class="btn engine-refresh" type="button" data-engine="llamacpp">Actualiser</button></div>
+      <div id="eh-llamacpp" class="engine-head" data-above data-admin aria-live="polite"></div>
+      <div class="card" data-admin data-panel="overview" data-label="Vue d'ensemble">
+        <h2>Ce qui reste à gagner</h2>
+        <div id="ea-llamacpp"></div>
+      </div>
+      <div class="card" data-admin data-panel="overview" data-label="Vue d'ensemble">
+        <h2>Débit mesuré sur 24 heures</h2>
+        <div id="es-llamacpp"></div>
+      </div>
+      <div class="card wide" data-admin data-panel="engine" data-label="Moteurs">
+        <h2>Moteurs</h2>
+        <div id="eng-list"></div>
+        <form id="eng-new-form" class="row" autocomplete="off">
+          <label>Créer un moteur pour le modèle <select name="model"></select></label>
+          <button class="btn" type="submit">Créer</button>
+        </form>
+        <p class="muted small">Les réglages proposés viennent du calcul d'ajustement (couches d'experts en mémoire système, contexte, cache en q8_0) ; vous pouvez les modifier ensuite.</p>
+      </div>
+      <div class="card wide" data-admin data-panel="program" data-label="Programme">
         <div class="card-head"><h2>Moteur llama.cpp pour les modèles à experts</h2><button id="eng-refresh" class="btn" type="button">Actualiser</button></div>
         <p class="muted small">Ollama ne sait pas laisser les experts d'un modèle MoE en mémoire système en gardant l'attention et le cache sur la carte. llama.cpp le sait (option --n-cpu-moe). Un moteur est un petit service qui se fait passer pour Ollama auprès du routeur : le modèle reste installé dans Ollama (son fichier est lu sur place), llama-server n'est lancé qu'à la première demande et arrêté après inactivité. Au démarrage, les modèles chargés dans Ollama sont déchargés pour libérer la mémoire vidéo ; un seul moteur tourne à la fois.</p>
         <div id="eng-msg" class="small" aria-live="polite"></div>
@@ -196,7 +305,33 @@
         <p class="muted small">Le fichier est téléchargé depuis GitHub (ggml-org/llama.cpp) et vérifié par sa somme SHA-256 publiée avec la version ; aucun fichier n'est installé s'il ne peut pas être vérifié. Cette version n'est pas signée par OllamaBuntu : c'est celle de l'éditeur de llama.cpp.</p>
         <pre id="eng-install-log" class="logbox hidden"></pre>
       </div>
-      <div class="card wide" data-admin data-panel="strata" data-label="Strata" id="strata-card">
+      <div class="card wide" data-admin data-panel="gguf" data-label="GGUF local" data-expert>
+        <h2>GGUF local (pour le moteur llama.cpp)</h2>
+        <p class="muted small">Certaines architectures récentes font planter l'import d'Ollama (« ollama create »). Ici, le fichier GGUF est téléchargé directement depuis Hugging Face dans un magasin à part, et un moteur llama.cpp le sert par son chemin — sans jamais passer par Ollama. Les modèles découpés en plusieurs morceaux (sharded) sont gérés : llama-server les recolle. Aucune limite de format. Les réglages du moteur (couches d'experts en mémoire système, contexte) sont à régler à la main : l'ajustement automatique lit la forme du modèle dans Ollama, indisponible ici.</p>
+        <div id="gguf-local-msg" class="small" aria-live="polite"></div>
+        <form id="gguf-local-form" class="row" autocomplete="off">
+          <label>Dépôt Hugging Face <input id="gguf-repo" placeholder="ex. unsloth/Qwen3.6-35B-A3B-GGUF"></label>
+          <button class="btn" type="submit">Voir les quantifications</button>
+        </form>
+        <div id="gguf-quants" class="hidden"></div>
+        <pre id="gguf-local-log" class="logbox hidden"></pre>
+        <h3>Modèles GGUF locaux</h3>
+        <div id="gguf-local-list"></div>
+      </div>
+    </section>
+
+    <section id="view-strata" class="view hidden">
+      <div class="section-title"><h1>Strata</h1><button class="btn engine-refresh" type="button" data-engine="strata">Actualiser</button></div>
+      <div id="eh-strata" class="engine-head" data-above data-admin aria-live="polite"></div>
+      <div class="card" data-admin data-panel="overview" data-label="Vue d'ensemble">
+        <h2>Ce qui reste à gagner</h2>
+        <div id="ea-strata"></div>
+      </div>
+      <div class="card" data-admin data-panel="overview" data-label="Vue d'ensemble">
+        <h2>Débit mesuré sur 24 heures</h2>
+        <div id="es-strata"></div>
+      </div>
+      <div class="card wide" data-admin data-panel="profile" data-label="Plan mémoire et profil" id="strata-card">
         <div class="card-head"><h2>Strata d'abord</h2><button id="strata-refresh" class="btn" type="button">Actualiser</button></div>
         <p class="muted small">Strata sert le modèle Qwen3 des applications en gardant sur la carte les experts les plus utilisés, les autres en mémoire système. Le profil réserve la carte graphique à Strata ; Ollama passe sur le processeur, avec un plafond de mémoire, pour les petits modèles (embeddings, documents). Les applications et Open WebUI gardent la même adresse et les mêmes clés : le routeur envoie à Strata les demandes du modèle présenté.</p>
         <div id="strata-msg" class="small row" aria-live="polite"></div>
@@ -225,7 +360,7 @@
           <button id="strata-svc-stop" class="btn" type="button">Arrêter le service</button>
         </div>
       </div>
-      <div class="card wide" data-admin data-panel="strata" data-label="Strata" id="strata-tools">
+      <div class="card wide" data-admin data-panel="setup" data-label="Installation et mesures" id="strata-tools">
         <h2>Installation et mesures</h2>
         <p class="muted small">Chaque étape est une tâche dont le résultat reste dans la liste des tâches du système. Strata s'installe et tourne sous un compte de service dédié (« strata »), jamais en administrateur ; il n'écoute que sur ce serveur (127.0.0.1).</p>
         <h3>1. Vérifier la machine</h3>
@@ -259,29 +394,161 @@
         </form>
         <p class="muted small">Contexte d'environ 8 000 jetons, réponses sans réflexion. Critère : au moins 25 jetons par seconde au décodage ; mesurez aussi le moteur llama.cpp actuel pour avoir la référence.</p>
       </div>
-      <div class="card wide" data-admin data-panel="engine" data-label="Moteur MoE">
-        <h2>Moteurs</h2>
-        <div id="eng-list"></div>
-        <form id="eng-new-form" class="row" autocomplete="off">
-          <label>Créer un moteur pour le modèle <select name="model"></select></label>
-          <button class="btn" type="submit">Créer</button>
-        </form>
-        <p class="muted small">Les réglages proposés viennent du calcul d'ajustement (couches d'experts en mémoire système, contexte, cache en q8_0) ; vous pouvez les modifier ensuite.</p>
+    </section>
+
+    <section id="view-gpu" class="view hidden">
+      <div class="section-title"><h1>Matériel</h1><button id="gpu-refresh" class="btn" type="button">Actualiser</button></div>
+      <div id="gpu-summary" class="card" data-above></div>
+      <div id="gpu-devices" data-panel="cards" data-label="Cartes" class="grid"></div>
+      <div class="card wide" data-panel="availability" data-label="Disponibilité">
+        <div class="card-head"><h2>Disponibilité des cartes pour Ollama</h2><button id="gg-repair" class="btn primary hidden" type="button">Réparer maintenant</button></div>
+        <p class="muted small">Chaque minute, la console vérifie que chaque carte de calcul a un pilote actif et qu'Ollama l'utilise. Au démarrage, Ollama attend aussi que le pilote NVIDIA soit prêt.</p>
+        <div id="gg-body"></div>
+        <label class="check"><input type="checkbox" id="gg-auto"> Réparer automatiquement (recharge le pilote NVIDIA et redémarre Ollama, 3 fois par heure au plus, jamais le serveur)</label>
+        <span id="gg-msg" class="small" aria-live="polite"></span>
+        <h3>Historique des réparations</h3>
+        <div id="gg-events"></div>
       </div>
-      <div class="card wide" data-admin data-panel="engine" data-label="Moteur MoE">
-        <h2>GGUF local (pour le moteur llama.cpp)</h2>
-        <p class="muted small">Certaines architectures récentes font planter l'import d'Ollama (« ollama create »). Ici, le fichier GGUF est téléchargé directement depuis Hugging Face dans un magasin à part, et un moteur llama.cpp le sert par son chemin — sans jamais passer par Ollama. Les modèles découpés en plusieurs morceaux (sharded) sont gérés : llama-server les recolle. Aucune limite de format. Les réglages du moteur (couches d'experts en mémoire système, contexte) sont à régler à la main : l'ajustement automatique lit la forme du modèle dans Ollama, indisponible ici.</p>
-        <div id="gguf-local-msg" class="small" aria-live="polite"></div>
-        <form id="gguf-local-form" class="row" autocomplete="off">
-          <label>Dépôt Hugging Face <input id="gguf-repo" placeholder="ex. unsloth/Qwen3.6-35B-A3B-GGUF"></label>
-          <button class="btn" type="submit">Voir les quantifications</button>
-        </form>
-        <div id="gguf-quants" class="hidden"></div>
-        <pre id="gguf-local-log" class="logbox hidden"></pre>
-        <h3>Modèles GGUF locaux</h3>
-        <div id="gguf-local-list"></div>
+      <div class="card wide" data-admin data-panel="health" data-label="Santé du matériel">
+          <div class="card-head"><h2>Santé du matériel</h2><button id="hw-refresh" class="btn" type="button">Actualiser</button></div>
+          <p class="muted small">Disques (SMART), grappes RAID logicielles et erreurs matérielles de la carte graphique (Xid, dernières 24 h). Un problème déclenche une alerte.</p>
+          <div id="hw-body"></div>
+        </div>
+    </section>
+
+    <section id="view-perf" class="view hidden">
+      <div class="section-title"><h1>Mesures</h1><button id="pf-refresh" class="btn" type="button">Actualiser</button></div>
+      <div class="card wide" data-panel="bench" data-label="Mesure de débit">
+        <h2>Mesurer le débit d'un modèle</h2>
+        <p class="muted small">Génère un texte de 128 jetons (température 0) et relève le débit, le délai avant le premier jeton et la part du modèle en mémoire vidéo. Refaites la mesure après un changement de réglage pour le comparer. Évitez de mesurer pendant que des utilisateurs travaillent : les chiffres seraient faussés.</p>
+        <div class="row"><label>Modèle <select id="pf-model"></select></label>
+          <label>Passes <select id="pf-runs"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+          <button id="pf-run" class="btn primary" type="button">Mesurer</button><button id="pf-clear" class="btn" type="button">Effacer l'historique</button><span id="pf-state" class="small" aria-live="polite"></span></div>
+        <div id="pf-result"></div>
+        <h3>Historique</h3>
+        <div id="pf-history"></div>
       </div>
-      <div class="card wide" data-admin data-panel="redirect" data-label="Redirections">
+      <div class="card wide" data-panel="guard" data-label="Garde-fous">
+        <h2>Garde-fou de débit</h2>
+        <p class="muted small">Surveille le débit : une chute par rapport à l'habitude, ou un modèle qui déborde sur le processeur, déclenche une alerte avec le réglage suggéré. En mode automatique, un seul réglage est resserré à la fois (une fois par heure, 3 par jour au plus), jamais pendant une mesure.</p>
+        <div id="pf-alert"></div>
+        <div class="row"><label>Mode <select id="pf-guard-mode"><option value="off">Désactivé</option><option value="suggest">Suggérer</option><option value="auto">Appliquer automatiquement</option></select></label>
+          <label>Chute signalée sous <select id="pf-guard-drop"><option value="70">70 % du débit habituel</option><option value="50">50 % du débit habituel</option><option value="30">30 % du débit habituel</option></select></label><span id="pf-guard-msg" class="small" aria-live="polite"></span></div>
+        <h3>Réglages appliqués</h3>
+        <div id="pf-events"></div>
+      </div>
+      <div class="card wide" data-panel="tune" data-label="Réglages système">
+        <h2>Réglages système favorables à Ollama</h2>
+        <p class="muted small">Contrôles du système d'exploitation qui influencent la vitesse et la mémoire. Les corrections sont persistantes.</p>
+        <div id="pf-checks"></div>
+      </div>
+      <div class="card wide" data-panel="cache" data-label="Caches">
+        <h2>Caches du routeur</h2>
+        <p class="muted small">Deux caches en mémoire vive, vidés à chaque redémarrage du routeur (rien n'est écrit sur le disque). Le cache de réponses ne sert que les demandes dont la température est explicitement 0 : la même demande redonne alors la même réponse, sans solliciter le modèle. Le cache d'embeddings garde un vecteur par texte et ne répond que si tous les textes de la demande y sont. Une demande peut l'ignorer avec l'en-tête <code>X-OllamaBuntu-Cache: skip</code>. Les réponses servies par le cache ne comptent pas dans les quotas de jetons.</p>
+        <form id="ac-cache-form" class="pool-form">
+          <label class="check"><input type="checkbox" name="responses"> Mémoriser les réponses exactes (température 0)</label>
+          <label class="check"><input type="checkbox" name="embeddings"> Mémoriser les embeddings</label>
+          <div class="row"><label>Durée de conservation (secondes) <input name="ttl" type="number" min="60" max="604800"></label>
+            <label>Taille maximale (Mo) <input name="max_mb" type="number" min="4" max="1024"></label>
+            <label>Taille maximale d'une réponse (Ko) <input name="max_entry_kb" type="number" min="16" max="8192"></label></div>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="ac-cache-purge" class="btn" type="button">Vider les caches</button><span id="ac-cache-msg" class="small" aria-live="polite"></span></div>
+        </form>
+        <h3>Utilisation</h3>
+        <div id="ac-cache-stats"></div>
+      </div>
+      <div class="card wide" data-panel="autobench" data-label="Mesure continue">
+        <h2>Mesure continue du débit</h2>
+        <p class="muted small">Mesure chaque nuit le débit des modèles choisis, quand le serveur est au repos, et le compare à l'habituel (médiane des mesures précédentes faites avec les mêmes réglages). Une baisse déclenche une alerte avec les causes probables : modèle qui déborde, carte trop chaude, noyau, pilote ou réglages changés. Quand tout va bien et que le modèle tient en mémoire vidéo, les estimations de l'écran Ajustement sont recalées sur la mesure.</p>
+        <form id="ac-bench-form" class="pool-form">
+          <label class="check"><input type="checkbox" name="enabled"> Mesurer automatiquement chaque jour</label>
+          <div class="row"><label>Heure <input name="at" type="time" required></label>
+            <label>Baisse signalée au-delà de (%) <input name="tolerance" type="number" min="5" max="60"></label>
+            <label class="check"><input type="checkbox" name="recalibrate"> Recaler les estimations d'ajustement</label></div>
+          <div><div class="small muted">Modèles à mesurer (aucun coché : le plus utilisé de la semaine)</div><div id="ac-bench-models" class="checks"></div></div>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="ac-bench-now" class="btn" type="button">Mesurer maintenant</button><span id="ac-bench-msg" class="small" aria-live="polite"></span></div>
+        </form>
+        <div id="ac-bench-state"></div>
+      </div>
+      <div class="card wide" data-panel="guard" data-label="Garde-fous">
+        <h2>Garde-fou des agents</h2>
+        <p class="muted small">Pour les agents de codage et les assistants qui appellent des outils. Les deux protections sont désactivées par défaut. L'échantillonnage ne complète que les réglages que la requête ne précise pas : un client qui fixe sa température garde la main. L'anti-boucle repère le modèle qui refait en rond le même appel d'outil avec les mêmes arguments et ajoute une note au dernier résultat d'outil (jamais un message système au milieu de la conversation).</p>
+        <form id="ac-guard-form" class="pool-form">
+          <label class="check"><input type="checkbox" name="loop_enabled"> Détecter les boucles d'appels d'outils</label>
+          <div class="row"><label>Répétitions avant la note <input name="repeat" type="number" min="2" max="50"></label>
+            <label>Appels examinés (fenêtre) <input name="window" type="number" min="4" max="400"></label></div>
+          <label>Note ajoutée au résultat de l'outil ({n} : nombre de répétitions, {tool} : nom de l'outil)
+            <textarea name="note" rows="3" maxlength="500"></textarea></label>
+          <label class="check"><input type="checkbox" name="sampling_enabled"> Appliquer un échantillonnage par défaut</label>
+          <div id="ac-guard-rules"></div>
+          <div class="row"><button id="ac-guard-add" class="btn" type="button">Ajouter une règle</button><button id="ac-guard-profile" class="btn" type="button" title="Valeurs recommandées pour le mode réflexion des modèles Qwen">Ajouter le profil « agent »</button></div>
+          <p class="muted small">La première règle dont le nom correspond au modèle s'applique ; <code>*</code> remplace n'importe quels caractères (<code>qwen3*</code>, <code>*</code> pour tous). Laisser un champ vide : ce réglage n'est pas touché.</p>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="ac-guard-msg" class="small" aria-live="polite"></span></div>
+        </form>
+        <div id="ac-guard-stats"></div>
+      </div>
+      <div class="card wide" data-panel="aclog" data-label="Journal d'accélération" data-expert>
+        <h2>Journal d'accélération</h2>
+        <p class="muted small">Ce que la console a décidé ou appliqué seule : préchargements, mesures, changements de réglages.</p>
+        <div id="ac-events"></div>
+      </div>
+    </section>
+
+    <section id="view-models" class="view hidden">
+      <div class="section-title"><h1>Modèles</h1>
+        <div class="row"><button id="models-refresh" class="btn" type="button">Actualiser</button><button id="insights-refresh" class="btn" type="button" data-admin>Interroger le registre</button></div></div>
+      <div id="capacity" class="card" data-admin data-above></div>
+      <div class="card" data-panel="add" data-label="Ajouter un modèle">
+        <h2>Télécharger un modèle</h2>
+        <div class="row">
+          <input id="pull-name" list="model-suggestions" placeholder="ex. llama3.2:3b, qwen2.5:7b, mistral, gemma3:4b">
+          <datalist id="model-suggestions">
+            <option value="llama3.2:3b"><option value="llama3.1:8b"><option value="qwen2.5:7b"><option value="qwen2.5-coder:7b">
+            <option value="mistral"><option value="gemma3:4b"><option value="phi4-mini"><option value="nomic-embed-text">
+          </datalist>
+          <button id="pull-btn" class="btn primary" type="button">Télécharger</button>
+        </div>
+        <p class="muted small">Nécessite un accès Internet depuis le serveur (registry.ollama.ai). Hugging Face : hf.co/&lt;utilisateur&gt;/&lt;dépôt&gt;:&lt;quantification&gt; (dépôts GGUF), ex. hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M. Les dépôts dont la quantification est découpée en plusieurs fichiers (GGUF « sharded ») sont pris en charge : la console télécharge les morceaux et importe le modèle automatiquement.</p>
+        <div id="pull-progress" class="progress hidden"><div class="bar"><i id="pull-bar"></i></div><div id="pull-status" class="muted small"></div></div>
+      </div>
+      <div class="card wide" data-panel="hf" data-label="Hugging Face">
+        <h2>Hugging Face</h2>
+        <p class="muted small">Recherche de modèles au format GGUF sur huggingface.co, puis téléchargement de la quantification choisie. Les modèles « sans censure » (uncensored, abliterated...) sont masqués par défaut.</p>
+        <div class="row">
+          <input id="hf-q" placeholder="ex. llama 3.2, qwen coder, mistral">
+          <select id="hf-mode"><option value="standard">Modèles standard</option><option value="all">Standard et sans censure</option><option value="uncensored">Sans censure seulement</option></select>
+          <button id="hf-search" class="btn" type="button">Rechercher</button>
+        </div>
+        <p id="hf-msg" class="small muted"></p>
+        <div id="hf-results"></div>
+        <div id="hf-quants" class="hidden"></div>
+      </div>
+      <div class="card wide" data-admin data-panel="custom" data-label="Personnalisés et préchargement" data-expert>
+          <h2>Modèles personnalisés</h2>
+          <p class="muted small">Variante d'un modèle installé avec son propre prompt système et ses paramètres (par exemple un assistant RH qui répond toujours en français, avec une température basse). Les poids ne sont pas dupliqués ; la variante s'utilise par son nom, comme tout modèle.</p>
+          <form id="cm-form" class="pool-form">
+            <div class="row"><label>Nom<input name="name" required maxlength="80" placeholder="ex. assistant-rh"></label><label>Modèle de base<select name="base" required></select></label></div>
+            <label>Prompt système<textarea name="system" rows="4" placeholder="ex. Tu es l'assistant RH de l'entreprise. Réponds en français, de façon concise et factuelle."></textarea></label>
+            <div class="row">
+              <label>Température<input name="temperature" type="number" step="0.05" min="0" max="2" placeholder="par défaut"></label>
+              <label>Contexte (jetons)<input name="num_ctx" type="number" step="256" min="256" max="262144" placeholder="par défaut"></label>
+              <label>Top-p<input name="top_p" type="number" step="0.05" min="0" max="1" placeholder="par défaut"></label>
+              <label>Pénalité de répétition<input name="repeat_penalty" type="number" step="0.05" min="0.5" max="2" placeholder="par défaut"></label>
+            </div>
+            <div class="row"><button class="btn primary" type="submit">Créer ou mettre à jour</button><span id="cm-msg" class="small"></span></div>
+          </form>
+          <div id="cm-list"></div>
+          <h3 class="mt">Préchargement</h3>
+          <p class="muted small">Modèles gardés en mémoire en permanence et rechargés automatiquement après un redémarrage : pas d'attente au premier appel.</p>
+          <div id="pl-list" class="checks"></div>
+          <div class="row"><button id="pl-save" class="btn" type="button">Enregistrer le préchargement</button><span id="pl-msg" class="small"></span></div>
+      </div>
+      <div class="card" data-panel="add" data-label="Ajouter un modèle">
+        <h2>Vérifier un modèle avant de le télécharger</h2>
+        <div class="row"><input id="check-name" placeholder="ex. gpt-oss:20b, qwen3.5:9b"><button id="check-btn" class="btn" type="button">Vérifier</button></div>
+        <div id="check-result" class="small"></div>
+      </div>
+      <div class="card" data-panel="installed" data-label="Installés"><h2>Modèles installés</h2><div id="models-table"></div></div>
+      <div class="card wide" data-admin data-panel="redirect" data-label="Redirections" data-expert>
         <h2>Redirection de modèles</h2>
         <p class="muted small">Quand une application demande un modèle par son nom, la console peut le faire répondre par un autre : l'application n'a rien à changer. Exemple : toutes les demandes pour « gemma4:12b » servies par « Qwen3 ». Avec un pourcentage inférieur à 100, seule une partie des demandes est redirigée, pour comparer deux modèles en situation réelle. Les droits des clés d'accès s'appliquent au modèle demandé. Une règle ne s'enchaîne pas avec une autre.</p>
         <p class="muted small">Routage en cascade : la colonne « Seulement si » limite la règle à certaines demandes. Exemple : « gemma4:12b » demandé, un petit modèle répond aux demandes de moins de 2 000 caractères sans outils ni images, les autres restent sur « gemma4:12b ». Avec « Si ce modèle échoue, reprendre avec le modèle demandé », une panne, un modèle absent ou une erreur du petit modèle est rattrapée sans que l'application s'en aperçoive (une seule reprise ; la réponse n'est pas jugée sur sa qualité). Le journal des requêtes indique la reprise.</p>
@@ -339,115 +606,6 @@
         <div id="catalog"></div></div>
     </section>
 
-    <section id="view-chat" class="view hidden">
-      <div class="chat card">
-        <div class="toolbar">
-          <select id="chat-model"></select>
-          <select id="chat-ctx" aria-label="Taille du contexte de la conversation" title="Taille du contexte de la conversation"><option value="">Contexte : réglage du modèle</option><option value="2048">2 K jetons</option><option value="4096">4 K jetons</option><option value="8192">8 K jetons</option><option value="16384">16 K jetons</option><option value="32768">32 K jetons</option><option value="65536">64 K jetons</option><option value="131072">128 K jetons</option><option value="262144">256 K jetons</option></select>
-          <select id="chat-rag" class="hidden" aria-label="Base de documents" title="Base de documents"><option value="">Sans documents</option></select>
-          <button id="chat-clear" class="btn" type="button">Nouvelle conversation</button>
-          <span id="chat-info" class="muted small"></span>
-        </div>
-        <div id="chat-log" class="chat-log"><p class="muted center">Choisissez un modèle et posez votre question.</p></div>
-        <div class="chat-input">
-          <textarea id="chat-text" placeholder="Votre message (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"></textarea>
-          <button id="chat-send" class="btn primary" type="button">Envoyer</button>
-          <button id="chat-stop" class="btn hidden" type="button">Arrêter</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="view-gpu" class="view hidden">
-      <div class="section-title"><h1>GPU et accélération</h1><button id="gpu-refresh" class="btn" type="button">Actualiser</button></div>
-      <div id="gpu-summary" class="card"></div>
-      <div id="gpu-devices" data-panel="cards" data-label="Cartes" class="grid"></div>
-      <div class="card wide" data-panel="availability" data-label="Disponibilité">
-        <div class="card-head"><h2>Disponibilité des cartes pour Ollama</h2><button id="gg-repair" class="btn primary hidden" type="button">Réparer maintenant</button></div>
-        <p class="muted small">Chaque minute, la console vérifie que chaque carte de calcul a un pilote actif et qu'Ollama l'utilise. Au démarrage, Ollama attend aussi que le pilote NVIDIA soit prêt.</p>
-        <div id="gg-body"></div>
-        <label class="check"><input type="checkbox" id="gg-auto"> Réparer automatiquement (recharge le pilote NVIDIA et redémarre Ollama, 3 fois par heure au plus, jamais le serveur)</label>
-        <span id="gg-msg" class="small" aria-live="polite"></span>
-        <h3>Historique des réparations</h3>
-        <div id="gg-events"></div>
-      </div>
-      <div class="card" data-panel="placement" data-label="Groupes et épinglage">
-        <h2>Groupes de GPU</h2>
-        <p class="muted small">Réservez des cartes à certains modèles : chaque groupe est une instance Ollama qui ne voit que ses cartes, et les requêtes (console, Open WebUI, API) sont orientées automatiquement vers le bon groupe. Les modèles hors groupe utilisent les cartes restantes.</p>
-        <div id="pools-list"></div>
-        <form id="pool-form" class="pool-form">
-          <h3 id="pool-form-title">Nouveau groupe</h3>
-          <label>Nom du groupe<input name="name" maxlength="40" required placeholder="ex. Gros modèles"></label>
-          <div><div class="small muted">GPU réservés au groupe</div><div id="pool-gpus" class="checks"></div></div>
-          <div><div class="small muted">Modèles servis par ce groupe</div><div id="pool-models" class="checks"></div></div>
-          <div class="row"><button class="btn primary" type="submit" id="pool-submit">Créer le groupe</button><button class="btn hidden" type="button" id="pool-cancel">Annuler</button><span id="pool-msg" class="small"></span></div>
-        </form>
-      </div>
-      <div class="card" data-panel="placement" data-label="Groupes et épinglage">
-        <h2>Épingler un modèle sur un GPU</h2>
-        <p class="muted small">Crée une variante « modèle:tag-gpuN » qui se charge toujours sur ce GPU, sans le réserver (les autres modèles peuvent aussi l'utiliser). Les poids ne sont pas dupliqués. Utilisez le nom de la variante dans vos applications.</p>
-        <div class="row">
-          <select id="pin-model" aria-label="Modèle"></select>
-          <select id="pin-gpu" aria-label="GPU"></select>
-          <button id="pin-btn" class="btn primary" type="button">Créer la variante</button>
-          <span id="pin-msg" class="small"></span>
-        </div>
-        <div id="pins-list"></div>
-      </div>
-      <div class="card" data-panel="advanced" data-label="Paramètres avancés">
-        <h2>Paramètres avancés d'Ollama</h2>
-        <p class="muted small">Laissez vide pour la valeur par défaut. L'enregistrement redémarre Ollama.</p>
-        <form id="env-form"><div id="env-fields" class="env-grid"></div>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer et redémarrer Ollama</button><span id="env-msg" class="small"></span></div>
-        </form>
-      </div>
-    </section>
-
-    <section id="view-rag" class="view hidden">
-      <div class="section-title"><h1>Documents</h1><button id="rag-refresh" class="btn" type="button">Actualiser</button></div>
-      <div class="card wide" data-admin data-panel="docs" data-label="Documents">
-        <h2>Base de documents</h2>
-        <p class="muted small">Déposez vos documents : ils sont découpés puis indexés sur ce serveur (aucun envoi hors de l'appliance). Dans la conversation, choisissez une base pour que le modèle réponde d'après ces documents, avec ses sources. Les mêmes recherches sont disponibles par l'API (voir la documentation).</p>
-        <div id="rag-msg" class="small" aria-live="polite"></div>
-        <div id="rag-warn"></div>
-        <form id="rag-form" class="row" autocomplete="off">
-          <label>Fichiers <input id="rag-files" name="files" type="file" multiple required></label>
-          <label>Base de documents <input name="collection" maxlength="40" list="rag-coll-list" value="Général" required></label><datalist id="rag-coll-list"></datalist>
-          <button class="btn primary" type="submit">Ajouter</button><span id="rag-form-msg" class="small" aria-live="polite"></span>
-        </form>
-        <p id="rag-formats" class="muted small"></p>
-        <div id="rag-jobs"></div>
-        <div id="rag-docs"></div>
-        <p id="rag-totals" class="muted small"></p>
-      </div>
-      <div class="card" data-admin data-panel="try" data-label="Essayer">
-        <h2>Essayer une recherche</h2>
-        <form id="rag-try-form" class="row" autocomplete="off">
-          <label>Question <input name="question" maxlength="500" required placeholder="ex. Combien de jours de congés par an ?"></label>
-          <label>Base <select name="collection"><option value="">Toutes</option></select></label>
-          <button class="btn" type="submit">Chercher</button>
-        </form>
-        <div id="rag-try-out" class="small" aria-live="polite"></div>
-      </div>
-      <div class="card" data-admin data-panel="settings" data-label="Réglages">
-        <h2>Réglages</h2>
-        <form id="rag-cfg-form" class="user-form" autocomplete="off">
-          <label>Modèle d'embeddings<select name="embed_model"></select></label>
-          <label>Taille des extraits (caractères)<input name="chunk_chars" type="number" min="200" max="3000" step="50" required></label>
-          <label>Chevauchement (caractères)<input name="overlap" type="number" min="0" max="1000" step="10" required></label>
-          <label>Extraits donnés au modèle<input name="top_k" type="number" min="1" max="12" required></label>
-          <label>Score minimal (0 à 1)<input name="min_score" type="number" min="0" max="1" step="0.01" required></label>
-          <label class="check"><input type="checkbox" name="hybrid"> Classement hybride : les mots de la question départagent les extraits proches</label>
-          <label class="check"><input type="checkbox" name="fast"> Recherche rapide : premier tri sur le début des vecteurs (grandes bases)</label>
-          <label class="check"><input type="checkbox" name="embed_cpu"> Calculer les embeddings sur le processeur (le modèle de conversation reste en mémoire vidéo)</label>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="rag-reindex" class="btn hidden" type="button">Réindexer les documents</button><span id="rag-cfg-msg" class="small" aria-live="polite"></span></div>
-        </form>
-        <div class="row"><button id="rag-fast-check" class="btn" type="button">Vérifier la recherche rapide</button><span id="rag-fast-msg" class="small" aria-live="polite"></span></div>
-        <div id="rag-fast-result" class="small"></div>
-        <p class="muted small">Recherche rapide : sur une base d'au moins 200 extraits, le premier tri ne lit que le début de chaque vecteur, puis les meilleurs candidats sont départagés exactement. Ce n'est fiable que pour les modèles dont le début du vecteur suffit à classer : la vérification prend des extraits de votre base comme questions et mesure la part des meilleurs résultats exacts qu'elle retrouve. Classement hybride : à score proche, l'extrait qui contient les mots de la question passe devant (le score affiché reste celui des embeddings). Calcul sur le processeur : l'indexation est plus lente, mais le petit modèle d'embeddings ne prend plus de place sur la carte et ne chasse plus le modèle de conversation.</p>
-        <p class="muted small">Changer le modèle d'embeddings ou la taille des extraits ne touche pas les documents déjà indexés : seul le modèle oblige à les réindexer (le texte découpé est conservé, pas besoin de les redéposer). Un modèle d'embeddings s'installe comme les autres (Modèles), par exemple nomic-embed-text.</p>
-      </div>
-    </section>
-
     <section id="view-lab" class="view hidden">
       <div class="section-title"><h1>Laboratoire</h1><button id="lab-refresh" class="btn" type="button">Actualiser</button></div>
       <div class="card wide" data-panel="compare" data-label="Comparateur">
@@ -469,299 +627,21 @@
       </div>
     </section>
 
-    <section id="view-perf" class="view hidden">
-      <div class="section-title"><h1>Performance</h1><button id="pf-refresh" class="btn" type="button">Actualiser</button></div>
-      <div class="card wide" data-panel="bench" data-label="Mesure de débit">
-        <h2>Mesurer le débit d'un modèle</h2>
-        <p class="muted small">Génère un texte de 128 jetons (température 0) et relève le débit, le délai avant le premier jeton et la part du modèle en mémoire vidéo. Refaites la mesure après un changement de réglage pour le comparer. Évitez de mesurer pendant que des utilisateurs travaillent : les chiffres seraient faussés.</p>
-        <div class="row"><label>Modèle <select id="pf-model"></select></label>
-          <label>Passes <select id="pf-runs"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
-          <button id="pf-run" class="btn primary" type="button">Mesurer</button><button id="pf-clear" class="btn" type="button">Effacer l'historique</button><span id="pf-state" class="small" aria-live="polite"></span></div>
-        <div id="pf-result"></div>
-        <h3>Historique</h3>
-        <div id="pf-history"></div>
-      </div>
-      <div class="card wide" data-panel="profiles" data-label="Profils">
-        <h2>Profils de performance</h2>
-        <p class="muted small">Un profil règle d'un coup flash attention, précision du cache de contexte, parallélisme, durée de maintien en mémoire et nombre de modèles chargés. Les autres réglages ne sont pas touchés. L'application redémarre Ollama (les modèles chargés sont déchargés).</p>
-        <div id="pf-profiles" class="grid"></div>
-      </div>
-      <div class="card wide" data-panel="warmup" data-label="Préchauffage">
-        <h2>Préchauffage des modèles</h2>
-        <p class="muted small">Charge des modèles en mémoire avant que les utilisateurs n'en aient besoin : le premier message ne paie plus le chargement (plusieurs secondes). Le modèle reste chargé pendant la durée de maintien d'Ollama.</p>
-        <form id="pf-warm-form" class="pool-form">
-          <div><div class="small muted">Au démarrage du serveur</div><div id="pf-warm-boot" class="checks"></div></div>
-          <div><div class="small muted">À heures fixes</div><div id="pf-warm-times"></div></div>
-          <div class="row"><button id="pf-warm-add" class="btn" type="button">Ajouter un horaire</button><button class="btn primary" type="submit">Enregistrer</button><button id="pf-warm-now" class="btn" type="button">Préchauffer maintenant (démarrage)</button><span id="pf-warm-msg" class="small" aria-live="polite"></span></div>
-        </form>
-        <h3>Derniers préchauffages</h3>
-        <div id="pf-warm-log"></div>
-      </div>
-      <div class="card wide" data-panel="guard" data-label="Garde-fou">
-        <h2>Garde-fou de débit</h2>
-        <p class="muted small">Surveille le débit : une chute par rapport à l'habitude, ou un modèle qui déborde sur le processeur, déclenche une alerte avec le réglage suggéré. En mode automatique, un seul réglage est resserré à la fois (une fois par heure, 3 par jour au plus), jamais pendant une mesure.</p>
-        <div id="pf-alert"></div>
-        <div class="row"><label>Mode <select id="pf-guard-mode"><option value="off">Désactivé</option><option value="suggest">Suggérer</option><option value="auto">Appliquer automatiquement</option></select></label>
-          <label>Chute signalée sous <select id="pf-guard-drop"><option value="70">70 % du débit habituel</option><option value="50">50 % du débit habituel</option><option value="30">30 % du débit habituel</option></select></label><span id="pf-guard-msg" class="small" aria-live="polite"></span></div>
-        <h3>Réglages appliqués</h3>
-        <div id="pf-events"></div>
-      </div>
-      <div class="card wide" data-panel="tune" data-label="Réglages système">
-        <h2>Réglages système favorables à Ollama</h2>
-        <p class="muted small">Contrôles du système d'exploitation qui influencent la vitesse et la mémoire. Les corrections sont persistantes.</p>
-        <div id="pf-checks"></div>
-      </div>
-      <div class="card wide" data-panel="cache" data-label="Caches">
-        <h2>Caches du routeur</h2>
-        <p class="muted small">Deux caches en mémoire vive, vidés à chaque redémarrage du routeur (rien n'est écrit sur le disque). Le cache de réponses ne sert que les demandes dont la température est explicitement 0 : la même demande redonne alors la même réponse, sans solliciter le modèle. Le cache d'embeddings garde un vecteur par texte et ne répond que si tous les textes de la demande y sont. Une demande peut l'ignorer avec l'en-tête <code>X-OllamaBuntu-Cache: skip</code>. Les réponses servies par le cache ne comptent pas dans les quotas de jetons.</p>
-        <form id="ac-cache-form" class="pool-form">
-          <label class="check"><input type="checkbox" name="responses"> Mémoriser les réponses exactes (température 0)</label>
-          <label class="check"><input type="checkbox" name="embeddings"> Mémoriser les embeddings</label>
-          <div class="row"><label>Durée de conservation (secondes) <input name="ttl" type="number" min="60" max="604800"></label>
-            <label>Taille maximale (Mo) <input name="max_mb" type="number" min="4" max="1024"></label>
-            <label>Taille maximale d'une réponse (Ko) <input name="max_entry_kb" type="number" min="16" max="8192"></label></div>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="ac-cache-purge" class="btn" type="button">Vider les caches</button><span id="ac-cache-msg" class="small" aria-live="polite"></span></div>
-        </form>
-        <h3>Utilisation</h3>
-        <div id="ac-cache-stats"></div>
-      </div>
-      <div class="card wide" data-panel="predict" data-label="Préchauffage prédictif">
-        <h2>Préchauffage prédictif</h2>
-        <p class="muted small">La console compte, par modèle, les demandes de chaque heure (des compteurs seulement : aucun texte, aucun client). Quand un modèle est habituellement demandé dans l'heure qui vient, il est chargé quelques minutes avant : le premier message ne paie plus le chargement. Les jours de semaine et les week-ends sont comptés séparément.</p>
-        <form id="ac-predict-form" class="pool-form">
-          <label class="check"><input type="checkbox" name="enabled"> Précharger les modèles habituellement demandés</label>
-          <div class="row"><label>Avance (minutes avant l'heure) <input name="lead" type="number" min="2" max="30"></label>
-            <label>Modèles préchargés au plus <input name="max_models" type="number" min="1" max="4"></label>
-            <label>Jours d'habitude au minimum <input name="min_days" type="number" min="2" max="14"></label></div>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="ac-predict-msg" class="small" aria-live="polite"></span></div>
-        </form>
-        <p id="ac-predict-info" class="small muted"></p>
-        <div id="ac-predict-now"></div>
-      </div>
-      <div class="card wide" data-panel="autobench" data-label="Mesure continue">
-        <h2>Mesure continue du débit</h2>
-        <p class="muted small">Mesure chaque nuit le débit des modèles choisis, quand le serveur est au repos, et le compare à l'habituel (médiane des mesures précédentes faites avec les mêmes réglages). Une baisse déclenche une alerte avec les causes probables : modèle qui déborde, carte trop chaude, noyau, pilote ou réglages changés. Quand tout va bien et que le modèle tient en mémoire vidéo, les estimations de l'écran Ajustement sont recalées sur la mesure.</p>
-        <form id="ac-bench-form" class="pool-form">
-          <label class="check"><input type="checkbox" name="enabled"> Mesurer automatiquement chaque jour</label>
-          <div class="row"><label>Heure <input name="at" type="time" required></label>
-            <label>Baisse signalée au-delà de (%) <input name="tolerance" type="number" min="5" max="60"></label>
-            <label class="check"><input type="checkbox" name="recalibrate"> Recaler les estimations d'ajustement</label></div>
-          <div><div class="small muted">Modèles à mesurer (aucun coché : le plus utilisé de la semaine)</div><div id="ac-bench-models" class="checks"></div></div>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="ac-bench-now" class="btn" type="button">Mesurer maintenant</button><span id="ac-bench-msg" class="small" aria-live="polite"></span></div>
-        </form>
-        <div id="ac-bench-state"></div>
-      </div>
-      <div class="card wide" data-panel="kv" data-label="Cache de contexte">
-        <h2>Cache de contexte quantifié</h2>
-        <p class="muted small">Un cache de contexte en q8_0 occupe presque moitié moins de mémoire vidéo qu'en f16 pour une qualité quasi identique : un modèle qui débordait peut alors tenir entièrement sur la carte. Le changement est global (Ollama redémarre) ; « Appliquer et vérifier » rejoue d'abord les jeux de tests du Laboratoire, change le cache, les rejoue de nouveau et revient seul au réglage précédent si un test se dégrade.</p>
-        <div class="row"><label>Mode <select id="ac-kv-mode"><option value="off">Désactivé</option><option value="suggest">Suggérer</option><option value="auto">Appliquer automatiquement (serveur au repos, 1 fois par jour au plus)</option></select></label><span id="ac-kv-msg" class="small" aria-live="polite"></span></div>
-        <div id="ac-kv-body"></div>
-      </div>
-      <div class="card wide" data-panel="parallel" data-label="Parallélisme">
-        <h2>Parallélisme adaptatif</h2>
-        <p class="muted small">Observe sur 24 heures combien de demandes se chevauchent et propose le nombre de requêtes traitées en parallèle par modèle, en tenant compte de la mémoire vidéo libre : chaque emplacement de plus réserve son propre cache de contexte. Changer ce réglage redémarre Ollama.</p>
-        <div class="row"><label>Mode <select id="ac-par-mode"><option value="off">Désactivé</option><option value="suggest">Suggérer</option><option value="auto">Appliquer automatiquement les augmentations (serveur au repos, 1 fois par jour au plus)</option></select></label><span id="ac-par-msg" class="small" aria-live="polite"></span></div>
-        <div id="ac-par-body"></div>
-      </div>
-      <div class="card wide" data-panel="guard" data-label="Garde-fou des agents">
-        <h2>Garde-fou des agents</h2>
-        <p class="muted small">Pour les agents de codage et les assistants qui appellent des outils. Les deux protections sont désactivées par défaut. L'échantillonnage ne complète que les réglages que la requête ne précise pas : un client qui fixe sa température garde la main. L'anti-boucle repère le modèle qui refait en rond le même appel d'outil avec les mêmes arguments et ajoute une note au dernier résultat d'outil (jamais un message système au milieu de la conversation).</p>
-        <form id="ac-guard-form" class="pool-form">
-          <label class="check"><input type="checkbox" name="loop_enabled"> Détecter les boucles d'appels d'outils</label>
-          <div class="row"><label>Répétitions avant la note <input name="repeat" type="number" min="2" max="50"></label>
-            <label>Appels examinés (fenêtre) <input name="window" type="number" min="4" max="400"></label></div>
-          <label>Note ajoutée au résultat de l'outil ({n} : nombre de répétitions, {tool} : nom de l'outil)
-            <textarea name="note" rows="3" maxlength="500"></textarea></label>
-          <label class="check"><input type="checkbox" name="sampling_enabled"> Appliquer un échantillonnage par défaut</label>
-          <div id="ac-guard-rules"></div>
-          <div class="row"><button id="ac-guard-add" class="btn" type="button">Ajouter une règle</button><button id="ac-guard-profile" class="btn" type="button" title="Valeurs recommandées pour le mode réflexion des modèles Qwen">Ajouter le profil « agent »</button></div>
-          <p class="muted small">La première règle dont le nom correspond au modèle s'applique ; <code>*</code> remplace n'importe quels caractères (<code>qwen3*</code>, <code>*</code> pour tous). Laisser un champ vide : ce réglage n'est pas touché.</p>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="ac-guard-msg" class="small" aria-live="polite"></span></div>
-        </form>
-        <div id="ac-guard-stats"></div>
-      </div>
-      <div class="card wide" data-panel="aclog" data-label="Journal d'accélération">
-        <h2>Journal d'accélération</h2>
-        <p class="muted small">Ce que la console a décidé ou appliqué seule : préchargements, mesures, changements de réglages.</p>
-        <div id="ac-events"></div>
-      </div>
-    </section>
-
-    <section id="view-system" class="view hidden">
-      <div class="section-title"><h1>Système</h1></div>
-      <div class="grid">
-        <div class="card" data-panel="overview" data-label="Vue d'ensemble">
-          <h2>Ollama</h2>
-          <p id="sys-ollama" class="muted"></p>
-          <div class="row"><button class="btn" data-action="restart-ollama" type="button">Redémarrer Ollama</button></div>
+    <section id="view-chat" class="view hidden">
+      <div class="chat card">
+        <div class="toolbar">
+          <select id="chat-model"></select>
+          <select id="chat-ctx" aria-label="Taille du contexte de la conversation" title="Taille du contexte de la conversation"><option value="">Contexte : réglage du modèle</option><option value="2048">2 K jetons</option><option value="4096">4 K jetons</option><option value="8192">8 K jetons</option><option value="16384">16 K jetons</option><option value="32768">32 K jetons</option><option value="65536">64 K jetons</option><option value="131072">128 K jetons</option><option value="262144">256 K jetons</option></select>
+          <select id="chat-rag" class="hidden" aria-label="Base de documents" title="Base de documents"><option value="">Sans documents</option></select>
+          <button id="chat-clear" class="btn" type="button">Nouvelle conversation</button>
+          <span id="chat-info" class="muted small"></span>
         </div>
-        <div class="card wide" id="pub-card" data-panel="api" data-label="Publication de l'API">
-          <h2>Publication de l'API Ollama</h2>
-          <p class="muted small">Sur le serveur lui-même (console, Open WebUI, scripts locaux), l'API reste accessible sans clé sur 127.0.0.1:11434. Cette carte règle l'accès depuis le réseau.</p>
-          <div id="pub-warn"></div>
-          <form id="pub-form" class="pool-form">
-            <label class="check"><input type="checkbox" name="enabled"> Publier l'API sur le réseau</label>
-            <div class="row">
-              <label>Protocole <select name="tls"><option value="1">HTTPS (recommandé)</option><option value="0">HTTP (en clair)</option></select></label>
-              <label>Port <input name="port" type="number" min="1024" max="65535" required></label>
-            </div>
-            <label class="check"><input type="checkbox" name="auth"> Exiger une clé d'API (en-tête Authorization: Bearer)</label>
-            <div id="pub-anon"><div class="small muted">Droits accordés sans clé</div><div id="pub-anon-perms" class="checks"></div></div>
-            <label>Réseaux autorisés (un par ligne, vide = tous)<textarea name="allow" rows="3" placeholder="10.0.0.0/8&#10;192.168.1.20"></textarea></label>
-            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="pub-msg" class="small"></span></div>
-          </form>
-          <div id="pub-urls" class="small"></div>
-          <h3 class="mt">Clés d'API</h3>
-          <div id="pub-keys"></div>
-          <form id="key-form" class="pool-form">
-            <h3>Nouvelle clé</h3>
-            <label>Nom de l'application ou du service<input name="name" maxlength="40" required placeholder="ex. Appli RH"></label>
-            <div><div class="small muted">Droits</div><div id="key-perms" class="checks"></div></div>
-            <div><div class="small muted">Modèles autorisés (aucun coché = tous)</div><div id="key-models" class="checks"></div></div>
-            <div><div class="small muted">Interdire</div><div id="key-deny" class="checks"></div></div>
-            <div class="row"><label>Requêtes simultanées au plus (0 = sans limite) <input name="max_concurrent" type="number" min="0" max="64" value="0"></label>
-              <label>Quota de jetons par jour (0 = sans limite) <input name="quota_day" type="number" min="0" value="0"></label>
-              <label>Quota de jetons par mois (0 = sans limite) <input name="quota_month" type="number" min="0" value="0"></label>
-              <label>Expire le (vide = jamais) <input name="expires" type="date"></label></div>
-            <div class="row"><label>Contexte maximal (jetons, 0 = sans plafond) <input name="max_ctx" type="number" min="0" max="2000000" value="0"></label>
-              <label>Réponse maximale (jetons, 0 = sans plafond) <input name="max_output" type="number" min="0" max="1000000" value="0"></label>
-              <label>Équipe (facultatif, pour répartir les coûts) <input name="team" maxlength="40" list="team-list" placeholder="ex. Ressources humaines"></label><datalist id="team-list"></datalist>
-              <label>Termes interdits pour cette clé (facultatif, séparés par des virgules) <input name="words" maxlength="600" placeholder="ex. salaire, projet orion"></label>
-              <label>Bases de documents autorisées (facultatif, vide = toutes) <input name="collections" maxlength="600" placeholder="ex. RH, Juridique"></label>
-              <label>Priorité dans la file d'attente <select name="priority"><option value="0">Critique (passe toujours en premier, places réservées)</option><option value="1">Haute (passe en premier)</option><option value="2" selected>Normale</option><option value="3">Basse (traitements de fond)</option></select></label>
-              <label>Modèle différent pour cette clé <select name="substitution"><option value="">Selon le réglage de la répartition</option><option value="strict">Jamais (exactement le modèle demandé)</option><option value="overflow">En cas de débordement</option><option value="always">Toujours</option></select></label>
-              <label class="check"><input type="checkbox" name="hedge"> Doubler les requêtes lentes : si le serveur choisi tarde à répondre, la même requête part aussi sur un autre serveur et la première réponse gagne (clés critiques)</label></div>
-            <p class="muted small">Au-delà du plafond, les requêtes d'un client attendent leur tour (jusqu'à 10 minutes). Au-delà d'un quota, elles sont refusées (erreur 429) jusqu'à la période suivante.</p>
-            <div class="row"><button class="btn primary" type="submit">Créer la clé</button><span id="key-msg" class="small"></span></div>
-          </form>
+        <div id="chat-log" class="chat-log"><p class="muted center">Choisissez un modèle et posez votre question.</p></div>
+        <div class="chat-input">
+          <textarea id="chat-text" placeholder="Votre message (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"></textarea>
+          <button id="chat-send" class="btn primary" type="button">Envoyer</button>
+          <button id="chat-stop" class="btn hidden" type="button">Arrêter</button>
         </div>
-        <div class="card" data-panel="api" data-label="API Ollama" id="prom-card">
-          <h2>Export Prometheus</h2>
-          <p class="muted small">Expose l'état du serveur (GPU, mémoire, requêtes, jetons, file d'attente, parc) au format Prometheus. L'accès se fait avec un jeton dédié en lecture seule, distinct des clés d'API et des comptes ; seule son empreinte est conservée.</p>
-          <div id="prom-state"></div>
-          <div class="row"><button id="prom-create" class="btn primary" type="button">Générer un jeton</button><button id="prom-revoke" class="btn danger hidden" type="button">Révoquer le jeton</button></div>
-        </div>
-        <div class="card" data-panel="central" data-label="Gestion centralisée">
-          <h2>Gestion centralisée</h2>
-          <p class="muted small">Autorisez une console OllamaBuntu principale à superviser ce serveur (état, charge, alertes) et à y lancer des actions de maintenance (redémarrer Ollama, rechercher et installer les correctifs de sécurité). Elle n'a accès ni aux comptes, ni aux réglages, ni aux conversations.</p>
-          <div id="fm-fp" class="small"></div>
-          <div id="fm-list"></div>
-          <div class="row"><input id="fm-name" maxlength="40" placeholder="Nom de la console principale" aria-label="Nom de la console principale"><button id="fm-add" class="btn primary" type="button">Autoriser une console principale</button><span id="fm-msg" class="small"></span></div>
-        </div>
-        <div class="card" data-panel="central" data-label="Gestion centralisée">
-          <h2>Mise en veille à distance et réveil réseau</h2>
-          <p class="muted small">Une console principale peut mettre ce serveur en veille quand il est inactif et le réveiller par le réseau (Wake-on-LAN) quand il y a du travail. Rien n'est possible sans votre autorisation ici. « Veille » garde la mémoire sous tension (réveil rapide) ; « Extinction » éteint complètement (le réveil dépend du BIOS).</p>
-          <div class="row"><label>Mise en veille demandée par la console principale<select id="pm-allow"><option value="">Refuser</option><option value="suspend">Autoriser la veille</option><option value="poweroff">Autoriser la veille et l'extinction</option></select></label><span id="pm-msg" class="small" aria-live="polite"></span></div>
-          <h3>Cartes réseau</h3>
-          <p id="pm-hint" class="muted small"></p>
-          <div id="pm-nics"></div>
-        </div>
-        <div class="card" data-panel="overview" data-label="Vue d'ensemble">
-          <h2>Maintenance</h2>
-          <p id="sys-update-note" class="small"></p>
-          <div class="row">
-            <button class="btn danger" data-power="reboot" type="button">Redémarrer le serveur</button>
-            <button class="btn danger" data-power="poweroff" type="button">Éteindre le serveur</button>
-          </div>
-        </div>
-        <div class="card wide" data-admin data-panel="alerts" data-label="Alertes">
-          <h2>Alertes</h2>
-          <p class="muted small">Prévient par webhook (Slack, Teams, Mattermost, ntfy...) et par e-mail quand un problème apparaît, puis quand il est résolu. Les alertes actives restent affichées dans le tableau de bord.</p>
-          <div id="al-active"></div>
-          <form id="al-form" class="pool-form">
-            <label class="check"><input type="checkbox" name="enabled"> Envoyer les notifications</label>
-            <label>Adresse du webhook (reçoit un message JSON) <input name="webhook" maxlength="500" placeholder="https://..." autocomplete="off"></label>
-            <div class="row"><label>Serveur SMTP <input name="smtp_host" maxlength="200" placeholder="smtp.exemple.fr" autocomplete="off"></label><label>Port <input name="smtp_port" type="number" min="1" max="65535" value="587"></label>
-              <label class="check"><input type="checkbox" name="smtp_starttls" checked> STARTTLS</label></div>
-            <div class="row"><label>Identifiant SMTP <input name="smtp_user" maxlength="200" autocomplete="off"></label><label>Mot de passe SMTP <input name="smtp_password" type="password" autocomplete="new-password" placeholder="Aucun mot de passe enregistré"></label></div>
-            <div class="row"><label>Expéditeur <input name="smtp_from" maxlength="200" placeholder="ollama@exemple.fr"></label><label>Destinataires (un par ligne) <textarea name="smtp_to" rows="2" placeholder="admin@exemple.fr"></textarea></label></div>
-            <div><div class="small muted">Événements surveillés</div><div id="al-events" class="checks"></div></div>
-            <div class="row"><label>Disque plein à partir de (%) <input name="disk_pct" type="number" min="50" max="99"></label><label>GPU chaud à partir de (°C) <input name="gpu_temp" type="number" min="50" max="120"></label>
-              <label>Débit minimal (jetons/s, 0 = désactivé) <input name="tps_min" type="number" min="0" max="10000"></label></div>
-            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="al-test" class="btn" type="button">Envoyer un message de test</button><span id="al-msg" class="small"></span></div>
-          </form>
-        </div>
-        <div class="card" data-admin data-panel="backup" data-label="Sauvegarde de la configuration">
-          <h2>Sauvegarde de la configuration</h2>
-          <p class="muted small">Exporte comptes, clés d'API, politique d'usage de l'IA, parc de serveurs, alertes, règles et réglages d'Ollama dans un fichier chiffré par une phrase secrète. Les modèles, les certificats et les réglages de GPU n'en font pas partie.</p>
-          <form id="bk-export" class="pool-form"><label>Phrase secrète (12 caractères au moins) <input name="passphrase" type="password" minlength="12" autocomplete="new-password" required></label>
-            <div class="row"><button class="btn primary" type="submit">Exporter la configuration</button><span id="bk-msg" class="small"></span></div></form>
-          <form id="bk-import" class="pool-form"><h3>Restaurer</h3>
-            <label>Fichier de sauvegarde (.obbk) <input name="file" type="file" accept=".obbk" required></label>
-            <label>Phrase secrète <input name="passphrase" type="password" autocomplete="off" required></label>
-            <div class="row"><button class="btn" type="submit">Restaurer la configuration</button><span id="bk-import-msg" class="small"></span></div></form>
-        </div>
-        <div class="card wide" data-admin data-panel="report" data-label="Rapport">
-          <h2>Rapport hebdomadaire par e-mail</h2>
-          <p class="muted small">Une synthèse de la semaine (usage, débit, incidents, état du matériel, clés qui expirent, modèles inutilisés) envoyée aux destinataires configurés dans l'onglet Alertes.</p>
-          <p id="rp-warn" class="error small hidden">Aucun serveur SMTP ni destinataire : renseignez-les d'abord dans l'onglet <a href="#system/alerts">Alertes</a>.</p>
-          <form id="rp-form" class="pool-form">
-            <label class="check"><input type="checkbox" name="enabled"> Envoyer le rapport chaque semaine</label>
-            <div class="row"><label>Jour <select name="day"><option value="0">lundi</option><option value="1">mardi</option><option value="2">mercredi</option><option value="3">jeudi</option><option value="4">vendredi</option><option value="5">samedi</option><option value="6">dimanche</option></select></label>
-              <label>À partir de <select name="hour" id="rp-hour"></select></label></div>
-            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="rp-test" class="btn" type="button">Envoyer un essai maintenant</button><span id="rp-msg" class="small" aria-live="polite"></span></div>
-          </form>
-          <h3>Aperçu de la semaine</h3>
-          <pre id="rp-preview" class="example"></pre>
-        </div>
-        <div class="card wide" data-admin data-panel="hardware" data-label="Matériel">
-          <div class="card-head"><h2>Santé du matériel</h2><button id="hw-refresh" class="btn" type="button">Actualiser</button></div>
-          <p class="muted small">Disques (SMART), grappes RAID logicielles et erreurs matérielles de la carte graphique (Xid, dernières 24 h). Un problème déclenche une alerte.</p>
-          <div id="hw-body"></div>
-        </div>
-        <div class="card wide" data-admin data-panel="audit" data-label="Audit">
-          <div class="card-head"><h2>Journal d'audit</h2><div class="row"><button id="au-export" class="btn" type="button">Exporter en CSV</button><button id="au-clear" class="btn danger" type="button">Effacer</button></div></div>
-          <p class="muted small">Qui a modifié quoi, depuis quelle adresse, avec quel résultat. Les mots de passe, jetons et clés ne sont jamais enregistrés. Les consultations et les conversations de test ne sont pas journalisées.</p>
-          <div class="settings-row">
-            <label>Recherche <input id="au-q" type="search" placeholder="Action, détail, adresse..." aria-label="Rechercher dans l'audit"></label>
-            <label>Utilisateur <select id="au-user"><option value="">Tous</option></select></label>
-            <label>Résultat <select id="au-status"><option value="">Tous</option><option value="ok">Réussies</option><option value="error">Refusées ou en erreur</option></select></label>
-            <span id="au-count" class="small muted" aria-live="polite"></span>
-          </div>
-          <div id="au-table"></div>
-        </div>
-        <div class="card" data-panel="appliance" data-label="Appliance">
-          <h2>Mise à jour depuis Internet</h2>
-          <p class="muted small">Cherche les versions d'OllamaBuntu publiées sur GitHub, vérifie leur signature, puis met l'appliance à jour sans passer par l'ISO. Comptes, réglages, modèles et données sont conservés. Rien n'est contacté tant que vous ne cliquez pas sur « Rechercher une mise à jour », sauf si la vérification automatique est activée.</p>
-          <div id="ou-state"></div>
-          <div id="ou-notes" class="small"></div>
-          <div class="row">
-            <button id="ou-check" class="btn" type="button">Rechercher une mise à jour</button>
-            <button id="ou-apply" class="btn primary hidden" type="button">Mettre à jour</button>
-            <span id="ou-msg" class="small"></span>
-          </div>
-          <details class="fold mt">
-            <summary>Réglages de la mise à jour en ligne</summary>
-            <form id="ou-form" class="pool-form">
-              <label class="check"><input type="checkbox" name="auto_check"> Rechercher automatiquement une nouvelle version chaque jour</label>
-              <label>Dépôt GitHub <input name="repo" maxlength="201" required placeholder="propriétaire/dépôt" autocomplete="off"></label>
-              <label>Versions proposées <select name="channel"><option value="stable">Versions stables</option><option value="preview">Versions stables et préversions</option></select></label>
-              <label>Jeton d'accès en lecture (dépôt privé seulement) <input name="token" type="password" autocomplete="new-password" placeholder="Aucun jeton enregistré"></label>
-              <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="ou-token-clear" class="btn" type="button">Retirer le jeton</button><span id="ou-cfg-msg" class="small"></span></div>
-            </form>
-            <p class="muted small">Le jeton n'est envoyé qu'à api.github.com, jamais affiché ensuite, et conservé dans un fichier réservé à root.</p>
-          </details>
-          <details class="fold mt" id="rb-fold">
-            <summary>Revenir à une version précédente</summary>
-            <p class="muted small">Avant chaque mise à jour, les fichiers de l'appliance sont sauvegardés. Le retour restaure la console, le routeur et les scripts de la version choisie ; comptes, réglages d'Ollama et modèles sont conservés, ainsi que le programme Ollama installé. L'état actuel est sauvegardé d'abord : le retour est lui-même annulable.</p>
-            <div id="rb-list"></div>
-          </details>
-        </div>
-        <div class="card" data-panel="appliance" data-label="Appliance"><h2>À propos</h2><dl id="about" class="kv"></dl>
-          <h2 class="mt">Mise à jour depuis un CD/ISO ou une clé USB</h2>
-          <p class="muted small">Connectez une ISO OllamaBuntu plus récente au serveur : lecteur virtuel (VMware, iDRAC, iLO...), clé USB écrite avec l'ISO (Rufus en mode DD, balenaEtcher) ou clé USB contenant le fichier .iso. La version la plus récente trouvée est appliquée ; comptes, réglages, modèles et données sont conservés. Vous pouvez aussi démarrer le serveur sur la clé et choisir « Mettre à jour ».</p>
-          <div class="row"><button id="appliance-update" class="btn primary" type="button">Mettre à jour depuis le CD/ISO ou la clé USB</button></div>
-          <div id="update-history" class="small muted"></div>
-        </div>
-      </div>
-      <div class="card" data-panel="updates" data-label="Mises à jour">
-        <div class="section-title"><h2>Mises à jour du système</h2>
-          <div class="row">
-            <button class="btn" data-job="apt-refresh" type="button">Rechercher maintenant</button>
-            <button class="btn primary" data-job="update-security" type="button">Installer les mises à jour de sécurité</button>
-            <button class="btn" data-job="update-os" type="button">Tout mettre à jour</button>
-          </div></div>
-        <div id="updates"><p class="muted">Analyse en cours...</p></div>
       </div>
     </section>
 
@@ -904,247 +784,55 @@
       </div>
     </section>
 
-    <section id="view-users" class="view hidden">
-      <div class="section-title"><h1>Utilisateurs</h1></div>
-      <div class="card" data-panel="new" data-label="Nouveau compte">
-        <h2>Nouveau compte</h2>
-        <form id="user-form" class="user-form" autocomplete="off">
-          <label>Identifiant<input name="user" required pattern="[a-z][a-z0-9_\-]{0,31}" placeholder="ex. jdupont"></label>
-          <label>Mot de passe<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
-          <label>Confirmation<input name="confirm" type="password" minlength="8" required autocomplete="new-password"></label>
-          <label>Rôle<select name="role"><option value="utilisateur">Utilisateur (chat et modèles)</option><option value="admin">Administrateur (tout)</option></select></label>
-          <label class="check"><input type="checkbox" name="linux"> Compte Linux (console + SSH ; sudo pour un administrateur)</label>
-          <div class="row"><button class="btn primary" type="submit">Créer le compte</button><span id="user-msg" class="small"></span></div>
+    <section id="view-rag" class="view hidden">
+      <div class="section-title"><h1>Documents</h1><button id="rag-refresh" class="btn" type="button">Actualiser</button></div>
+      <div class="card wide" data-admin data-panel="docs" data-label="Documents">
+        <h2>Base de documents</h2>
+        <p class="muted small">Déposez vos documents : ils sont découpés puis indexés sur ce serveur (aucun envoi hors de l'appliance). Dans la conversation, choisissez une base pour que le modèle réponde d'après ces documents, avec ses sources. Les mêmes recherches sont disponibles par l'API (voir la documentation).</p>
+        <div id="rag-msg" class="small" aria-live="polite"></div>
+        <div id="rag-warn"></div>
+        <form id="rag-form" class="row" autocomplete="off">
+          <label>Fichiers <input id="rag-files" name="files" type="file" multiple required></label>
+          <label>Base de documents <input name="collection" maxlength="40" list="rag-coll-list" value="Général" required></label><datalist id="rag-coll-list"></datalist>
+          <button class="btn primary" type="submit">Ajouter</button><span id="rag-form-msg" class="small" aria-live="polite"></span>
         </form>
+        <p id="rag-formats" class="muted small"></p>
+        <div id="rag-jobs"></div>
+        <div id="rag-docs"></div>
+        <p id="rag-totals" class="muted small"></p>
       </div>
-      <div class="card" data-panel="list" data-label="Comptes"><h2>Comptes</h2><div id="users-table"></div></div>
-      <div class="card" data-panel="sso" data-label="Connexion unique (SSO)">
-        <h2>Connexion unique (SSO)</h2>
-        <p class="muted small">Laissez vos collaborateurs se connecter avec leur compte d'entreprise : OpenID Connect (Microsoft Entra ID, Keycloak, Google Workspace, Okta...) et/ou annuaire LDAP / Active Directory. Le rôle vient des groupes du fournisseur ; le compte « admin » local reste utilisable en secours. Les comptes créés ainsi n'ont pas de mot de passe local.</p>
-        <form id="sso-form" class="sso-form" autocomplete="off">
-          <fieldset>
-            <legend>OpenID Connect</legend>
-            <label class="check"><input type="checkbox" name="oidc_enabled"> Activer le bouton de connexion unique</label>
-            <div class="user-form">
-              <label>Nom du bouton<input name="oidc_name" maxlength="30" placeholder="ex. Entreprise"></label>
-              <label>Émetteur (issuer)<input name="oidc_issuer" placeholder="https://login.exemple.fr/realms/corp"></label>
-              <label>Identifiant client<input name="oidc_client_id"></label>
-              <label>Secret client<input name="oidc_client_secret" type="password" autocomplete="new-password"></label>
-              <label>Scopes<input name="oidc_scopes"></label>
-              <label>Revendication des groupes<input name="oidc_groups_claim"></label>
-              <label>Adresse publique de la console<input name="oidc_redirect_base" placeholder="https://ollama.exemple.fr"></label>
-            </div>
-            <p class="muted small">Adresse de retour à déclarer chez le fournisseur : <code id="sso-redirect">-</code></p>
-            <label>Certificat de l'autorité (PEM, facultatif, si le fournisseur utilise une autorité interne)<textarea name="oidc_ca_pem" rows="3" spellcheck="false"></textarea></label>
-          </fieldset>
-          <fieldset>
-            <legend>Annuaire LDAP / Active Directory</legend>
-            <label class="check"><input type="checkbox" name="ldap_enabled"> Accepter les identifiants de l'annuaire dans le formulaire de connexion</label>
-            <div class="user-form">
-              <label>Serveur<input name="ldap_host" placeholder="ad.exemple.fr"></label>
-              <label>Port<input name="ldap_port" type="number" min="1" max="65535"></label>
-              <label>Chiffrement<select name="ldap_tls"><option value="ldaps">LDAPS (recommandé)</option><option value="starttls">StartTLS</option><option value="none">Aucun (déconseillé)</option></select></label>
-              <label>Compte de service (DN)<input name="ldap_bind_dn" placeholder="CN=svc-ollama,DC=example,DC=com"></label>
-              <label>Mot de passe du compte de service<input name="ldap_bind_password" type="password" autocomplete="new-password"></label>
-              <label>Base de recherche (DN)<input name="ldap_base_dn" placeholder="DC=example,DC=com"></label>
-              <label>Filtre de l'utilisateur<input name="ldap_user_filter" placeholder="(sAMAccountName={user})"></label>
-              <label>Attribut des groupes<input name="ldap_group_attr" placeholder="memberOf"></label>
-              <label>Base des groupes (facultatif)<input name="ldap_group_base"></label>
-              <label>Filtre des groupes (facultatif)<input name="ldap_group_filter" placeholder="(member={dn})"></label>
-            </div>
-            <label>Certificat de l'autorité (PEM, facultatif)<textarea name="ldap_ca_pem" rows="3" spellcheck="false"></textarea></label>
-          </fieldset>
-          <fieldset>
-            <legend>Rôles</legend>
-            <p class="muted small">Chaque connexion recalcule le rôle d'après les groupes du fournisseur (le nom du groupe ou le DN complet). Si plusieurs groupes correspondent, le rôle le plus élevé l'emporte.</p>
-            <div id="sso-roles"></div>
-            <div class="row"><button id="sso-role-add" class="btn sm" type="button">Ajouter un groupe</button>
-              <label>Autres personnes<select name="default_role"><option value="">Refuser la connexion</option><option value="utilisateur">Accepter comme utilisateur</option></select></label></div>
-          </fieldset>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="sso-msg" class="small" aria-live="polite"></span></div>
+      <div class="card" data-admin data-panel="try" data-label="Essayer">
+        <h2>Essayer une recherche</h2>
+        <form id="rag-try-form" class="row" autocomplete="off">
+          <label>Question <input name="question" maxlength="500" required placeholder="ex. Combien de jours de congés par an ?"></label>
+          <label>Base <select name="collection"><option value="">Toutes</option></select></label>
+          <button class="btn" type="submit">Chercher</button>
         </form>
-        <h3>Essayer la configuration</h3>
-        <p class="muted small">Enregistrez d'abord. L'essai OpenID Connect lit la découverte et les clés du fournisseur ; l'essai LDAP se connecte avec le compte de service et, si vous indiquez un compte, vérifie ses groupes et le rôle obtenu. Le mot de passe saisi n'est ni enregistré ni consigné.</p>
-        <form id="sso-test-form" class="sso-form" autocomplete="off">
-          <div class="row">
-            <button id="sso-test-oidc" class="btn" type="button">Tester OpenID Connect</button>
-            <label>Compte d'essai<input name="user" autocomplete="off" placeholder="facultatif"></label>
-            <label>Mot de passe<input name="password" type="password" autocomplete="new-password" placeholder="facultatif"></label>
-            <button id="sso-test-ldap" class="btn" type="button">Tester l'annuaire</button>
-          </div>
+        <div id="rag-try-out" class="small" aria-live="polite"></div>
+      </div>
+      <div class="card" data-admin data-panel="settings" data-label="Réglages">
+        <h2>Réglages</h2>
+        <form id="rag-cfg-form" class="user-form" autocomplete="off">
+          <label>Modèle d'embeddings<select name="embed_model"></select></label>
+          <label>Taille des extraits (caractères)<input name="chunk_chars" type="number" min="200" max="3000" step="50" required></label>
+          <label>Chevauchement (caractères)<input name="overlap" type="number" min="0" max="1000" step="10" required></label>
+          <label>Extraits donnés au modèle<input name="top_k" type="number" min="1" max="12" required></label>
+          <label>Score minimal (0 à 1)<input name="min_score" type="number" min="0" max="1" step="0.01" required></label>
+          <label class="check"><input type="checkbox" name="hybrid"> Classement hybride : les mots de la question départagent les extraits proches</label>
+          <label class="check"><input type="checkbox" name="fast"> Recherche rapide : premier tri sur le début des vecteurs (grandes bases)</label>
+          <label class="check"><input type="checkbox" name="embed_cpu"> Calculer les embeddings sur le processeur (le modèle de conversation reste en mémoire vidéo)</label>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="rag-reindex" class="btn hidden" type="button">Réindexer les documents</button><span id="rag-cfg-msg" class="small" aria-live="polite"></span></div>
         </form>
-        <div id="sso-test-out" class="small" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section id="view-account" class="view hidden">
-      <div class="section-title"><h1>Mon compte</h1></div>
-      <div class="grid">
-        <div class="card">
-          <h2>Changer mon mot de passe</h2>
-          <form id="pw-form">
-            <label>Mot de passe actuel<input type="password" name="current" autocomplete="current-password" required></label>
-            <label>Nouveau mot de passe<input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
-            <label>Confirmation<input type="password" name="confirm" autocomplete="new-password" minlength="8" required></label>
-            <button class="btn primary" type="submit">Changer le mot de passe</button>
-            <p id="pw-msg" class="small"></p>
-          </form>
-        </div>
-        <div class="card"><h2>Session</h2><dl id="account-info" class="kv"></dl></div>
-      </div>
-    </section>
-
-    <section id="view-fleet" class="view hidden">
-      <div class="section-title"><h1>Serveurs</h1><div class="row"><button id="fleet-sync-all" class="btn" type="button">Synchroniser tout le parc...</button><button id="fleet-refresh" class="btn" type="button">Actualiser</button></div></div>
-      <p id="fleet-summary" data-panel="fleet" data-label="Parc" class="muted"></p>
-      <div id="fleet-grid" data-panel="fleet" data-label="Parc" class="grid"></div>
-      <div class="card" data-panel="balance" data-label="Répartition de charge">
-        <div class="card-head"><h2>Répartition de charge</h2><div class="row"><button id="bal-check" class="btn" type="button">Vérifier chaque serveur</button><button id="bal-test" class="btn" type="button">Tester la répartition</button></div></div>
-        <p class="muted small">Quand plusieurs serveurs ont le même modèle, cette console envoie chaque requête à l'un d'eux. Un serveur n'est utilisé que si la répartition y est activée, s'il est en ligne et s'il a le modèle demandé.</p>
-        <div class="row"><label>Stratégie <select id="bal-strategy"><option value="spread">Répartir : le serveur le moins occupé, à tour de rôle</option><option value="warm">Privilégier le modèle déjà chargé en mémoire</option></select></label><span id="bal-msg" class="small" aria-live="polite"></span></div>
-        <p class="muted small" id="bal-strategy-help"></p>
-        <label class="check"><input type="checkbox" id="bal-affinity"> Garder une conversation sur le même serveur (le cache du début de prompt y est déjà chaud, la première réponse est plus rapide). La charge reste prioritaire : un serveur nettement plus occupé que les autres est abandonné.</label>
-        <div class="row"><label>Modèle différent pour répartir la charge <select id="bal-substitute"><option value="strict">Jamais : seuls les serveurs qui ont exactement le modèle demandé répondent</option><option value="overflow">En cas de débordement : un serveur qui n'a pas le modèle répond avec son modèle le plus proche seulement si l'attente sur les autres dépasse le délai ci-dessous</option><option value="always">Toujours : un serveur sans le modèle répond avec son modèle le plus proche (même nature, même famille, déjà en mémoire, taille voisine)</option></select></label>
-          <label>Délai de débordement (secondes) <input id="bal-overflow" type="number" min="1" max="600" value="8"></label></div>
-        <p class="muted small">Les requêtes avec images restent sur les serveurs qui ont exactement le modèle. Avec un remplacement, les réponses peuvent varier d'un serveur à l'autre. Chaque clé d'API peut avoir son propre réglage (Plafonds).</p>
-        <label class="check"><input type="checkbox" id="bal-prewarm"> Charger à l'avance les modèles que les clients demandent d'ordinaire à cette heure, sur les serveurs du parc qui n'ont rien en mémoire et ne servent personne (les nuits et week-ends sont lissés sur plusieurs jours).</label>
-        <ul id="bal-issues" class="alerts"></ul>
-      </div>
-      <div class="card" data-panel="balance" data-label="Répartition de charge">
-        <h2>État par serveur</h2>
-        <p class="muted small">« Places » : nombre de requêtes que le routeur envoie en même temps à un serveur (0 = sans limite, Ollama gère sa file). Au-delà, les requêtes attendent dans une file centrale et partent vers le premier serveur qui se libère, par ordre de priorité.</p>
-        <div id="bal-servers"></div>
-        <h3>Modèles</h3>
-        <div id="bal-models"></div>
-      </div>
-      <div class="card" data-panel="queue" data-label="File d'attente">
-        <div class="card-head"><h2>File d'attente</h2><button id="queue-refresh" class="btn" type="button">Actualiser</button></div>
-        <p class="muted small">Quand le serveur est saturé, les requêtes attendent leur tour : celle d'une clé de priorité haute passe avant une clé de priorité basse (une requête qui attend longtemps gagne un niveau toutes les 2 minutes, aucune ne reste bloquée). Une clé de priorité critique passe toujours en premier, sans vieillissement, et peut utiliser des places que les autres clés n'ont pas le droit de prendre (réglage « places réservées »). La priorité de chaque clé se règle dans Système &gt; Publication de l'API &gt; Plafonds.</p>
-        <div id="queue-state"></div>
-        <h3>Ce qui attend</h3>
-        <div id="queue-list"></div>
-      </div>
-      <div class="card" data-admin data-panel="queue" data-label="File d'attente">
-        <h2>Protection de la carte graphique</h2>
-        <p class="muted small">Chaque requête en cours occupe de la mémoire (contexte, cache). Au-delà de ce que la carte peut tenir, Ollama décharge des modèles ou échoue. Limitez ici le nombre de requêtes traitées en même temps ; les suivantes attendent dans la file. 0 = sans limite.</p>
-        <form id="queue-form" class="pool-form row">
-          <label>Requêtes simultanées au total <input name="max_active" type="number" min="0" max="256" value="0"></label>
-          <label>Taille maximale de la file (au-delà : refus immédiat, erreur 429) <input name="max_queue" type="number" min="0" max="10000" value="0"></label>
-          <label>Places réservées aux clés critiques (sur le total ci-dessus ; les autres clés n'en prennent jamais plus que le total moins ces places) <input name="reserved" type="number" min="0" max="255" value="0"></label>
-          <button class="btn primary" type="submit">Enregistrer</button><span id="queue-msg" class="small" aria-live="polite"></span>
-        </form>
-        <p class="muted small" id="queue-hint"></p>
-      </div>
-      <div class="card wide" data-admin data-panel="power" data-label="Veille">
-        <div class="card-head"><h2>Réveil et mise en veille du parc</h2><button id="pwr-refresh" class="btn" type="button">Actualiser</button></div>
-        <p class="muted small">Les serveurs du parc ne tournent que quand il y a du travail. La console réveille un serveur (paquet Wake-on-LAN) quand des demandes attendent trop longtemps, quand tous les serveurs éveillés sont saturés ou quand un modèle n'existe que sur un serveur endormi ; elle met en veille un serveur resté inactif. Le réveil dépend du matériel (carte réseau, BIOS, câble) : essayez d'abord à la main avec « Réveiller ».</p>
-        <form id="pwr-form" class="user-form" autocomplete="off">
-          <label class="check"><input type="checkbox" name="enabled"> Activer le réveil et la mise en veille automatiques</label>
-          <label>Demandes en attente avant un réveil (0 = ne pas réveiller selon la file)<input name="wake_waiting" type="number" min="0" max="1000" required></label>
-          <label>La plus ancienne attend depuis au moins (secondes)<input name="wake_after_s" type="number" min="5" max="3600" required></label>
-          <label>Saturation : tous les serveurs éveillés occupés à plus de (%, 0 = désactivé)<input name="wake_busy_pct" type="number" min="0" max="100" required></label>
-          <label>...pendant au moins (secondes)<input name="wake_busy_s" type="number" min="10" max="3600" required></label>
-          <label>Serveurs toujours éveillés<input name="keep_awake" type="number" min="0" max="50" required></label>
-          <label>Durée minimale d'éveil après un réveil (secondes)<input name="settle_s" type="number" min="0" max="86400" required></label>
-          <details><summary>Réglages avancés</summary>
-            <label>Délai avant de réveiller de nouveau le même serveur (secondes)<input name="cooldown_s" type="number" min="30" max="86400" required></label>
-            <label>Délai pour qu'un serveur réveillé réponde (secondes)<input name="wake_timeout_s" type="number" min="30" max="3600" required></label>
-          </details>
-          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="pwr-msg" class="small" aria-live="polite"></span></div>
-        </form>
-      </div>
-      <div class="card wide" data-admin data-panel="power" data-label="Veille">
-        <h2>Serveurs</h2>
-        <p class="muted small">Un serveur n'est réveillé ou mis en veille automatiquement que si son adresse MAC est renseignée. La mise en veille est une demande : le serveur doit l'avoir autorisée lui-même (Système &gt; Gestion centralisée &gt; Mise en veille à distance).</p>
-        <div id="pwr-servers"></div>
-      </div>
-      <div class="card wide" data-admin data-panel="power" data-label="Veille">
-        <h2>Journal</h2>
-        <div id="pwr-log"></div>
-      </div>
-      <div class="card wide" data-admin data-panel="rules" data-label="Règles de routage">
-        <h2>Règles de routage</h2>
-        <p class="muted small">Imposez ou interdisez un serveur pour un client (clé d'API) et un modèle. Exemple : « la clé Appli RH, modèles gemma*, uniquement sur Srv1 ». Les règles ne s'appliquent qu'aux serveurs en répartition.</p>
-        <div id="rules-list"></div>
-        <form id="rules-form" class="pool-form row">
-          <label>Client <select name="key"></select></label>
-          <label>Modèle (motif, * = tous) <input name="model" value="*" maxlength="100" required></label>
-          <label>Serveur <select name="server"></select></label>
-          <label>Règle <select name="mode"><option value="only">Uniquement sur ce serveur</option><option value="never">Jamais sur ce serveur</option></select></label>
-          <button class="btn primary" type="submit">Ajouter la règle</button><span id="rules-msg" class="small"></span>
-        </form>
-      </div>
-      <div class="card" data-panel="add" data-label="Ajouter un serveur">
-        <h2>Ajouter un serveur</h2>
-        <p class="muted small">Sur le serveur à ajouter : Système &gt; Gestion centralisée &gt; « Autoriser une console principale », puis copiez le jeton affiché. Ce serveur pourra alors être supervisé d'ici (état, charge, alertes) et recevoir des actions de maintenance ; ses comptes, réglages et conversations restent inaccessibles.</p>
-        <form id="fleet-form" class="pool-form">
-          <div class="row"><label>Nom<input name="name" required maxlength="40" placeholder="ex. GPU-Paris-01"></label><label>Adresse<input name="url" required placeholder="https://10.0.0.21"></label></div>
-          <label>Jeton<input name="token" required autocomplete="off" spellcheck="false" placeholder="obf_..."></label>
-          <label class="check"><input type="checkbox" name="route" checked> Activer aussi la répartition de charge (le serveur délivre un jeton limité à l'utilisation des modèles)</label>
-          <div class="row"><button class="btn primary" type="submit">Vérifier et ajouter</button><span id="fleet-msg" class="small"></span></div>
-        </form>
-      </div>
-    </section>
-
-    <section id="view-security" class="view hidden">
-      <div class="section-title"><h1>Sécurité</h1><button id="sec-refresh" class="btn" type="button">Actualiser</button></div>
-      <div class="card" data-panel="policy" data-label="Usages de l'IA">
-        <h2>Usages de l'IA</h2>
-        <p class="muted small">Ce que l'IA peut faire et atteindre. Ollama génère du texte et des embeddings, et analyse les images ou vidéos fournies (modèles de vision) ; il ne génère ni images ni vidéos. Ces règles sont aussi appliquées par le routeur, quel que soit le client.</p>
-        <form id="pol-form" class="pool-form">
-          <label class="check"><input type="checkbox" name="cloud"> Fonctions cloud d'Ollama : modèles « :cloud » exécutés chez Ollama et recherche web via ollama.com (les données quittent le serveur)</label>
-          <label class="check"><input type="checkbox" name="ollama_internet"> Ollama peut accéder à Internet (sinon : seuls les téléchargements de modèles lancés depuis cette console, le temps du téléchargement)</label>
-          <div id="pol-webui"><div class="small muted">Open WebUI : fonctions autorisées</div><div id="pol-webui-list" class="checks col"></div>
-            <label class="check"><input type="checkbox" name="webui_locked"> Verrouiller : les administrateurs d'Open WebUI ne peuvent pas modifier ces réglages</label></div>
-          <div class="row"><button class="btn primary" type="submit">Appliquer</button><span id="pol-msg" class="small"></span></div>
-        </form>
-      </div>
-      <div class="card" data-panel="audit" data-label="Contrôles">
-        <h2>Contrôles de durcissement</h2>
-        <p class="muted small">État lu sur le système en fonctionnement.</p>
-        <div id="sec-audit"></div>
-        <div class="row"><button id="sec-install" class="btn primary hidden" data-job="install-security" type="button">Installer les paquets de sécurité</button></div>
-      </div>
-      <div class="grid">
-        <div class="card" data-panel="fw" data-label="Pare-feu">
-          <h2>Pare-feu</h2>
-          <div id="fw-state"></div>
-          <div id="fw-ports"></div>
-          <form id="fw-form" class="pool-form">
-            <label>Réseaux d'administration autorisés (SSH et console), un par ligne, vide = tous<textarea name="admin" rows="3" placeholder="10.0.0.0/8&#10;192.168.1.20"></textarea></label>
-            <label class="check"><input type="checkbox" name="log"> Journaliser les connexions refusées (débit limité)</label>
-            <label class="check"><input type="checkbox" name="enabled"> Pare-feu actif</label>
-            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="fw-msg" class="small"></span></div>
-          </form>
-          <p class="muted small">En cas de perte d'accès : menu console du serveur, « Pare-feu : autoriser l'administration depuis tous les réseaux ».</p>
-        </div>
-        <div class="card" data-panel="uu" data-label="Mises à jour automatiques">
-          <h2>Mises à jour de sécurité automatiques</h2>
-          <form id="uu-form" class="pool-form">
-            <label class="check"><input type="checkbox" name="enabled"> Installer automatiquement les correctifs de sécurité Ubuntu</label>
-            <label>Chaque jour vers <input type="time" name="time" required></label>
-            <label class="check"><input type="checkbox" name="reboot"> Redémarrer automatiquement si un correctif l'exige (noyau...)</label>
-            <label>Heure du redémarrage <input type="time" name="reboot_time" required></label>
-            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="uu-msg" class="small"></span></div>
-          </form>
-          <div id="uu-info" class="small muted"></div>
-          <pre id="uu-log" class="log small"></pre>
-        </div>
-      </div>
-    </section>
-
-    <section id="view-about" class="view hidden">
-      <div class="section-title"><h1>À propos</h1><span id="about-version" class="muted"></span></div>
-      <div class="card">
-        <h2>Logiciels libres utilisés</h2>
-        <p class="muted small">OllamaBuntu assemble et configure les projets open source suivants, sans les modifier. Merci à leurs auteurs et contributeurs.</p>
-        <div id="credits"></div>
+        <div class="row"><button id="rag-fast-check" class="btn" type="button">Vérifier la recherche rapide</button><span id="rag-fast-msg" class="small" aria-live="polite"></span></div>
+        <div id="rag-fast-result" class="small"></div>
+        <p class="muted small">Recherche rapide : sur une base d'au moins 200 extraits, le premier tri ne lit que le début de chaque vecteur, puis les meilleurs candidats sont départagés exactement. Ce n'est fiable que pour les modèles dont le début du vecteur suffit à classer : la vérification prend des extraits de votre base comme questions et mesure la part des meilleurs résultats exacts qu'elle retrouve. Classement hybride : à score proche, l'extrait qui contient les mots de la question passe devant (le score affiché reste celui des embeddings). Calcul sur le processeur : l'indexation est plus lente, mais le petit modèle d'embeddings ne prend plus de place sur la carte et ne chasse plus le modèle de conversation.</p>
+        <p class="muted small">Changer le modèle d'embeddings ou la taille des extraits ne touche pas les documents déjà indexés : seul le modèle oblige à les réindexer (le texte découpé est conservé, pas besoin de les redéposer). Un modèle d'embeddings s'installe comme les autres (Modèles), par exemple nomic-embed-text.</p>
       </div>
     </section>
 
     <section id="view-logs" class="view hidden">
-      <div class="section-title"><h1>Journaux</h1></div>
-      <div class="card" data-panel="requests" data-label="Requêtes Ollama">
+      <div class="section-title"><h1>Activité</h1></div>
+      <div class="card" data-panel="requests" data-label="Requêtes">
         <div class="card-head"><h2>Requêtes vers les modèles</h2><label class="check"><input type="checkbox" id="req-live" checked> Actualisation automatique</label></div>
         <p class="muted small">Toutes les requêtes passant par l'API (console, Open WebUI, applications, parc). Par défaut, seules des métadonnées sont enregistrées ; un extrait de la demande peut être ajouté ci-dessous.</p>
         <div class="settings-row" id="req-settings">
@@ -1252,12 +940,420 @@
       </div>
     </section>
 
+    <section id="view-fleet" class="view hidden">
+      <div class="section-title"><h1>Serveurs</h1><div class="row"><button id="fleet-sync-all" class="btn" type="button">Synchroniser tout le parc...</button><button id="fleet-refresh" class="btn" type="button">Actualiser</button></div></div>
+      <p id="fleet-summary" data-panel="fleet" data-label="Parc" class="muted"></p>
+      <div id="fleet-grid" data-panel="fleet" data-label="Parc" class="grid"></div>
+      <div class="card" data-panel="balance" data-label="Répartition de charge">
+        <div class="card-head"><h2>Répartition de charge</h2><div class="row"><button id="bal-check" class="btn" type="button">Vérifier chaque serveur</button><button id="bal-test" class="btn" type="button">Tester la répartition</button></div></div>
+        <p class="muted small">Quand plusieurs serveurs ont le même modèle, cette console envoie chaque requête à l'un d'eux. Un serveur n'est utilisé que si la répartition y est activée, s'il est en ligne et s'il a le modèle demandé.</p>
+        <div class="row"><label>Stratégie <select id="bal-strategy"><option value="spread">Répartir : le serveur le moins occupé, à tour de rôle</option><option value="warm">Privilégier le modèle déjà chargé en mémoire</option></select></label><span id="bal-msg" class="small" aria-live="polite"></span></div>
+        <p class="muted small" id="bal-strategy-help"></p>
+        <label class="check"><input type="checkbox" id="bal-affinity"> Garder une conversation sur le même serveur (le cache du début de prompt y est déjà chaud, la première réponse est plus rapide). La charge reste prioritaire : un serveur nettement plus occupé que les autres est abandonné.</label>
+        <div class="row"><label>Modèle différent pour répartir la charge <select id="bal-substitute"><option value="strict">Jamais : seuls les serveurs qui ont exactement le modèle demandé répondent</option><option value="overflow">En cas de débordement : un serveur qui n'a pas le modèle répond avec son modèle le plus proche seulement si l'attente sur les autres dépasse le délai ci-dessous</option><option value="always">Toujours : un serveur sans le modèle répond avec son modèle le plus proche (même nature, même famille, déjà en mémoire, taille voisine)</option></select></label>
+          <label>Délai de débordement (secondes) <input id="bal-overflow" type="number" min="1" max="600" value="8"></label></div>
+        <p class="muted small">Les requêtes avec images restent sur les serveurs qui ont exactement le modèle. Avec un remplacement, les réponses peuvent varier d'un serveur à l'autre. Chaque clé d'API peut avoir son propre réglage (Plafonds).</p>
+        <label class="check"><input type="checkbox" id="bal-prewarm"> Charger à l'avance les modèles que les clients demandent d'ordinaire à cette heure, sur les serveurs du parc qui n'ont rien en mémoire et ne servent personne (les nuits et week-ends sont lissés sur plusieurs jours).</label>
+        <ul id="bal-issues" class="alerts"></ul>
+      </div>
+      <div class="card" data-panel="balance" data-label="Répartition de charge">
+        <h2>État par serveur</h2>
+        <p class="muted small">« Places » : nombre de requêtes que le routeur envoie en même temps à un serveur (0 = sans limite, Ollama gère sa file). Au-delà, les requêtes attendent dans une file centrale et partent vers le premier serveur qui se libère, par ordre de priorité.</p>
+        <div id="bal-servers"></div>
+        <h3>Modèles</h3>
+        <div id="bal-models"></div>
+      </div>
+      <div class="card" data-panel="queue" data-label="File d'attente">
+        <div class="card-head"><h2>File d'attente</h2><button id="queue-refresh" class="btn" type="button">Actualiser</button></div>
+        <p class="muted small">Quand le serveur est saturé, les requêtes attendent leur tour : celle d'une clé de priorité haute passe avant une clé de priorité basse (une requête qui attend longtemps gagne un niveau toutes les 2 minutes, aucune ne reste bloquée). Une clé de priorité critique passe toujours en premier, sans vieillissement, et peut utiliser des places que les autres clés n'ont pas le droit de prendre (réglage « places réservées »). La priorité de chaque clé se règle dans Système &gt; Publication de l'API &gt; Plafonds.</p>
+        <div id="queue-state"></div>
+        <h3>Ce qui attend</h3>
+        <div id="queue-list"></div>
+      </div>
+      <div class="card" data-admin data-panel="queue" data-label="File d'attente">
+        <h2>Protection de la carte graphique</h2>
+        <p class="muted small">Chaque requête en cours occupe de la mémoire (contexte, cache). Au-delà de ce que la carte peut tenir, Ollama décharge des modèles ou échoue. Limitez ici le nombre de requêtes traitées en même temps ; les suivantes attendent dans la file. 0 = sans limite.</p>
+        <form id="queue-form" class="pool-form row">
+          <label>Requêtes simultanées au total <input name="max_active" type="number" min="0" max="256" value="0"></label>
+          <label>Taille maximale de la file (au-delà : refus immédiat, erreur 429) <input name="max_queue" type="number" min="0" max="10000" value="0"></label>
+          <label>Places réservées aux clés critiques (sur le total ci-dessus ; les autres clés n'en prennent jamais plus que le total moins ces places) <input name="reserved" type="number" min="0" max="255" value="0"></label>
+          <button class="btn primary" type="submit">Enregistrer</button><span id="queue-msg" class="small" aria-live="polite"></span>
+        </form>
+        <p class="muted small" id="queue-hint"></p>
+      </div>
+      <div class="card wide" data-admin data-panel="power" data-label="Veille">
+        <div class="card-head"><h2>Réveil et mise en veille du parc</h2><button id="pwr-refresh" class="btn" type="button">Actualiser</button></div>
+        <p class="muted small">Les serveurs du parc ne tournent que quand il y a du travail. La console réveille un serveur (paquet Wake-on-LAN) quand des demandes attendent trop longtemps, quand tous les serveurs éveillés sont saturés ou quand un modèle n'existe que sur un serveur endormi ; elle met en veille un serveur resté inactif. Le réveil dépend du matériel (carte réseau, BIOS, câble) : essayez d'abord à la main avec « Réveiller ».</p>
+        <form id="pwr-form" class="user-form" autocomplete="off">
+          <label class="check"><input type="checkbox" name="enabled"> Activer le réveil et la mise en veille automatiques</label>
+          <label>Demandes en attente avant un réveil (0 = ne pas réveiller selon la file)<input name="wake_waiting" type="number" min="0" max="1000" required></label>
+          <label>La plus ancienne attend depuis au moins (secondes)<input name="wake_after_s" type="number" min="5" max="3600" required></label>
+          <label>Saturation : tous les serveurs éveillés occupés à plus de (%, 0 = désactivé)<input name="wake_busy_pct" type="number" min="0" max="100" required></label>
+          <label>...pendant au moins (secondes)<input name="wake_busy_s" type="number" min="10" max="3600" required></label>
+          <label>Serveurs toujours éveillés<input name="keep_awake" type="number" min="0" max="50" required></label>
+          <label>Durée minimale d'éveil après un réveil (secondes)<input name="settle_s" type="number" min="0" max="86400" required></label>
+          <details><summary>Réglages avancés</summary>
+            <label>Délai avant de réveiller de nouveau le même serveur (secondes)<input name="cooldown_s" type="number" min="30" max="86400" required></label>
+            <label>Délai pour qu'un serveur réveillé réponde (secondes)<input name="wake_timeout_s" type="number" min="30" max="3600" required></label>
+          </details>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="pwr-msg" class="small" aria-live="polite"></span></div>
+        </form>
+      </div>
+      <div class="card wide" data-admin data-panel="power" data-label="Veille">
+        <h2>Serveurs</h2>
+        <p class="muted small">Un serveur n'est réveillé ou mis en veille automatiquement que si son adresse MAC est renseignée. La mise en veille est une demande : le serveur doit l'avoir autorisée lui-même (Système &gt; Gestion centralisée &gt; Mise en veille à distance).</p>
+        <div id="pwr-servers"></div>
+      </div>
+      <div class="card wide" data-admin data-panel="power" data-label="Veille">
+        <h2>Journal</h2>
+        <div id="pwr-log"></div>
+      </div>
+      <div class="card wide" data-admin data-panel="rules" data-label="Règles de routage" data-expert>
+        <h2>Règles de routage</h2>
+        <p class="muted small">Imposez ou interdisez un serveur pour un client (clé d'API) et un modèle. Exemple : « la clé Appli RH, modèles gemma*, uniquement sur Srv1 ». Les règles ne s'appliquent qu'aux serveurs en répartition.</p>
+        <div id="rules-list"></div>
+        <form id="rules-form" class="pool-form row">
+          <label>Client <select name="key"></select></label>
+          <label>Modèle (motif, * = tous) <input name="model" value="*" maxlength="100" required></label>
+          <label>Serveur <select name="server"></select></label>
+          <label>Règle <select name="mode"><option value="only">Uniquement sur ce serveur</option><option value="never">Jamais sur ce serveur</option></select></label>
+          <button class="btn primary" type="submit">Ajouter la règle</button><span id="rules-msg" class="small"></span>
+        </form>
+      </div>
+      <div class="card" data-panel="add" data-label="Ajouter un serveur">
+        <h2>Ajouter un serveur</h2>
+        <p class="muted small">Sur le serveur à ajouter : Système &gt; Gestion centralisée &gt; « Autoriser une console principale », puis copiez le jeton affiché. Ce serveur pourra alors être supervisé d'ici (état, charge, alertes) et recevoir des actions de maintenance ; ses comptes, réglages et conversations restent inaccessibles.</p>
+        <form id="fleet-form" class="pool-form">
+          <div class="row"><label>Nom<input name="name" required maxlength="40" placeholder="ex. GPU-Paris-01"></label><label>Adresse<input name="url" required placeholder="https://10.0.0.21"></label></div>
+          <label>Jeton<input name="token" required autocomplete="off" spellcheck="false" placeholder="obf_..."></label>
+          <label class="check"><input type="checkbox" name="route" checked> Activer aussi la répartition de charge (le serveur délivre un jeton limité à l'utilisation des modèles)</label>
+          <div class="row"><button class="btn primary" type="submit">Vérifier et ajouter</button><span id="fleet-msg" class="small"></span></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-system" class="view hidden">
+      <div class="section-title"><h1>Système</h1></div>
+      <div class="card" data-panel="overview" data-label="Vue d'ensemble">
+          <h2>Ollama</h2>
+          <p id="sys-ollama" class="muted"></p>
+          <div class="row"><button class="btn" data-action="restart-ollama" type="button">Redémarrer Ollama</button></div>
+        </div>
+      <div class="card wide" id="pub-card" data-panel="api" data-label="Publication de l'API">
+          <h2>Publication de l'API Ollama</h2>
+          <p class="muted small">Sur le serveur lui-même (console, Open WebUI, scripts locaux), l'API reste accessible sans clé sur 127.0.0.1:11434. Cette carte règle l'accès depuis le réseau.</p>
+          <div id="pub-warn"></div>
+          <form id="pub-form" class="pool-form">
+            <label class="check"><input type="checkbox" name="enabled"> Publier l'API sur le réseau</label>
+            <div class="row">
+              <label>Protocole <select name="tls"><option value="1">HTTPS (recommandé)</option><option value="0">HTTP (en clair)</option></select></label>
+              <label>Port <input name="port" type="number" min="1024" max="65535" required></label>
+            </div>
+            <label class="check"><input type="checkbox" name="auth"> Exiger une clé d'API (en-tête Authorization: Bearer)</label>
+            <div id="pub-anon"><div class="small muted">Droits accordés sans clé</div><div id="pub-anon-perms" class="checks"></div></div>
+            <label>Réseaux autorisés (un par ligne, vide = tous)<textarea name="allow" rows="3" placeholder="10.0.0.0/8&#10;192.168.1.20"></textarea></label>
+            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="pub-msg" class="small"></span></div>
+          </form>
+          <div id="pub-urls" class="small"></div>
+          <h3 class="mt">Clés d'API</h3>
+          <div id="pub-keys"></div>
+          <form id="key-form" class="pool-form">
+            <h3>Nouvelle clé</h3>
+            <label>Nom de l'application ou du service<input name="name" maxlength="40" required placeholder="ex. Appli RH"></label>
+            <div><div class="small muted">Droits</div><div id="key-perms" class="checks"></div></div>
+            <div><div class="small muted">Modèles autorisés (aucun coché = tous)</div><div id="key-models" class="checks"></div></div>
+            <div><div class="small muted">Interdire</div><div id="key-deny" class="checks"></div></div>
+            <div class="row"><label>Requêtes simultanées au plus (0 = sans limite) <input name="max_concurrent" type="number" min="0" max="64" value="0"></label>
+              <label>Quota de jetons par jour (0 = sans limite) <input name="quota_day" type="number" min="0" value="0"></label>
+              <label>Quota de jetons par mois (0 = sans limite) <input name="quota_month" type="number" min="0" value="0"></label>
+              <label>Expire le (vide = jamais) <input name="expires" type="date"></label></div>
+            <div class="row"><label>Contexte maximal (jetons, 0 = sans plafond) <input name="max_ctx" type="number" min="0" max="2000000" value="0"></label>
+              <label>Réponse maximale (jetons, 0 = sans plafond) <input name="max_output" type="number" min="0" max="1000000" value="0"></label>
+              <label>Équipe (facultatif, pour répartir les coûts) <input name="team" maxlength="40" list="team-list" placeholder="ex. Ressources humaines"></label><datalist id="team-list"></datalist>
+              <label>Termes interdits pour cette clé (facultatif, séparés par des virgules) <input name="words" maxlength="600" placeholder="ex. salaire, projet orion"></label>
+              <label>Bases de documents autorisées (facultatif, vide = toutes) <input name="collections" maxlength="600" placeholder="ex. RH, Juridique"></label>
+              <label>Priorité dans la file d'attente <select name="priority"><option value="0">Critique (passe toujours en premier, places réservées)</option><option value="1">Haute (passe en premier)</option><option value="2" selected>Normale</option><option value="3">Basse (traitements de fond)</option></select></label>
+              <label>Modèle différent pour cette clé <select name="substitution"><option value="">Selon le réglage de la répartition</option><option value="strict">Jamais (exactement le modèle demandé)</option><option value="overflow">En cas de débordement</option><option value="always">Toujours</option></select></label>
+              <label class="check"><input type="checkbox" name="hedge"> Doubler les requêtes lentes : si le serveur choisi tarde à répondre, la même requête part aussi sur un autre serveur et la première réponse gagne (clés critiques)</label></div>
+            <p class="muted small">Au-delà du plafond, les requêtes d'un client attendent leur tour (jusqu'à 10 minutes). Au-delà d'un quota, elles sont refusées (erreur 429) jusqu'à la période suivante.</p>
+            <div class="row"><button class="btn primary" type="submit">Créer la clé</button><span id="key-msg" class="small"></span></div>
+          </form>
+        </div>
+      <div class="card" data-panel="api" data-label="API Ollama" id="prom-card">
+          <h2>Export Prometheus</h2>
+          <p class="muted small">Expose l'état du serveur (GPU, mémoire, requêtes, jetons, file d'attente, parc) au format Prometheus. L'accès se fait avec un jeton dédié en lecture seule, distinct des clés d'API et des comptes ; seule son empreinte est conservée.</p>
+          <div id="prom-state"></div>
+          <div class="row"><button id="prom-create" class="btn primary" type="button">Générer un jeton</button><button id="prom-revoke" class="btn danger hidden" type="button">Révoquer le jeton</button></div>
+        </div>
+      <div class="card" data-panel="central" data-label="Gestion centralisée">
+          <h2>Gestion centralisée</h2>
+          <p class="muted small">Autorisez une console OllamaBuntu principale à superviser ce serveur (état, charge, alertes) et à y lancer des actions de maintenance (redémarrer Ollama, rechercher et installer les correctifs de sécurité). Elle n'a accès ni aux comptes, ni aux réglages, ni aux conversations.</p>
+          <div id="fm-fp" class="small"></div>
+          <div id="fm-list"></div>
+          <div class="row"><input id="fm-name" maxlength="40" placeholder="Nom de la console principale" aria-label="Nom de la console principale"><button id="fm-add" class="btn primary" type="button">Autoriser une console principale</button><span id="fm-msg" class="small"></span></div>
+        </div>
+      <div class="card" data-panel="central" data-label="Gestion centralisée">
+          <h2>Mise en veille à distance et réveil réseau</h2>
+          <p class="muted small">Une console principale peut mettre ce serveur en veille quand il est inactif et le réveiller par le réseau (Wake-on-LAN) quand il y a du travail. Rien n'est possible sans votre autorisation ici. « Veille » garde la mémoire sous tension (réveil rapide) ; « Extinction » éteint complètement (le réveil dépend du BIOS).</p>
+          <div class="row"><label>Mise en veille demandée par la console principale<select id="pm-allow"><option value="">Refuser</option><option value="suspend">Autoriser la veille</option><option value="poweroff">Autoriser la veille et l'extinction</option></select></label><span id="pm-msg" class="small" aria-live="polite"></span></div>
+          <h3>Cartes réseau</h3>
+          <p id="pm-hint" class="muted small"></p>
+          <div id="pm-nics"></div>
+        </div>
+      <div class="card" data-panel="overview" data-label="Vue d'ensemble">
+          <h2>Maintenance</h2>
+          <p id="sys-update-note" class="small"></p>
+          <div class="row">
+            <button class="btn danger" data-power="reboot" type="button">Redémarrer le serveur</button>
+            <button class="btn danger" data-power="poweroff" type="button">Éteindre le serveur</button>
+          </div>
+        </div>
+      <div class="card wide" data-admin data-panel="alerts" data-label="Alertes">
+          <h2>Alertes</h2>
+          <p class="muted small">Prévient par webhook (Slack, Teams, Mattermost, ntfy...) et par e-mail quand un problème apparaît, puis quand il est résolu. Les alertes actives restent affichées dans le tableau de bord.</p>
+          <div id="al-active"></div>
+          <form id="al-form" class="pool-form">
+            <label class="check"><input type="checkbox" name="enabled"> Envoyer les notifications</label>
+            <label>Adresse du webhook (reçoit un message JSON) <input name="webhook" maxlength="500" placeholder="https://..." autocomplete="off"></label>
+            <div class="row"><label>Serveur SMTP <input name="smtp_host" maxlength="200" placeholder="smtp.exemple.fr" autocomplete="off"></label><label>Port <input name="smtp_port" type="number" min="1" max="65535" value="587"></label>
+              <label class="check"><input type="checkbox" name="smtp_starttls" checked> STARTTLS</label></div>
+            <div class="row"><label>Identifiant SMTP <input name="smtp_user" maxlength="200" autocomplete="off"></label><label>Mot de passe SMTP <input name="smtp_password" type="password" autocomplete="new-password" placeholder="Aucun mot de passe enregistré"></label></div>
+            <div class="row"><label>Expéditeur <input name="smtp_from" maxlength="200" placeholder="ollama@exemple.fr"></label><label>Destinataires (un par ligne) <textarea name="smtp_to" rows="2" placeholder="admin@exemple.fr"></textarea></label></div>
+            <div><div class="small muted">Événements surveillés</div><div id="al-events" class="checks"></div></div>
+            <div class="row"><label>Disque plein à partir de (%) <input name="disk_pct" type="number" min="50" max="99"></label><label>GPU chaud à partir de (°C) <input name="gpu_temp" type="number" min="50" max="120"></label>
+              <label>Débit minimal (jetons/s, 0 = désactivé) <input name="tps_min" type="number" min="0" max="10000"></label></div>
+            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="al-test" class="btn" type="button">Envoyer un message de test</button><span id="al-msg" class="small"></span></div>
+          </form>
+        </div>
+      <div class="card" data-admin data-panel="backup" data-label="Sauvegarde de la configuration">
+          <h2>Sauvegarde de la configuration</h2>
+          <p class="muted small">Exporte comptes, clés d'API, politique d'usage de l'IA, parc de serveurs, alertes, règles et réglages d'Ollama dans un fichier chiffré par une phrase secrète. Les modèles, les certificats et les réglages de GPU n'en font pas partie.</p>
+          <form id="bk-export" class="pool-form"><label>Phrase secrète (12 caractères au moins) <input name="passphrase" type="password" minlength="12" autocomplete="new-password" required></label>
+            <div class="row"><button class="btn primary" type="submit">Exporter la configuration</button><span id="bk-msg" class="small"></span></div></form>
+          <form id="bk-import" class="pool-form"><h3>Restaurer</h3>
+            <label>Fichier de sauvegarde (.obbk) <input name="file" type="file" accept=".obbk" required></label>
+            <label>Phrase secrète <input name="passphrase" type="password" autocomplete="off" required></label>
+            <div class="row"><button class="btn" type="submit">Restaurer la configuration</button><span id="bk-import-msg" class="small"></span></div></form>
+        </div>
+      <div class="card wide" data-admin data-panel="report" data-label="Rapport">
+          <h2>Rapport hebdomadaire par e-mail</h2>
+          <p class="muted small">Une synthèse de la semaine (usage, débit, incidents, état du matériel, clés qui expirent, modèles inutilisés) envoyée aux destinataires configurés dans l'onglet Alertes.</p>
+          <p id="rp-warn" class="error small hidden">Aucun serveur SMTP ni destinataire : renseignez-les d'abord dans l'onglet <a href="#system/alerts">Alertes</a>.</p>
+          <form id="rp-form" class="pool-form">
+            <label class="check"><input type="checkbox" name="enabled"> Envoyer le rapport chaque semaine</label>
+            <div class="row"><label>Jour <select name="day"><option value="0">lundi</option><option value="1">mardi</option><option value="2">mercredi</option><option value="3">jeudi</option><option value="4">vendredi</option><option value="5">samedi</option><option value="6">dimanche</option></select></label>
+              <label>À partir de <select name="hour" id="rp-hour"></select></label></div>
+            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="rp-test" class="btn" type="button">Envoyer un essai maintenant</button><span id="rp-msg" class="small" aria-live="polite"></span></div>
+          </form>
+          <h3>Aperçu de la semaine</h3>
+          <pre id="rp-preview" class="example"></pre>
+        </div>
+      <div class="card wide" data-admin data-panel="audit" data-label="Audit">
+          <div class="card-head"><h2>Journal d'audit</h2><div class="row"><button id="au-export" class="btn" type="button">Exporter en CSV</button><button id="au-clear" class="btn danger" type="button">Effacer</button></div></div>
+          <p class="muted small">Qui a modifié quoi, depuis quelle adresse, avec quel résultat. Les mots de passe, jetons et clés ne sont jamais enregistrés. Les consultations et les conversations de test ne sont pas journalisées.</p>
+          <div class="settings-row">
+            <label>Recherche <input id="au-q" type="search" placeholder="Action, détail, adresse..." aria-label="Rechercher dans l'audit"></label>
+            <label>Utilisateur <select id="au-user"><option value="">Tous</option></select></label>
+            <label>Résultat <select id="au-status"><option value="">Tous</option><option value="ok">Réussies</option><option value="error">Refusées ou en erreur</option></select></label>
+            <span id="au-count" class="small muted" aria-live="polite"></span>
+          </div>
+          <div id="au-table"></div>
+        </div>
+      <div class="card" data-panel="appliance" data-label="Appliance">
+          <h2>Mise à jour depuis Internet</h2>
+          <p class="muted small">Cherche les versions d'OllamaBuntu publiées sur GitHub, vérifie leur signature, puis met l'appliance à jour sans passer par l'ISO. Comptes, réglages, modèles et données sont conservés. Rien n'est contacté tant que vous ne cliquez pas sur « Rechercher une mise à jour », sauf si la vérification automatique est activée.</p>
+          <div id="ou-state"></div>
+          <div id="ou-notes" class="small"></div>
+          <div class="row">
+            <button id="ou-check" class="btn" type="button">Rechercher une mise à jour</button>
+            <button id="ou-apply" class="btn primary hidden" type="button">Mettre à jour</button>
+            <span id="ou-msg" class="small"></span>
+          </div>
+          <details class="fold mt">
+            <summary>Réglages de la mise à jour en ligne</summary>
+            <form id="ou-form" class="pool-form">
+              <label class="check"><input type="checkbox" name="auto_check"> Rechercher automatiquement une nouvelle version chaque jour</label>
+              <label>Dépôt GitHub <input name="repo" maxlength="201" required placeholder="propriétaire/dépôt" autocomplete="off"></label>
+              <label>Versions proposées <select name="channel"><option value="stable">Versions stables</option><option value="preview">Versions stables et préversions</option></select></label>
+              <label>Jeton d'accès en lecture (dépôt privé seulement) <input name="token" type="password" autocomplete="new-password" placeholder="Aucun jeton enregistré"></label>
+              <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button id="ou-token-clear" class="btn" type="button">Retirer le jeton</button><span id="ou-cfg-msg" class="small"></span></div>
+            </form>
+            <p class="muted small">Le jeton n'est envoyé qu'à api.github.com, jamais affiché ensuite, et conservé dans un fichier réservé à root.</p>
+          </details>
+          <details class="fold mt" id="rb-fold">
+            <summary>Revenir à une version précédente</summary>
+            <p class="muted small">Avant chaque mise à jour, les fichiers de l'appliance sont sauvegardés. Le retour restaure la console, le routeur et les scripts de la version choisie ; comptes, réglages d'Ollama et modèles sont conservés, ainsi que le programme Ollama installé. L'état actuel est sauvegardé d'abord : le retour est lui-même annulable.</p>
+            <div id="rb-list"></div>
+          </details>
+        </div>
+      <div class="card" data-panel="appliance" data-label="Appliance"><h2>À propos</h2><dl id="about" class="kv"></dl>
+          <h2 class="mt">Mise à jour depuis un CD/ISO ou une clé USB</h2>
+          <p class="muted small">Connectez une ISO OllamaBuntu plus récente au serveur : lecteur virtuel (VMware, iDRAC, iLO...), clé USB écrite avec l'ISO (Rufus en mode DD, balenaEtcher) ou clé USB contenant le fichier .iso. La version la plus récente trouvée est appliquée ; comptes, réglages, modèles et données sont conservés. Vous pouvez aussi démarrer le serveur sur la clé et choisir « Mettre à jour ».</p>
+          <div class="row"><button id="appliance-update" class="btn primary" type="button">Mettre à jour depuis le CD/ISO ou la clé USB</button></div>
+          <div id="update-history" class="small muted"></div>
+        </div>
+      <div class="card" data-panel="updates" data-label="Mises à jour">
+        <div class="section-title"><h2>Mises à jour du système</h2>
+          <div class="row">
+            <button class="btn" data-job="apt-refresh" type="button">Rechercher maintenant</button>
+            <button class="btn primary" data-job="update-security" type="button">Installer les mises à jour de sécurité</button>
+            <button class="btn" data-job="update-os" type="button">Tout mettre à jour</button>
+          </div></div>
+        <div id="updates"><p class="muted">Analyse en cours...</p></div>
+      </div>
+    </section>
+
+    <section id="view-security" class="view hidden">
+      <div class="section-title"><h1>Sécurité</h1><button id="sec-refresh" class="btn" type="button">Actualiser</button></div>
+      <div class="card" data-panel="policy" data-label="Usages de l'IA">
+        <h2>Usages de l'IA</h2>
+        <p class="muted small">Ce que l'IA peut faire et atteindre. Ollama génère du texte et des embeddings, et analyse les images ou vidéos fournies (modèles de vision) ; il ne génère ni images ni vidéos. Ces règles sont aussi appliquées par le routeur, quel que soit le client.</p>
+        <form id="pol-form" class="pool-form">
+          <label class="check"><input type="checkbox" name="cloud"> Fonctions cloud d'Ollama : modèles « :cloud » exécutés chez Ollama et recherche web via ollama.com (les données quittent le serveur)</label>
+          <label class="check"><input type="checkbox" name="ollama_internet"> Ollama peut accéder à Internet (sinon : seuls les téléchargements de modèles lancés depuis cette console, le temps du téléchargement)</label>
+          <div id="pol-webui"><div class="small muted">Open WebUI : fonctions autorisées</div><div id="pol-webui-list" class="checks col"></div>
+            <label class="check"><input type="checkbox" name="webui_locked"> Verrouiller : les administrateurs d'Open WebUI ne peuvent pas modifier ces réglages</label></div>
+          <div class="row"><button class="btn primary" type="submit">Appliquer</button><span id="pol-msg" class="small"></span></div>
+        </form>
+      </div>
+      <div class="card" data-panel="audit" data-label="Contrôles">
+        <h2>Contrôles de durcissement</h2>
+        <p class="muted small">État lu sur le système en fonctionnement.</p>
+        <div id="sec-audit"></div>
+        <div class="row"><button id="sec-install" class="btn primary hidden" data-job="install-security" type="button">Installer les paquets de sécurité</button></div>
+      </div>
+      <div class="card" data-panel="fw" data-label="Pare-feu">
+          <h2>Pare-feu</h2>
+          <div id="fw-state"></div>
+          <div id="fw-ports"></div>
+          <form id="fw-form" class="pool-form">
+            <label>Réseaux d'administration autorisés (SSH et console), un par ligne, vide = tous<textarea name="admin" rows="3" placeholder="10.0.0.0/8&#10;192.168.1.20"></textarea></label>
+            <label class="check"><input type="checkbox" name="log"> Journaliser les connexions refusées (débit limité)</label>
+            <label class="check"><input type="checkbox" name="enabled"> Pare-feu actif</label>
+            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="fw-msg" class="small"></span></div>
+          </form>
+          <p class="muted small">En cas de perte d'accès : menu console du serveur, « Pare-feu : autoriser l'administration depuis tous les réseaux ».</p>
+        </div>
+      <div class="card" data-panel="uu" data-label="Mises à jour automatiques">
+          <h2>Mises à jour de sécurité automatiques</h2>
+          <form id="uu-form" class="pool-form">
+            <label class="check"><input type="checkbox" name="enabled"> Installer automatiquement les correctifs de sécurité Ubuntu</label>
+            <label>Chaque jour vers <input type="time" name="time" required></label>
+            <label class="check"><input type="checkbox" name="reboot"> Redémarrer automatiquement si un correctif l'exige (noyau...)</label>
+            <label>Heure du redémarrage <input type="time" name="reboot_time" required></label>
+            <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="uu-msg" class="small"></span></div>
+          </form>
+          <div id="uu-info" class="small muted"></div>
+          <pre id="uu-log" class="log small"></pre>
+        </div>
+    </section>
+
+    <section id="view-users" class="view hidden">
+      <div class="section-title"><h1>Utilisateurs</h1></div>
+      <div class="card" data-panel="new" data-label="Nouveau compte">
+        <h2>Nouveau compte</h2>
+        <form id="user-form" class="user-form" autocomplete="off">
+          <label>Identifiant<input name="user" required pattern="[a-z][a-z0-9_\-]{0,31}" placeholder="ex. jdupont"></label>
+          <label>Mot de passe<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+          <label>Confirmation<input name="confirm" type="password" minlength="8" required autocomplete="new-password"></label>
+          <label>Rôle<select name="role"><option value="utilisateur">Utilisateur (chat et modèles)</option><option value="admin">Administrateur (tout)</option></select></label>
+          <label class="check"><input type="checkbox" name="linux"> Compte Linux (console + SSH ; sudo pour un administrateur)</label>
+          <div class="row"><button class="btn primary" type="submit">Créer le compte</button><span id="user-msg" class="small"></span></div>
+        </form>
+      </div>
+      <div class="card" data-panel="list" data-label="Comptes"><h2>Comptes</h2><div id="users-table"></div></div>
+      <div class="card" data-panel="sso" data-label="Connexion unique (SSO)">
+        <h2>Connexion unique (SSO)</h2>
+        <p class="muted small">Laissez vos collaborateurs se connecter avec leur compte d'entreprise : OpenID Connect (Microsoft Entra ID, Keycloak, Google Workspace, Okta...) et/ou annuaire LDAP / Active Directory. Le rôle vient des groupes du fournisseur ; le compte « admin » local reste utilisable en secours. Les comptes créés ainsi n'ont pas de mot de passe local.</p>
+        <form id="sso-form" class="sso-form" autocomplete="off">
+          <fieldset>
+            <legend>OpenID Connect</legend>
+            <label class="check"><input type="checkbox" name="oidc_enabled"> Activer le bouton de connexion unique</label>
+            <div class="user-form">
+              <label>Nom du bouton<input name="oidc_name" maxlength="30" placeholder="ex. Entreprise"></label>
+              <label>Émetteur (issuer)<input name="oidc_issuer" placeholder="https://login.exemple.fr/realms/corp"></label>
+              <label>Identifiant client<input name="oidc_client_id"></label>
+              <label>Secret client<input name="oidc_client_secret" type="password" autocomplete="new-password"></label>
+              <label>Scopes<input name="oidc_scopes"></label>
+              <label>Revendication des groupes<input name="oidc_groups_claim"></label>
+              <label>Adresse publique de la console<input name="oidc_redirect_base" placeholder="https://ollama.exemple.fr"></label>
+            </div>
+            <p class="muted small">Adresse de retour à déclarer chez le fournisseur : <code id="sso-redirect">-</code></p>
+            <label>Certificat de l'autorité (PEM, facultatif, si le fournisseur utilise une autorité interne)<textarea name="oidc_ca_pem" rows="3" spellcheck="false"></textarea></label>
+          </fieldset>
+          <fieldset>
+            <legend>Annuaire LDAP / Active Directory</legend>
+            <label class="check"><input type="checkbox" name="ldap_enabled"> Accepter les identifiants de l'annuaire dans le formulaire de connexion</label>
+            <div class="user-form">
+              <label>Serveur<input name="ldap_host" placeholder="ad.exemple.fr"></label>
+              <label>Port<input name="ldap_port" type="number" min="1" max="65535"></label>
+              <label>Chiffrement<select name="ldap_tls"><option value="ldaps">LDAPS (recommandé)</option><option value="starttls">StartTLS</option><option value="none">Aucun (déconseillé)</option></select></label>
+              <label>Compte de service (DN)<input name="ldap_bind_dn" placeholder="CN=svc-ollama,DC=example,DC=com"></label>
+              <label>Mot de passe du compte de service<input name="ldap_bind_password" type="password" autocomplete="new-password"></label>
+              <label>Base de recherche (DN)<input name="ldap_base_dn" placeholder="DC=example,DC=com"></label>
+              <label>Filtre de l'utilisateur<input name="ldap_user_filter" placeholder="(sAMAccountName={user})"></label>
+              <label>Attribut des groupes<input name="ldap_group_attr" placeholder="memberOf"></label>
+              <label>Base des groupes (facultatif)<input name="ldap_group_base"></label>
+              <label>Filtre des groupes (facultatif)<input name="ldap_group_filter" placeholder="(member={dn})"></label>
+            </div>
+            <label>Certificat de l'autorité (PEM, facultatif)<textarea name="ldap_ca_pem" rows="3" spellcheck="false"></textarea></label>
+          </fieldset>
+          <fieldset>
+            <legend>Rôles</legend>
+            <p class="muted small">Chaque connexion recalcule le rôle d'après les groupes du fournisseur (le nom du groupe ou le DN complet). Si plusieurs groupes correspondent, le rôle le plus élevé l'emporte.</p>
+            <div id="sso-roles"></div>
+            <div class="row"><button id="sso-role-add" class="btn sm" type="button">Ajouter un groupe</button>
+              <label>Autres personnes<select name="default_role"><option value="">Refuser la connexion</option><option value="utilisateur">Accepter comme utilisateur</option></select></label></div>
+          </fieldset>
+          <div class="row"><button class="btn primary" type="submit">Enregistrer</button><span id="sso-msg" class="small" aria-live="polite"></span></div>
+        </form>
+        <h3>Essayer la configuration</h3>
+        <p class="muted small">Enregistrez d'abord. L'essai OpenID Connect lit la découverte et les clés du fournisseur ; l'essai LDAP se connecte avec le compte de service et, si vous indiquez un compte, vérifie ses groupes et le rôle obtenu. Le mot de passe saisi n'est ni enregistré ni consigné.</p>
+        <form id="sso-test-form" class="sso-form" autocomplete="off">
+          <div class="row">
+            <button id="sso-test-oidc" class="btn" type="button">Tester OpenID Connect</button>
+            <label>Compte d'essai<input name="user" autocomplete="off" placeholder="facultatif"></label>
+            <label>Mot de passe<input name="password" type="password" autocomplete="new-password" placeholder="facultatif"></label>
+            <button id="sso-test-ldap" class="btn" type="button">Tester l'annuaire</button>
+          </div>
+        </form>
+        <div id="sso-test-out" class="small" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="view-account" class="view hidden">
+      <div class="section-title"><h1>Mon compte</h1></div>
+      <div class="grid">
+        <div class="card">
+          <h2>Changer mon mot de passe</h2>
+          <form id="pw-form">
+            <label>Mot de passe actuel<input type="password" name="current" autocomplete="current-password" required></label>
+            <label>Nouveau mot de passe<input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
+            <label>Confirmation<input type="password" name="confirm" autocomplete="new-password" minlength="8" required></label>
+            <button class="btn primary" type="submit">Changer le mot de passe</button>
+            <p id="pw-msg" class="small"></p>
+          </form>
+        </div>
+        <div class="card"><h2>Session</h2><dl id="account-info" class="kv"></dl></div>
+      </div>
+    </section>
+
+    <section id="view-about" class="view hidden">
+      <div class="section-title"><h1>À propos</h1><span id="about-version" class="muted"></span></div>
+      <div class="card">
+        <h2>Logiciels libres utilisés</h2>
+        <p class="muted small">OllamaBuntu assemble et configure les projets open source suivants, sans les modifier. Merci à leurs auteurs et contributeurs.</p>
+        <div id="credits"></div>
+      </div>
+    </section>
+
     <div id="job-card" class="card hidden">
       <div class="section-title"><h2 id="job-title">Tâche</h2><button id="job-close" class="btn" type="button">Masquer</button></div>
       <div id="job-queue"></div>
       <pre id="job-log" class="log"></pre>
     </div>
   </main>
+  </div>
 </div>
 
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">

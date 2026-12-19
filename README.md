@@ -17,6 +17,22 @@ Un seul point d'entrée construit l'ISO : `build.sh` (Linux, macOS, WSL2) ou `bu
 
 Captures de démarrage obtenues sous QEMU (BIOS et UEFI) : `docs/assets/captures/`.
 
+| Console web : tableau de bord | Performance > Optimisation | Un écran par moteur (ici Ollama) |
+|---|---|---|
+| ![](docs/assets/captures/12-console-tableau-de-bord.png) | ![](docs/assets/captures/13-console-optimisation.png) | ![](docs/assets/captures/14-console-moteur-ollama.png) |
+
+Captures de la console prises sur le banc visuel (`tools/visuel/`) : la vraie console devant un matériel simulé (Radeon RX 7800 XT 16 Go, 16 Go de
+mémoire système) et des données d'essai synthétiques. Les débits affichés ne sont donc pas des mesures.
+
+## Console web
+
+Cinq menus : **Pilotage** (tableau de bord, activité, serveurs), **Performance** (optimisation, un écran par moteur : Ollama, llama.cpp, Strata ;
+matériel ; mesures), **Modèles**, **Applications** (chat, Open WebUI, documents) et **Administration**. Un **mode expert** affiche les réglages avancés.
+
+**Performance > Optimisation** répond à une question : quel est le meilleur débit que ce serveur peut donner, et que manque-t-il pour l'atteindre ?
+Un score, le matériel détecté et sa stratégie, la liste des actions classées par effet (à faire, en place, en option, limites du matériel), et pour chaque
+modèle le moteur le plus rapide sur cette machine avec l'écart entre débit estimé et débit mesuré. Détails : `docs/EXPLOITATION.md`.
+
 ## Démarrage rapide
 
 ```sh
@@ -68,7 +84,7 @@ Clé USB : Rufus en mode « DD », balenaEtcher ou `dd`. VM : monter l'ISO comme
 
 ## Strata d'abord
 
-Le profil « Strata d'abord » (console > Modèles > Strata) confie le modèle Qwen3 des applications à [Strata](https://github.com/Niko1221/Strata) :
+Le profil « Strata d'abord » (console > Performance > Strata) confie le modèle Qwen3 des applications à [Strata](https://github.com/Niko1221/Strata) :
 les experts les plus utilisés restent sur la carte, et une copie de tous les experts est gardée en mémoire système (17,5 Gio pour UD-Q4_K_XL :
 **32 Go de RAM recommandés** ; sur 16 Go le chargement ne se termine pas, mesuré sur une RX 7800 XT). Ollama passe en annexe sur le processeur
 pour les petits modèles. La console calcule le plan mémoire avant d'activer quoi que ce soit et refuse une machine non viable ; détails dans
@@ -94,6 +110,7 @@ src/
   installer/            late.sh (fin d'installation), update.sh (mise à jour), autoinstall-update.yaml
 tools/i18n/             sources du catalogue de traduction anglais (le français est la langue source)
 tools/release/          new-release.sh : crée le tag de version qui déclenche la publication (GitHub Actions)
+tools/visuel/           banc visuel : la console devant un matériel simulé, et ses captures à 1440 px et à 390 px
 .github/workflows/      ci.yml (contrôles à chaque envoi), release.yml (archive signée publiée dans une release)
 tests/                  unit/ (portable) et bench/ (banc de l'auteur) ; voir tests/README.md
 docs/                   ARCHITECTURE.md, CHIFFREMENT.md
@@ -108,6 +125,7 @@ docs/                   ARCHITECTURE.md, CHIFFREMENT.md
   à variables `{1}`…), puis `make i18n`. `make i18n-check` vérifie que le catalogue est à jour. Un même catalogue sert la console web,
   l'assistant, le menu console, la bannière, le menu de démarrage et les messages de construction.
 - **Vérifier** : `make lint` (shellcheck), `make test` (tests portables) et `make test-ui` (console web, jsdom requis).
+  Après un changement visuel : `python3 tools/visuel/banc.py` puis `make captures` (Playwright requis) et regarder les images.
 - **Publier une version** pour la mise à jour en ligne : `tools/release/new-release.sh "notes"` (voir `docs/MISE-A-JOUR-EN-LIGNE.md`).
 
 ## Sécurité

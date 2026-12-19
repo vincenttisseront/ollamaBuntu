@@ -273,7 +273,7 @@ def launch_args(profile, the_plan):
 
 def env_text(profile, the_plan):
     """Contenu de /etc/ollamabuntu/strata.env, lu par le service (strata-serve.sh)."""
-    return ("# Profil « Strata d'abord » : écrit par la console d'administration (Modèles > Strata). Ne pas modifier à la main.\n"
+    return ("# Profil « Strata d'abord » : écrit par la console d'administration (Performance > Strata). Ne pas modifier à la main.\n"
             "# Plan : %s, mode %s, experts %s Gio sur la carte / %s Gio en mémoire système / %s Gio lus sur le disque\n"
             "STRATA_ARGS=\"%s\"\nSTRATA_DATA_DIR=%s\nSTRATA_PORT=%d\n") % (
         the_plan["label"], the_plan["mode"], fmt(the_plan["experts"]["vram"]), fmt(the_plan["experts"]["ram"]), fmt(the_plan["experts"]["disk"]),
@@ -283,7 +283,7 @@ def env_text(profile, the_plan):
 def ollama_env_text():
     """Ollama en annexe du profil : la carte est réservée à Strata. Un identifiant de carte invalide (-1) force le calcul sur le processeur
     (documentation d'Ollama) ; un seul modèle à la fois, une requête à la fois, déchargé vite."""
-    return ("# Profil « Strata d'abord » (console > Modèles > Strata) : Ollama sert les petits modèles sur le processeur.\n"
+    return ("# Profil « Strata d'abord » (console > Performance > Strata) : Ollama sert les petits modèles sur le processeur.\n"
             "HIP_VISIBLE_DEVICES=-1\nROCR_VISIBLE_DEVICES=-1\nCUDA_VISIBLE_DEVICES=-1\nGGML_VK_VISIBLE_DEVICES=-1\n"
             "OLLAMA_MAX_LOADED_MODELS=1\nOLLAMA_NUM_PARALLEL=1\nOLLAMA_KEEP_ALIVE=5m\n")
 
@@ -292,7 +292,7 @@ def ollama_dropin_text(profile):
     p = profile_clean({}, profile)
     # Lu après le fichier principal : ces valeurs l'emportent. MemoryMax (et non MemoryHigh) : la limite ne ralentit pas le cache de pages
     # dont Strata a besoin pour lire les experts sur le disque (docs/AMD_HIP.md de Strata).
-    return ("# Profil « Strata d'abord » (console > Modèles > Strata)\n[Service]\nEnvironmentFile=-%s\nMemoryMax=%dM\n") % (OLLAMA_ENV, int(p["ollama_cap"] * 1024))
+    return ("# Profil « Strata d'abord » (console > Performance > Strata)\n[Service]\nEnvironmentFile=-%s\nMemoryMax=%dM\n") % (OLLAMA_ENV, int(p["ollama_cap"] * 1024))
 
 
 def engine_entry(profile, cur=None):

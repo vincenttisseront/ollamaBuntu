@@ -4,8 +4,8 @@ E = {
 "cible non prise en charge par ROCm": "target not supported by ROCm", "Vulkan est installé.": "Vulkan is installed.",
 "Le compte ollama n'a pas accès au périphérique ROCm (/dev/kfd, groupe render) : appliquez la mise à jour de l'appliance, puis redémarrez le serveur.":
   "The ollama account cannot access the ROCm device (/dev/kfd, render group): apply the appliance update, then restart the server.",
-">>> Les GPU AMD sont réglés automatiquement à chaque démarrage d'Ollama (détail par carte dans l'onglet GPU).":
-  ">>> AMD GPUs are tuned automatically each time Ollama starts (details per card in the GPU tab).",
+">>> Les GPU AMD sont réglés automatiquement à chaque démarrage d'Ollama (détail par carte dans l'écran Matériel).":
+  ">>> AMD GPUs are tuned automatically each time Ollama starts (details per card in the Hardware screen).",
 }
 P = [
 (r"Prise en charge native par le module ROCm \((\S+)\) : aucun contournement nécessaire\.", "Natively supported by the ROCm module ({1}): no workaround needed."),

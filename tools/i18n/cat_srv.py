@@ -34,7 +34,7 @@ E = {
 "Ce nom est réservé à un compte système.": "This name is reserved for a system account.", "Vous ne pouvez pas supprimer votre propre compte.": "You cannot delete your own account.",
 "Impossible : il doit rester au moins un administrateur.": "Not possible: at least one administrator must remain.", "port invalide": "invalid port",
 "Accélérateur non géré automatiquement par OllamaBuntu.": "Accelerator not handled automatically by OllamaBuntu.",
-"Pilote prêt mais carte non utilisée par Ollama : redémarrez Ollama, sinon consultez Journaux > Ollama.": "Driver ready but card not used by Ollama: restart Ollama, otherwise see Logs > Ollama.",
+"Pilote prêt mais carte non utilisée par Ollama : redémarrez Ollama, sinon consultez Activité > Journaux système > Ollama.": "Driver ready but card not used by Ollama: restart Ollama, otherwise see Activity > System logs > Ollama.",
 "message invalide": "invalid message", "Mot de passe actuel incorrect.": "Current password incorrect.", "Vous ne pouvez pas modifier votre propre rôle.": "You cannot change your own role.",
 "Carte non reconnue par ROCm : essayez HSA_OVERRIDE_GFX_VERSION (paramètres avancés) ou Vulkan.": "Card not recognised by ROCm: try HSA_OVERRIDE_GFX_VERSION (advanced settings) or Vulkan.",
 "tâche inconnue": "unknown task", "nom de modèle invalide": "invalid model name", "échec": "failed", "Redémarrez le serveur pour l'activer.": "Restart the server to activate it.",
@@ -48,8 +48,8 @@ E = {
 ">>> Déjà à jour (même version).": ">>> Already up to date (same version).", ">>> ERREUR : aucun pilote NVIDIA n'a été installé.": ">>> ERROR: no NVIDIA driver was installed.",
 ">>> GPU vus par Vulkan :": ">>> GPUs seen by Vulkan:", ">>> Pilotes recommandés :": ">>> Recommended drivers:", ">>> Redémarrage nécessaire pour terminer la mise à jour.": ">>> Restart required to complete the update.",
 ">>> Redémarrage nécessaire pour terminer.": ">>> Restart required to complete.", ">>> Redémarrez le serveur pour le charger (bouton dans Système ou ci-dessous).": ">>> Restart the server to load it (button in System or below).",
-">>> Supports OllamaBuntu trouvés :": ">>> OllamaBuntu media found:", ">>> Vulkan activé. L'onglet GPU indique si Ollama utilise la carte.": ">>> Vulkan enabled. The GPU tab shows whether Ollama uses the card.",
-">>> Module ROCm installé. L'onglet GPU indique si Ollama utilise la carte.": ">>> ROCm module installed. The GPU tab shows whether Ollama uses the card.",
+">>> Supports OllamaBuntu trouvés :": ">>> OllamaBuntu media found:", ">>> Vulkan activé. L'écran Matériel indique si Ollama utilise la carte.": ">>> Vulkan enabled. The Hardware screen shows whether Ollama uses the card.",
+">>> Module ROCm installé. L'écran Matériel indique si Ollama utilise la carte.": ">>> ROCm module installed. The Hardware screen shows whether Ollama uses the card.",
 ">>> Carte non reconnue ? Essayez HSA_OVERRIDE_GFX_VERSION (paramètres avancés) ou Vulkan.": ">>> Card not recognised? Try HSA_OVERRIDE_GFX_VERSION (advanced settings) or Vulkan.",
 ">>> Paquets de sécurité installés : le pare-feu et les mises à jour automatiques sont actifs.": ">>> Security packages installed: the firewall and automatic updates are active.",
 ">>> Mise à jour automatique annulée (retour en arrière : lancez la commande à la main).": ">>> Automatic update cancelled (rollback: run the command manually).",
@@ -64,7 +64,7 @@ E = {
 "Mise à jour terminée.": "Update complete.", "Modèles embarqués dans l'ISO : ajout / mise à jour (les autres modèles sont conservés)": "Models bundled in the ISO: adding / updating (other models are kept)",
 "Open WebUI est prêt : https://<adresse-du-serveur>:8443/": "Open WebUI is ready: https://<server-address>:8443/", "Open WebUI et toutes ses données ont été supprimés.": "Open WebUI and all its data have been removed.",
 "Open WebUI répond.": "Open WebUI is responding.", "Politique appliquée.": "Policy applied.", "Redémarrage des services": "Restarting services", "Sauvegarde des fichiers de l'appliance": "Backing up the appliance files",
-"module ROCm retiré (lié à l'ancienne version) : réinstallez-le depuis l'onglet GPU": "ROCm module removed (tied to the old version): reinstall it from the GPU tab",
+"module ROCm retiré (lié à l'ancienne version) : réinstallez-le depuis l'écran Matériel": "ROCm module removed (tied to the old version): reinstall it from the Hardware screen",
 }
 P = [
 (r"Pilote NVIDIA (\S+) chargé\.", "NVIDIA driver {1} loaded."), (r"Pilote NVIDIA (\S+) installé mais pas chargé\.", "NVIDIA driver {1} installed but not loaded."),

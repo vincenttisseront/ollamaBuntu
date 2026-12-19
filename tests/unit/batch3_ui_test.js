@@ -114,24 +114,45 @@ const $$e_tabs = (win, v) => [...win.document.querySelectorAll('#view-' + v + ' 
   const w = make();
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
   ok(await until(() => !$('#app').classList.contains('hidden')), 'console affichée');
-  const go = async (h, cond, ms) => { w.location.hash = h; return until(cond, ms); };
+  const go = async (h, cond, ms) => { w.location.hash = h; await sleep(40); return until(cond, ms); };   // l'écran change d'abord (hashchange), puis la condition est attendue
 
   // --- navigation
-  ok($$('#nav a').some((a) => a.getAttribute('href') === '#perf' && a.textContent === 'Performance'), 'menu : écran Performance');
-  ok(w.document.querySelector('#view-perf > .subtabs') && [...$$('#view-perf > .subtabs a')].map((a) => a.dataset.key).join() === 'bench,profiles,warmup,predict,guard,autobench,kv,parallel,cache,tune,aclog', 'Performance : 11 onglets dans l\'ordre');
-  ok([...$$('#view-gpu > .subtabs a')].map((a) => a.dataset.key).join() === 'cards,availability,placement,advanced' && [...$$('#view-system > .subtabs a')].map((a) => a.dataset.key).join().includes('alerts,report,hardware,audit,backup') && [...$$('#view-models > .subtabs a')].map((a) => a.dataset.key).includes('disk'), 'onglets Disponibilité, Rapport, Matériel, Audit et Espace disque');
+  ok($$('#nav-performance a').map((a) => a.getAttribute('href') + '=' + a.textContent).join() === '#optimize=Optimisation,#ollama=Ollama,#llamacpp=llama.cpp,#strata=Strata,#gpu=Matériel,#perf=Mesures', 'menu Performance : Optimisation, un écran par moteur, Matériel, Mesures');
+  ok(w.document.querySelector('#view-perf > .subtabs') && [...$$('#view-perf > .subtabs a')].map((a) => a.dataset.key).join() === 'bench,autobench,guard,tune,cache,aclog', 'Mesures : 6 onglets dans l\'ordre');
+  ok([...$$('#view-gpu > .subtabs a')].map((a) => a.dataset.key).join() === 'cards,availability,health' && [...$$('#view-system > .subtabs a')].map((a) => a.dataset.key).join().includes('alerts,report,audit,backup') && [...$$('#view-models > .subtabs a')].map((a) => a.dataset.key).includes('disk'), 'onglets Disponibilité, Santé du matériel, Rapport, Audit et Espace disque');
 
-  // --- menu : une seule ligne, les écrans rares sont dans « Plus »
-  ok($$('#nav > a').length === 6 && $$('#nav-more-list a').map((a) => a.getAttribute('href')).join() === '#fleet,#logs,#security,#webui,#users,#rag,#lab,#about', 'menu : 6 entrées directes, 8 écrans dans « Plus »');
-  ok($('#nav-more-list').classList.contains('hidden') && $('#nav-more-btn').getAttribute('aria-expanded') === 'false', '« Plus » fermé au départ');
-  $('#nav-more-btn').click();
-  ok(!$('#nav-more-list').classList.contains('hidden') && $('#nav-more-btn').getAttribute('aria-expanded') === 'true', '« Plus » s\'ouvre au clic');
+  // --- barre latérale : cinq menus, celui de l'écran affiché est ouvert
+  const groups = () => $$('#nav .nav-group'), headOf = (g) => g.querySelector('.nav-head');
+  ok(groups().map((g) => headOf(g).textContent).join() === 'Pilotage,Performance,Modèles,Applications,Administration' && $$('#nav a').length === 18, 'barre latérale : cinq menus, 18 écrans');
+  ok(groups().filter((g) => g.classList.contains('open')).map((g) => g.dataset.menu).join() === 'pilotage' && headOf(groups()[0]).getAttribute('aria-expanded') === 'true' && headOf(groups()[4]).getAttribute('aria-expanded') === 'false'
+    && $('#nav a[href="#dashboard"]').getAttribute('aria-current') === 'page', 'au départ : menu Pilotage ouvert, Tableau de bord marqué comme page courante');
+  headOf(groups()[4]).click();
+  ok(groups()[4].classList.contains('open') && headOf(groups()[4]).getAttribute('aria-expanded') === 'true' && w.location.hash !== '#system', 'un menu se déplie au clic, sans changer d\'écran');
+  headOf(groups()[4]).click();
+  ok(!groups()[4].classList.contains('open'), 'un second clic le replie');
+  $('#side-btn').click();
+  ok(w.document.body.classList.contains('side-open') && $('#side-btn').getAttribute('aria-expanded') === 'true' && !$('#side-shade').classList.contains('hidden'), 'écran étroit : le bouton Menu ouvre le tiroir');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  ok($('#nav-more-list').classList.contains('hidden'), 'Échap referme « Plus »');
-  $('#nav-more-btn').click(); w.document.body.click();
-  ok($('#nav-more-list').classList.contains('hidden'), 'un clic ailleurs referme « Plus »');
-  $('#nav-more-btn').click(); $('#nav-more-list a[href="#users"]').click(); w.location.hash = '#users'; await sleep(100);
-  ok($('#nav-more-list').classList.contains('hidden') && $('#nav-more-btn').classList.contains('active') && $('#nav-more-list a[href="#users"]').classList.contains('active'), 'écran choisi dans « Plus » : liste refermée, « Plus » et l\'entrée marqués actifs');
+  ok(!w.document.body.classList.contains('side-open') && $('#side-shade').classList.contains('hidden'), 'Échap referme le tiroir');
+  $('#side-btn').click(); w.location.hash = '#users'; await sleep(100);
+  ok(!w.document.body.classList.contains('side-open') && groups()[4].classList.contains('open') && groups()[4].classList.contains('current') && $('#nav a[href="#users"]').classList.contains('active')
+    && $('#crumb').textContent === 'Administration/Utilisateurs', 'écran choisi : tiroir refermé, menu ouvert, entrée active, fil d\'Ariane');
+  // --- anciennes adresses : toujours valides
+  w.location.hash = '#perf/kv'; await sleep(100);
+  ok(w.location.hash === '#ollama/kv' && !$('#view-ollama').classList.contains('hidden') && $('#tab-ollama-kv').classList.contains('active'), 'ancienne adresse #perf/kv : ouvre Ollama > Cache de contexte');
+  w.location.hash = '#models/strata'; await sleep(100);
+  ok(w.location.hash === '#strata/profile' && !$('#view-strata').classList.contains('hidden') && $('#crumb').textContent === 'Performance/Strata', 'ancienne adresse #models/strata : ouvre Strata > Plan mémoire et profil');
+  w.location.hash = '#system/hardware'; await sleep(100);
+  ok(w.location.hash === '#gpu/health' && $('#tab-gpu-health').classList.contains('active'), 'ancienne adresse #system/hardware : ouvre Matériel > Santé du matériel');
+  // --- mode expert : onglets avancés masqués, sauf par lien direct
+  const tab = (id) => $('#tab-' + id);
+  ok(!$('#expert-toggle').checked && tab('ollama-advanced').classList.contains('expert') && tab('ollama-advanced').classList.contains('hidden') && !tab('ollama-kv').classList.contains('hidden'), 'mode expert inactif : « Paramètres avancés » masqué, « Cache de contexte » visible');
+  w.location.hash = '#ollama/advanced'; await sleep(100);
+  ok(!tab('ollama-advanced').classList.contains('hidden') && tab('ollama-advanced').classList.contains('active') && tab('ollama-placement').classList.contains('hidden'), 'lien direct vers un onglet expert : il s\'affiche, les autres restent masqués');
+  $('#expert-toggle').click();
+  ok(w.localStorage.getItem('ob-expert') === '1' && w.document.body.classList.contains('expert') && !tab('ollama-placement').classList.contains('hidden') && !tab('llamacpp-gguf').classList.contains('hidden') && !tab('models-redirect').classList.contains('hidden'), 'mode expert actif : mémorisé, onglets avancés affichés sur tous les écrans');
+  $('#expert-toggle').click();
+  ok(w.localStorage.getItem('ob-expert') === '0' && tab('ollama-placement').classList.contains('hidden'), 'mode expert désactivé : onglets avancés masqués de nouveau');
   w.location.hash = '#dashboard'; await sleep(60);
   // --- mesure de débit
   ok(await go('#perf/bench', () => $$('#pf-model option').length === 2 && $('#pf-history').textContent.includes('50')), 'Performance : modèles (hors cloud) et historique');
@@ -300,13 +321,13 @@ const $$e_tabs = (win, v) => [...win.document.querySelectorAll('#view-' + v + ' 
   w.location.hash = '#dashboard';
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }));
   $('#pal-q').value = 'profils'; $('#pal-q').dispatchEvent(new w.Event('input'));
-  ok($$('#pal-list li').some((l) => l.textContent.includes('Performance › Profils')), 'palette : onglets de Performance');
+  ok($$('#pal-list li').some((l) => l.textContent.includes('Ollama › Profils') && l.textContent.includes('Onglet')), 'palette : onglets d\'Ollama');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
   // --- anglais : aucun texte français ne doit rester
   const e = make('en');
   const $e = (x) => e.document.querySelector(x), $$e = (x) => [...e.document.querySelectorAll(x)];
-  ok(await until(() => !$e('#app').classList.contains('hidden') && $e('#nav a[href="#perf"]').textContent === 'Performance'), 'console en anglais affichée');
+  ok(await until(() => !$e('#app').classList.contains('hidden') && $e('#nav a[href="#perf"]').textContent === 'Measurements' && $e('#nav .nav-group[data-menu=performance] .nav-head').textContent === 'Performance'), 'console en anglais affichée');
   function leftovers(root) {
     const out = [], seen = new Set();
     const walk = (nd) => {
@@ -332,12 +353,12 @@ const $$e_tabs = (win, v) => [...win.document.querySelectorAll('#view-' + v + ' 
   };
   await visit('#perf/bench', () => $$e('#pf-history tbody tr').length >= 1, '#view-perf');
   e.document.querySelector('#pf-run').click();
-  await visit('#perf/profiles', () => $$e('#pf-profiles .card').length === 3, '#view-perf');
-  await visit('#perf/warmup', () => $$e('#pf-warm-log tbody tr').length === 2, '#view-perf');
+  await visit('#perf/profiles', () => $$e('#pf-profiles .card').length === 3, '#view-ollama');
+  await visit('#perf/warmup', () => $$e('#pf-warm-log tbody tr').length === 2, '#view-ollama');
   await visit('#perf/guard', () => $e('#pf-alert').textContent.length > 20, '#view-perf');
   await visit('#perf/tune', () => $$e('#pf-checks li').length === 4, '#view-perf');
   await visit('#gpu/availability', () => $e('#gg-events tbody tr'), '#view-gpu');
-  await visit('#system/hardware', () => $e('#hw-body').textContent.includes('RAID'), '#view-system');
+  await visit('#system/hardware', () => $e('#hw-body').textContent.includes('RAID'), '#view-gpu');
   await visit('#system/audit', () => $$e('#au-table tbody tr').length === 2, '#view-system');
   await visit('#system/report', () => $e('#rp-preview').textContent.length > 5, '#view-system');
   await visit('#models/disk', () => $$e('#md-table tbody tr').length === 2, '#view-models');
@@ -357,7 +378,10 @@ const $$e_tabs = (win, v) => [...win.document.querySelectorAll('#view-' + v + ' 
     for (const a of ['placeholder', 'title', 'aria-label']) { const v = nd.getAttribute(a); if (v && FR_WORDS.test(v) && !SAME.has(v)) rest.push(a + ': ' + v); }
   }
   ok(rest.length === 0, 'anglais : aucun texte statique français dans toute la page' + (rest.length ? ' : ' + JSON.stringify(rest.slice(0, 8)) : ''));
-  ok($$e_tabs(f, 'perf') === 'Throughput benchmark,Profiles,Warm-up,Predictive warm-up,Guard,Continuous measurement,Context cache,Parallelism,Caches,System tuning,Acceleration log' && $$e_tabs(f, 'gpu') === 'Cards,Availability,Groups and pinning,Advanced settings', 'anglais : onglets Performance et GPU traduits');
+  ok($$e_tabs(f, 'perf') === 'Throughput benchmark,Continuous measurement,Guards,System tuning,Caches,Acceleration log' && $$e_tabs(f, 'gpu') === 'Cards,Availability,Hardware health'
+    && $$e_tabs(f, 'ollama') === 'Overview,Context,Profiles,Warm-up,Parallelism,Context cache,Predictive warm-up,Groups and pinning,Advanced settings' && $$e_tabs(f, 'optimize') === 'Plan,Engine per model,Fit,Calibration'
+    && $$e_tabs(f, 'llamacpp') === 'Overview,Engines,Program,Local GGUF' && $$e_tabs(f, 'strata') === 'Overview,Memory plan and profile,Installation and measurements', 'anglais : onglets de Mesures, Matériel, Optimisation et des trois moteurs traduits');
+  ok([...f.document.querySelectorAll('#nav .nav-head')].map((a) => a.textContent).join() === 'Operations,Performance,Models,Applications,Administration', 'anglais : les cinq menus traduits');
   console.log('\n' + n + ' vérifications réussies');
   process.exit(0);
 })();

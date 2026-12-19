@@ -2,7 +2,7 @@
 Description=OllamaBuntu - Strata (moteur à cache d'experts, profil « Strata d'abord »)
 After=network-online.target ollama.service
 Wants=network-online.target
-# Écrit par la console (Modèles > Strata > Activer) ; absent tant que le profil n'est pas activé
+# Écrit par la console (Performance > Strata > Activer) ; absent tant que le profil n'est pas activé
 ConditionPathExists=/etc/ollamabuntu/strata.env
 
 [Service]

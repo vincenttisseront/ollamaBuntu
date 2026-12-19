@@ -1,4 +1,4 @@
-// Imputation des coûts (Journaux > Coûts, équipe d'une clé, export CSV) : jsdom, FR et EN.
+// Imputation des coûts (Activité > Coûts, équipe d'une clé, export CSV) : jsdom, FR et EN.
 // Prérequis : npm install jsdom (ou NODE_PATH).   Usage : node tests/unit/costs_ui_test.js
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');

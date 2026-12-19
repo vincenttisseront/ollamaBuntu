@@ -76,7 +76,7 @@ for i in range(n):
         ttft, tps, toks = run(128)
     except (urllib.error.URLError, OSError) as e:
         print("\nRien ne répond sur %s (%s)." % (url, getattr(e, "reason", e)))
-        print("Démarrez d'abord le moteur à mesurer : Strata par l'étape « Lancer », un moteur llama.cpp par l'onglet « Moteur MoE ».")
+        print("Démarrez d'abord le moteur à mesurer : Strata par l'étape « Lancer », un moteur llama.cpp par l'écran llama.cpp.")
         sys.exit(3)
     res.append(tps)
     print(f"{i+1:<7} {ttft if ttft is None else round(ttft,1)!s:<16} {tps if tps is None else round(tps,1)!s:<21} {toks}")

@@ -195,6 +195,7 @@ function ssoReturn() {
 }
 $('#login-oidc').addEventListener('click', () => { location.href = '/sso/oidc/start'; });
 function showLogin() {
+  document.body.prepend($('#lang-switch'));   // page de connexion : la pastille de langue reste accessible
   $('#app').classList.add('hidden');
   $('#login').classList.remove('hidden');
   loadSsoButtons();
@@ -208,6 +209,8 @@ function showApp(d) {
   $('#who').textContent = d.user + (isAdmin() ? '' : ' (utilisateur)');
   $('#ver').textContent = 'v' + state.version;
   for (const e of $$('[data-admin]')) e.classList.toggle('hidden', !isAdmin());
+  navForRole();
+  $('#lang-slot').append($('#lang-switch'));   // dans la console : au pied de la barre latérale, sans recouvrir le contenu
   $('#login').classList.add('hidden');
   $('#app').classList.remove('hidden');
   startBell();
@@ -231,45 +234,73 @@ $('#logout').addEventListener('click', async () => {
 });
 
 /* ------------------------------------------------------------- navigation */
-const VIEWS = ['dashboard', 'models', 'chat', 'gpu', 'perf', 'system', 'security', 'fleet', 'webui', 'users', 'logs', 'lab', 'rag', 'account', 'about'];
-const ADMIN_VIEWS = ['dashboard', 'gpu', 'perf', 'system', 'webui', 'users', 'logs', 'lab', 'rag'];
+/* Cinq menus dans la barre latérale (Pilotage, Performance, Modèles, Applications, Administration). Chaque écran garde une adresse
+   #écran/onglet ; les adresses d'avant la refonte restent valides : ALIAS les traduit (liens enregistrés, documentation, autres serveurs du parc). */
+const VIEWS = ['dashboard', 'optimize', 'ollama', 'llamacpp', 'strata', 'gpu', 'perf', 'models', 'lab', 'chat', 'webui', 'rag', 'logs', 'fleet', 'system', 'security', 'users', 'account', 'about'];
+const ADMIN_VIEWS = ['dashboard', 'optimize', 'ollama', 'llamacpp', 'strata', 'gpu', 'perf', 'system', 'webui', 'users', 'logs', 'lab', 'rag'];
+const ALIAS = { 'models/strata': 'strata/profile', 'models/engine': 'llamacpp/engine', 'models/fit': 'optimize/fit', 'models/context': 'ollama/context', 'models/tuning': 'ollama/context',
+  'perf/profiles': 'ollama/profiles', 'perf/warmup': 'ollama/warmup', 'perf/predict': 'ollama/predict', 'perf/kv': 'ollama/kv', 'perf/parallel': 'ollama/parallel',
+  'gpu/placement': 'ollama/placement', 'gpu/advanced': 'ollama/advanced', 'system/hardware': 'gpu/health' };
+const onView = (...vs) => vs.includes(location.hash.slice(1).split('/')[0]);
 function route() {
   let [v, sub] = location.hash.slice(1).split('/');
+  const moved = ALIAS[v + '/' + (sub || '')];
+  if (moved) { [v, sub] = moved.split('/'); try { history.replaceState(null, '', '#' + moved); } catch (e) { /* adresse inchangée : l'écran s'affiche quand même */ } }
   if (!VIEWS.includes(v)) v = isAdmin() ? 'dashboard' : 'chat';
   if (ADMIN_VIEWS.includes(v) && !isAdmin()) v = 'chat';
   for (const name of VIEWS) $('#view-' + name).classList.toggle('hidden', name !== v);
-  for (const a of $$('#nav a')) a.classList.toggle('active', a.getAttribute('href') === '#' + v);
-  $('#nav-more-btn').classList.toggle('active', !!$('#nav-more-list a.active'));
-  navMore(false);
+  navActive(v);
   activateTab(v, sub);
+  const tab = currentTab(v);
   clearInterval(logsLive.timer); logsLive.timer = null; $('#log-live').setAttribute('aria-pressed', 'false');
-  $('#job-card').classList.toggle('hidden', !(['gpu', 'system', 'webui'].includes(v) && jobs.current));
+  $('#job-card').classList.toggle('hidden', !(['gpu', 'system', 'webui', 'strata', 'llamacpp'].includes(v) && jobs.current));
   clearInterval(state.timer); state.timer = null;
-  if (v === 'dashboard') { loadDashboard(); loadPerf(); state.timer = setInterval(() => { loadDashboard(); loadPerf(); }, 10000); }
-  if (v === 'models') { loadModels(); if (isAdmin()) { loadCustom(); loadContext(); loadRedirects(); if (currentTab('models') === 'fit') loadFit(); if (currentTab('models') === 'engine') loadEngines(); if (currentTab('models') === 'strata') loadStrata(); if (currentTab('models') === 'disk') loadModelsDisk(); if (currentTab('models') === 'updates') loadMu(); } }
+  if (v === 'dashboard') { loadDashboard(); loadPerf(); if (isAdmin()) loadOptimize(false, 60000); state.timer = setInterval(() => { loadDashboard(); loadPerf(); if (isAdmin()) loadOptimize(false, 60000); }, 10000); }
+  if (v === 'optimize') { loadOptimize(); if (tab === 'fit' || tab === 'calib') loadFit(); }
+  if (v === 'ollama') { loadOptimize(); loadContext(); loadTuning(); loadPerformance(); loadAccel(); if (tab === 'placement') loadPlacement(); if (tab === 'advanced') loadEnv(); }
+  if (v === 'llamacpp') { loadOptimize(); loadEngines(); }
+  if (v === 'strata') { loadOptimize(); loadStrata(); }
+  if (v === 'models') { loadModels(); if (isAdmin()) { loadCustom(); loadRedirects(); if (tab === 'disk') loadModelsDisk(); if (tab === 'updates') loadMu(); } }
   if (v === 'chat') { loadChatModels(); loadChatRag(); }
-  if (v === 'gpu') loadGpu();
+  if (v === 'gpu') { loadGpu(); if (tab === 'health') loadHardware(); }
   if (v === 'perf') { loadPerformance(); loadAccel(); }
   if (v === 'lab') loadLab();
   if (v === 'rag') loadRag();
-  if (v === 'system') { loadSystem(); loadProm(); loadPowerMember(); const tab = currentTab('system'); if (tab === 'hardware') loadHardware(); if (tab === 'audit') loadAudit(); if (tab === 'report') loadReport(); }
+  if (v === 'system') { loadSystem(); loadProm(); loadPowerMember(); if (tab === 'audit') loadAudit(); if (tab === 'report') loadReport(); }
   if (v === 'webui') loadWebui();
   if (v === 'users') { loadUsers(); loadSso(); }
-  if (v === 'logs') { loadRequests(); loadReqSettings(); loadLogs(); if (currentTab('logs') === 'stats') loadStats(); if (isAdmin()) { loadCosts(); loadPrivacy(); } state.timer = setInterval(() => { if ($('#req-live').checked && currentTab('logs') === 'requests') loadRequests(); }, 4000); }
+  if (v === 'logs') { loadRequests(); loadReqSettings(); loadLogs(); if (tab === 'stats') loadStats(); if (isAdmin()) { loadCosts(); loadPrivacy(); } state.timer = setInterval(() => { if ($('#req-live').checked && currentTab('logs') === 'requests') loadRequests(); }, 4000); }
   if (v === 'account') loadAccount();
   if (v === 'about') loadCredits();
   if (v === 'fleet') { loadFleet(); loadBalance(); loadQueue(); loadPower(); state.timer = setInterval(() => { loadFleet(); loadBalance(); loadQueue(); loadPower(); }, 10000); }
   if (v === 'security') { loadSecurity(); loadPolicy(); }
 }
 window.addEventListener('hashchange', route);
-/* Menu « Plus » : les écrans moins fréquents (Serveurs, Journaux, Sécurité, Open WebUI, Utilisateurs, À propos) tiennent dans une liste déroulante pour garder une seule ligne de menu. */
-function navMore(open) {
-  $('#nav-more-list').classList.toggle('hidden', !open);
-  $('#nav-more-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+/* Barre latérale : le menu de l'écran affiché est ouvert, les autres se déplient au clic. Sur un écran étroit, elle devient un tiroir. */
+function navOpen(group, open) {
+  group.classList.toggle('open', open);
+  group.querySelector('.nav-head').setAttribute('aria-expanded', open ? 'true' : 'false');
 }
-$('#nav-more-btn').addEventListener('click', (e) => { e.stopPropagation(); navMore($('#nav-more-list').classList.contains('hidden')); });
-document.addEventListener('click', (e) => { if (!e.target.closest('.nav-more')) navMore(false); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#nav-more-list').classList.contains('hidden')) { navMore(false); $('#nav-more-btn').focus(); } });
+function navActive(v) {
+  let here = null;
+  for (const a of $$('#nav a')) { const on = a.getAttribute('href') === '#' + v; a.classList.toggle('active', on); if (on) { a.setAttribute('aria-current', 'page'); here = a; } else a.removeAttribute('aria-current'); }
+  for (const g of $$('#nav .nav-group')) { const has = !!g.querySelector('a.active'); g.classList.toggle('current', has); if (has) navOpen(g, true); }
+  const head = here && here.closest('.nav-group').querySelector('.nav-head');
+  $('#crumb').replaceChildren(...(here ? [el('span', { class: 'muted', text: head.textContent }), el('span', { class: 'sep', 'aria-hidden': 'true', text: '/' }), el('strong', { text: here.textContent })]
+    : [el('strong', { text: v === 'account' ? 'Mon compte' : '' })]));
+  sideDrawer(false);
+}
+function sideDrawer(open) {
+  document.body.classList.toggle('side-open', open);
+  $('#side-shade').classList.toggle('hidden', !open);
+  $('#side-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+for (const h of $$('#nav .nav-head')) h.addEventListener('click', () => { const g = h.parentElement; navOpen(g, !g.classList.contains('open')); });
+$('#side-btn').addEventListener('click', () => { const open = !document.body.classList.contains('side-open'); sideDrawer(open); if (open) { const a = $('#nav a.active') || $('#nav .nav-head'); if (a) a.focus(); } });
+$('#side-shade').addEventListener('click', () => sideDrawer(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('side-open')) { sideDrawer(false); $('#side-btn').focus(); } });
+/* Un menu dont aucun écran n'est accessible à ce compte n'est pas affiché. */
+function navForRole() { for (const g of $$('#nav .nav-group')) g.classList.toggle('hidden', !g.querySelector('.nav-list a:not(.hidden)')); }
 
 function card(title, ...content) { return el('div', { class: 'card' }, el('h2', { text: title }), ...content); }
 function kv(pairs) {
@@ -384,7 +415,7 @@ async function loadModels() {
   let d;
   try { d = await api('/api/models'); } catch (e) { $('#models-table').replaceChildren(el('p', { class: 'error', text: e.message })); return; }
   renderInstalled((d.models || []).sort((a, b) => a.name.localeCompare(b.name)));
-  if (isAdmin()) { loadInsights(false); loadTuning(); }
+  if (isAdmin()) loadInsights(false);
 }
 async function loadInsights(refresh) {
   $('#capacity').replaceChildren(el('h2', { text: 'Ce serveur' }), el('p', { class: 'muted', text: 'Interrogation du registre Ollama...' }));
@@ -1398,7 +1429,7 @@ async function power(act) {
       setTimeout(() => { $('#overlay').classList.add('hidden'); showLogin(); }, 3000);
       return;
     } else if (!down && secs > 90) {
-      overlay('Le redémarrage n\'a pas eu lieu', 'Le serveur répond toujours avec le même démarrage. Consultez Journaux > Console web.', 'fail');
+      overlay('Le redémarrage n\'a pas eu lieu', 'Le serveur répond toujours avec le même démarrage. Consultez Activité > Journaux système > Console web.', 'fail');
       return;
     }
     if (secs > 1200) { overlay('Le serveur ne répond plus', 'Aucune réponse depuis 20 minutes : vérifiez la console du serveur.', 'fail'); return; }
@@ -1431,7 +1462,7 @@ async function applianceUpdate(opt = {}) {
     if (j && j.done && j.rc === 0 && p && p.version === before.version && Date.now() - t0 > 30000) {
       overlay('Aucun changement', opt.same || 'La version de l\'ISO est identique à la version installée.', 'done'); return;
     }
-    if (Date.now() - t0 > 30 * 60000) { overlay('Délai dépassé', 'Consultez Journaux > Système et /var/log/ollamabuntu-update.log.', 'fail'); return; }
+    if (Date.now() - t0 > 30 * 60000) { overlay('Délai dépassé', 'Consultez Activité > Journaux système > Système et /var/log/ollamabuntu-update.log.', 'fail'); return; }
   }
 }
 $('#appliance-update').addEventListener('click', () => applianceUpdate());
@@ -1754,7 +1785,7 @@ async function loadWebui() {
   $('#webui-pwd-form').elements.email.placeholder = w.admin_email || 'administrateur par défaut';
   $('#webui-url-form').elements.url.value = w.public_url || '';
   $('#webui-backends-form').elements.mode.value = w.backends || 'ollama';
-  $('#webui-backends-info').textContent = w.engines ? w.engines + ' moteur(s) llama.cpp créé(s).' : 'Aucun moteur llama.cpp créé pour l\'instant (Modèles > Moteur llama.cpp).';
+  $('#webui-backends-info').textContent = w.engines ? w.engines + ' moteur(s) llama.cpp créé(s).' : 'Aucun moteur llama.cpp créé pour l\'instant (Performance > llama.cpp).';
   resumeJob();
 }
 async function webuiAction(act, label) {
@@ -2551,7 +2582,7 @@ async function fitApply(model, s) {
 }
 async function fitMakeEngine(model, s) {
   if (!(await ask('Créer un moteur llama.cpp pour « ' + model + ' » (' + s.n_cpu_moe + ' couche(s) d\'experts en mémoire système, contexte ' + s.ctx + ', cache ' + s.kv + ') ? Le modèle reste installé dans Ollama.'))) return;
-  try { await api('/api/llama/save', { json: { model, n_cpu_moe: s.n_cpu_moe, ctx: s.ctx, kv: s.kv } }); location.hash = '#models/engine'; } catch (e) { fail(e.message); }
+  try { await api('/api/llama/save', { json: { model, n_cpu_moe: s.n_cpu_moe, ctx: s.ctx, kv: s.kv } }); location.hash = '#llamacpp/engine'; } catch (e) { fail(e.message); }
 }
 async function fitCalibrate(model) {
   let text = '';
@@ -2595,7 +2626,7 @@ async function loadEngines() {
   $('#eng-binary').replaceChildren(b.installed ? el('p', { class: 'small' }, pill('Installé', 'ok'), ' ', el('span', { text: 'Version : ' + b.tag }), el('span', { text: ' - ' }), el('span', { text: 'Calcul : ' + b.backend }),
       ...(b.installed_at ? [el('span', { text: ' - ' }), el('span', { text: 'Installé le : ' + fmtDate(b.installed_at) })] : []), el('div', { class: 'muted', text: 'SHA-256 : ' + (b.sha256 || '').slice(0, 16) + '... - ' + b.path }))
     : el('p', { class: 'small' }, pill('Non installé', 'warn'), ' ', el('span', { text: 'Installez le programme pour pouvoir créer un moteur.' })),
-    el('p', { class: 'muted small' }, el('span', { text: 'Vulkan :' }), ' ', el('span', { text: v.loader ? 'bibliothèque présente' : 'bibliothèque absente' }), ', ', el('span', { text: v.icd.length ? 'pilote(s) :' : 'aucun pilote détecté (GPU > Activer Vulkan)' }), v.icd.length ? ' ' + v.icd.join(', ') : '', '.'));
+    el('p', { class: 'muted small' }, el('span', { text: 'Vulkan :' }), ' ', el('span', { text: v.loader ? 'bibliothèque présente' : 'bibliothèque absente' }), ', ', el('span', { text: v.icd.length ? 'pilote(s) :' : 'aucun pilote détecté (Performance > Matériel > Activer Vulkan)' }), v.icd.length ? ' ' + v.icd.join(', ') : '', '.'));
   const inst = d.install, log = $('#eng-install-log');
   const running = inst.state === 'running';
   $('#eng-install').disabled = running;
@@ -2627,7 +2658,7 @@ async function loadEngines() {
   sel.replaceChildren(...names.map((n) => el('option', { value: n, text: n + (cands.has(n) ? ' (modèle à experts trop gros)' : '') })));
   if (names.includes(cur)) sel.value = cur;
   renderGgufLocal(d.local || []);
-  if (running || busy) eng.timer = setTimeout(() => { if (location.hash.startsWith('#models/engine')) loadEngines(); }, 1500);
+  if (running || busy) eng.timer = setTimeout(() => { if (onView('llamacpp')) loadEngines(); }, 1500);
 }
 function renderGgufLocal(local) {
   const box = $('#gguf-local-list');
@@ -2763,7 +2794,7 @@ async function engEdit(e) {
 const strata = { data: null, plan: null, seq: 0 };
 const STRATA_SVC = { active: ['Service actif', 'ok'], activating: ['Démarrage du service', 'info'], deactivating: ['Arrêt du service', 'info'], failed: ['Service en échec', 'err'] };
 const STRATA_VERDICT = { ok: 'ok', warn: 'warn', bad: 'err' };
-/* Une couleur par nature de mémoire, la même dans les deux barres : les experts toujours en orange */
+/* Une couleur par nature de mémoire, la même dans les deux barres : les experts toujours dans la couleur d'accent */
 const STRATA_COLOR = { experts: 'c1', dense: 'c2', strata: 'c2', kv: 'c3', ollama: 'c3', reserve: 'c4', compute: 'c4', system: 'c4', mtp: 'c5', webui: 'c5', vision: 'c6', headroom: 'hr' };
 const GIO = (x) => DEC((Math.round(x * 10) / 10).toFixed(1)) + (I18N.lang === 'en' ? ' GiB' : ' Gio');
 const CTX_LABEL = (n) => (n >= 1024 ? (n / 1024) + 'K' : String(n));
@@ -3349,31 +3380,52 @@ function renderMuHistory(d) {
     el('tbody', {}, ...d.history.map((h) => { const s = MU_STATUS[h.status] || [h.status, '']; return el('tr', {}, el('td', { class: 'small', text: fmtDate(h.t) }), el('td', { class: 'name', text: h.model }), el('td', {}, pill(s[0], s[1])),
       el('td', { class: 'small', text: h.detail + (h.tps_before && h.tps_after ? ' (débit ' + DEC(h.tps_before) + ' → ' + DEC(h.tps_after) + ' jetons/s)' : '') }), el('td', { class: 'small', text: h.who + ' (' + h.reason + ')' })); })))) : el('p', { class: 'muted small', text: 'Aucune mise à jour enregistrée.' }));
 }
-const TAB_ORDER = { system: ['overview', 'appliance', 'updates', 'api', 'central', 'alerts', 'report', 'hardware', 'audit', 'backup'], models: ['strata', 'installed', 'context', 'fit', 'engine', 'redirect', 'add', 'hf', 'tuning', 'updates', 'disk', 'catalog', 'custom'], perf: ['bench', 'profiles', 'warmup', 'predict', 'guard', 'autobench', 'kv', 'parallel', 'cache', 'tune', 'aclog'], lab: ['compare', 'tests'], gpu: ['cards', 'availability', 'placement', 'advanced'], logs: ['requests', 'stats', 'costs', 'privacy', 'system'], fleet: ['fleet', 'balance', 'queue', 'power', 'rules', 'add'] };
+const TAB_ORDER = { dashboard: ['overview', 'charts', 'requests'], optimize: ['plan', 'routes', 'fit', 'calib'],
+  ollama: ['overview', 'context', 'profiles', 'warmup', 'parallel', 'kv', 'predict', 'placement', 'advanced'], llamacpp: ['overview', 'engine', 'program', 'gguf'], strata: ['overview', 'profile', 'setup'],
+  gpu: ['cards', 'availability', 'health'], perf: ['bench', 'autobench', 'guard', 'tune', 'cache', 'aclog'],
+  system: ['overview', 'appliance', 'updates', 'api', 'central', 'alerts', 'report', 'audit', 'backup'], models: ['installed', 'add', 'hf', 'updates', 'disk', 'catalog', 'custom', 'redirect'],
+  lab: ['compare', 'tests'], logs: ['requests', 'stats', 'costs', 'privacy', 'system'], fleet: ['fleet', 'balance', 'queue', 'power', 'rules', 'add'] };
 function setupTabs() {
   for (const sec of $$('section.view')) {
     const items = [...sec.querySelectorAll('[data-panel]')];
     if (!items.length) continue;
-    const v = sec.id.slice(5), panels = {}, order = [];
+    const v = sec.id.slice(5), panels = {}, order = [], expert = {};
     for (const it of items) {
       const key = it.dataset.panel;
-      if (!panels[key]) { panels[key] = el('div', { class: 'panel', 'data-key': key, role: 'tabpanel', id: 'panel-' + v + '-' + key, 'aria-labelledby': 'tab-' + v + '-' + key }); order.push([key, it.dataset.label || key]); }
+      if (!panels[key]) { panels[key] = el('div', { class: 'panel', 'data-key': key, role: 'tabpanel', id: 'panel-' + v + '-' + key, 'aria-labelledby': 'tab-' + v + '-' + key }); order.push([key, it.dataset.label || key]); expert[key] = true; }
+      if (!it.hasAttribute('data-expert')) expert[key] = false;   // un onglet n'est « expert » que si toutes ses cartes le sont
       panels[key].append(it);
     }
     for (const g of sec.querySelectorAll('.grid')) if (!g.children.length && !g.id) g.remove();
-    if (TAB_ORDER[v]) order.sort((x, y) => TAB_ORDER[v].indexOf(x[0]) - TAB_ORDER[v].indexOf(y[0]));   // du plus courant au plus rare
-    const bar = el('nav', { class: 'subtabs', role: 'tablist' }, ...order.map(([key, label]) => el('a', { href: '#' + v + '/' + key, role: 'tab', 'data-key': key, id: 'tab-' + v + '-' + key, 'aria-controls': 'panel-' + v + '-' + key, text: label })));
-    bar.addEventListener('keydown', (ev) => {   // flèches gauche/droite entre onglets
-      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
-      const tabs = [...bar.querySelectorAll('a')], i = tabs.indexOf(document.activeElement);
+    if (TAB_ORDER[v]) order.sort((x, y) => { const a = TAB_ORDER[v].indexOf(x[0]), b = TAB_ORDER[v].indexOf(y[0]); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b); });   // du plus courant au plus rare
+    const bar = el('nav', { class: 'subtabs', role: 'tablist', 'aria-label': 'Onglets de l\'écran' }, ...order.map(([key, label]) => el('a', { href: '#' + v + '/' + key, role: 'tab', 'data-key': key, id: 'tab-' + v + '-' + key,
+      'aria-controls': 'panel-' + v + '-' + key, class: expert[key] ? 'expert' : '', text: label })));
+    bar.addEventListener('keydown', (ev) => {   // flèches gauche/droite, Début et Fin entre onglets visibles
+      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(ev.key)) return;
+      const tabs = [...bar.querySelectorAll('a')].filter((a) => !a.classList.contains('hidden')), i = tabs.indexOf(document.activeElement);
       if (i < 0) return;
-      ev.preventDefault(); const nx = tabs[(i + (ev.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]; nx.focus(); nx.click();
+      ev.preventDefault();
+      const nx = ev.key === 'Home' ? tabs[0] : ev.key === 'End' ? tabs[tabs.length - 1] : tabs[(i + (ev.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+      nx.focus(); nx.click();
     });
     let anchor = sec.querySelector('.section-title');
+    for (const top of sec.querySelectorAll(':scope > [data-above]')) { anchor.after(top); anchor = top; }   // en-tête de l'écran : au-dessus des onglets
     anchor.after(bar); anchor = bar;
     for (const [key] of order) { anchor.after(panels[key]); anchor = panels[key]; }
     TABS[v] = order.map(([k]) => k);
   }
+}
+/* Mode expert : les onglets et les cartes marqués « expert » ne s'affichent que s'il est actif. Un lien direct vers un onglet expert l'ouvre quand même. */
+const expert = { on: false };
+function applyExpert() {
+  document.body.classList.toggle('expert', expert.on);
+  $('#expert-toggle').checked = expert.on;
+  for (const a of $$('.subtabs a.expert')) a.classList.toggle('hidden', !expert.on && !a.classList.contains('active'));
+}
+function setExpert(on) {
+  expert.on = !!on;
+  try { localStorage.setItem('ob-expert', expert.on ? '1' : '0'); } catch (e) { /* stockage indisponible */ }
+  applyExpert();
 }
 function currentTab(v) { const a = $('#view-' + v + ' > .subtabs a.active'); return a ? a.dataset.key : null; }
 function activateTab(v, sub) {
@@ -3385,6 +3437,7 @@ function activateTab(v, sub) {
   } catch (e) { if (sub && TABS[v].includes(sub)) key = sub; }
   for (const p of $$('#view-' + v + ' > .panel')) p.classList.toggle('hidden', p.dataset.key !== key);
   for (const a of $$('#view-' + v + ' > .subtabs a')) { const on = a.dataset.key === key; a.classList.toggle('active', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); a.tabIndex = on ? 0 : -1; }
+  applyExpert();
 }
 
 /* ------------------------------------------------ graphiques (SVG, sans bibliothèque) */
@@ -3593,6 +3646,9 @@ $('#log-source').addEventListener('change', () => { loadLogs(); });
 /* --------------------------------------------------------------- démarrage */
 $('#lang-switch').addEventListener('click', switchLanguage);
 setupTabs();
+try { expert.on = localStorage.getItem('ob-expert') === '1'; } catch (e) { /* stockage indisponible */ }
+$('#expert-toggle').addEventListener('change', (ev) => setExpert(ev.target.checked));
+applyExpert();
 (async () => {
   await loadI18n();
   try { const d = await api('/api/session'); showApp(d); } catch (e) { showLogin(); }
@@ -3605,7 +3661,7 @@ function renderDashAlerts(s) {
   for (const m of s.offload || []) if (!items.some((x) => x.text.startsWith(m.name + ' tourne'))) items.push({ sev: 'warning', text: m.name + ' tourne à ' + m.cpu_pct + ' % sur le processeur : débit fortement réduit' });
   $('#dash-alerts').replaceChildren(...(items.length ? [el('div', { class: 'notice' }, el('strong', { text: items.length === 1 ? 'Alerte' : items.length + ' alertes' }),
     el('ul', { class: 'alerts' }, ...items.map((x) => el('li', { text: x.text }))),
-    (s.offload || []).length && isAdmin() ? el('div', { class: 'small' }, el('a', { href: '#models', text: 'Voir le réglage recommandé du contexte et du parallélisme' })) : null)] : []));
+    (s.offload || []).length && isAdmin() ? el('div', { class: 'small' }, el('a', { href: '#ollama/context', text: 'Voir le réglage recommandé du contexte et du parallélisme' })) : null)] : []));
 }
 
 /* ------------------------------------------------ réglage automatique (modèles) */
@@ -3788,15 +3844,17 @@ $('#bal-check').addEventListener('click', async () => {
 /* ================================================== second lot : interface ==== */
 
 /* ------------------------------------------------ thème (automatique, clair, sombre) */
-const THEMES = ['auto', 'light', 'dark'];
+const THEMES = ['dark', 'light', 'auto'];
 const THEME_LABEL = { auto: 'Thème : automatique', light: 'Thème : clair', dark: 'Thème : sombre' };
-const themeNow = { v: 'auto' };
+const themeNow = { v: 'dark' };
 /* Icônes vectorielles de l'en-tête (les symboles Unicode s'affichent trop petits ou différemment selon les polices). */
 const ICONS = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
   auto: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>',
   light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
   dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
 };
 function setIcon(btn, name) {
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
@@ -3806,11 +3864,10 @@ function setIcon(btn, name) {
   new DOMParser().parseFromString('<svg xmlns="' + NS + '">' + ICONS[name] + '</svg>', 'image/svg+xml').documentElement.childNodes.forEach((c) => g.append(document.importNode(c, true)));
   svg.append(g); btn.replaceChildren(svg);
 }
-setIcon($('#palette-btn'), 'search');
+setIcon($('#palette-btn'), 'search'); setIcon($('#side-btn'), 'menu'); setIcon($('#bell-ic'), 'bell');
 function applyTheme(th) {
-  themeNow.v = THEMES.includes(th) ? th : 'auto';
-  const r = document.documentElement;
-  if (themeNow.v === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', themeNow.v);
+  themeNow.v = THEMES.includes(th) ? th : 'dark';
+  document.documentElement.setAttribute('data-theme', themeNow.v);
   const b = $('#theme-btn');
   setIcon(b, themeNow.v);
   b.setAttribute('title', THEME_LABEL[themeNow.v]); b.setAttribute('aria-label', THEME_LABEL[themeNow.v]);
@@ -3821,7 +3878,7 @@ function cycleTheme() {
   applyTheme(next);
 }
 $('#theme-btn').addEventListener('click', cycleTheme);
-(() => { let th = 'auto'; try { th = localStorage.getItem('ob-theme') || 'auto'; } catch (e) { /* vide */ } applyTheme(th); })();
+(() => { let th = 'dark'; try { th = localStorage.getItem('ob-theme') || 'dark'; } catch (e) { /* vide */ } applyTheme(th); })();
 
 /* ------------------------------------------------ cloche d'alertes */
 async function pollBell() {
@@ -4160,7 +4217,7 @@ async function loadPerformance() {
   if (first || !$('#pf-warm-form').contains(w_active())) renderWarmup(d);
   clearInterval(pf.timer); pf.timer = null;
   if (d.bench.running) pf.timer = setInterval(async () => {
-    if (location.hash.split('/')[0] !== '#perf') { clearInterval(pf.timer); return; }
+    if (!onView('perf', 'ollama')) { clearInterval(pf.timer); return; }
     try { const x = await api('/api/perf'); pf.data = x; renderBench(x); if (!x.bench.running) { clearInterval(pf.timer); pf.timer = null; } } catch (e) { /* nouvel essai */ }
   }, 3000);
 }
@@ -4282,7 +4339,7 @@ async function loadAccel() {
   renderAcCache(d); renderAcGuard(d); renderAcPredict(d); renderAcBench(d); renderAcKv(d); renderAcParallel(d); renderAcEvents(d);
   clearInterval(ac.timer); ac.timer = null;
   if ((d.kv.job && d.kv.job.running) || d.bench_auto.running) ac.timer = setInterval(async () => {
-    if (location.hash.split('/')[0] !== '#perf') { clearInterval(ac.timer); ac.timer = null; return; }
+    if (!onView('perf', 'ollama')) { clearInterval(ac.timer); ac.timer = null; return; }
     loadAccel();
   }, 3000);
 }
@@ -4491,13 +4548,14 @@ function paletteCommands() {
   const cmds = [], go = (h) => () => { location.hash = h; };
   for (const a of $$('#nav a')) {
     if (a.classList.contains('hidden')) continue;
-    const v = a.getAttribute('href').slice(1), name = a.textContent.trim();
-    cmds.push({ label: name, hint: 'Écran', run: go('#' + v) });
-    for (const k of TABS[v] || []) { const tab = $('#tab-' + v + '-' + k); if (tab) cmds.push({ label: name + ' › ' + tab.textContent.trim(), hint: 'Onglet', run: go('#' + v + '/' + k) }); }
+    const v = a.getAttribute('href').slice(1), name = a.textContent.trim(), menu = a.closest('.nav-group').querySelector('.nav-head').textContent.trim();
+    cmds.push({ label: name, hint: 'Écran de ' + menu, run: go('#' + v) });
+    for (const k of TABS[v] || []) { const tab = $('#tab-' + v + '-' + k); if (tab) cmds.push({ label: name + ' › ' + tab.textContent.trim(), hint: tab.classList.contains('expert') ? 'Onglet expert' : 'Onglet', run: go('#' + v + '/' + k) }); }
   }
   cmds.push({ label: $('#who').textContent.trim() || 'Mon compte', hint: 'Compte', run: go('#account') });
   cmds.push({ label: 'Changer de thème', hint: 'Action', run: cycleTheme });
   cmds.push({ label: 'Changer de langue', hint: 'Action', run: switchLanguage });
+  if (isAdmin()) cmds.push({ label: expert.on ? 'Quitter le mode expert' : 'Passer en mode expert', hint: 'Action', run: () => setExpert(!expert.on) });
   if (isAdmin()) cmds.push({ label: 'Actualiser le tableau de bord', hint: 'Action', run: () => { go('#dashboard')(); loadDashboard(); loadPerf(true); } });
   cmds.push({ label: 'Se déconnecter', hint: 'Action', run: () => $('#logout').click() });
   return cmds;
@@ -4532,3 +4590,173 @@ document.addEventListener('keydown', (ev) => {
     if ($('#palette').classList.contains('hidden')) paletteOpen(); else paletteClose();
   }
 });
+
+/* ================================================== refonte : optimisation selon le matériel ==== */
+/* Un seul document (/api/optimize) alimente Performance > Optimisation, l'en-tête des écrans Ollama, llama.cpp et Strata, et le tableau de bord.
+   Il dit ce que la machine permet, ce que chaque moteur donne réellement (journal des requêtes), et ce qui reste à faire, classé par effet. */
+const opt = { data: null, at: 0, pending: null, error: '', filter: 'todo', engine: '' };
+const ACT_STATE = { todo: ['À faire', 'warn'], done: ['En place', 'ok'], option: ['En option', 'info'], blocked: ['Limite du matériel', 'err'], na: ['Sans objet', ''] };
+const ACT_IMPACT = { fort: 'Effet fort', moyen: 'Effet moyen', faible: 'Effet faible' };
+const ENGINE_NAME = { machine: 'Machine', ollama: 'Ollama', llamacpp: 'llama.cpp', strata: 'Strata' };
+const ROUTE_STATE = { ok: ['Au mieux', 'ok'], todo: ['À régler', 'warn'], slow: ['Plus lent que prévu', 'warn'], limit: ['Limité par le matériel', 'err'], unknown: ['Inconnu', ''] };
+const TPS = (v) => (v == null ? '-' : DEC(Number(v).toFixed(v >= 100 ? 0 : 1)));
+async function loadOptimize(force, maxAge = 15000) {
+  if (!isAdmin()) return null;
+  if (!force && opt.data && Date.now() - opt.at < maxAge) { renderOptimize(); return null; }
+  if (opt.pending) return opt.pending;
+  opt.pending = (async () => {
+    try { opt.data = await api('/api/optimize' + (force ? '?refresh=1' : '')); opt.at = Date.now(); opt.error = ''; } catch (e) { opt.error = e.message; }
+    opt.pending = null;
+    renderOptimize();
+  })();
+  return opt.pending;
+}
+function renderOptimize() {
+  const d = opt.data;
+  if (!d || !d.hardware) {
+    const msg = opt.error ? el('p', { class: 'error', text: opt.error }) : null;
+    if (msg) $('#opt-summary').replaceChildren(msg);
+    return;
+  }
+  renderOptSummary(d); renderOptActions(d); renderOptRoutes(d); renderDashOpt(d);
+  for (const id of ['ollama', 'llamacpp', 'strata']) renderEngine(id, d);
+}
+function meter(label, used, total) {
+  const p = total ? pct(Math.max(0, used), total) : 0, i = el('i');
+  i.style.width = p + '%';
+  return el('div', { class: 'meter' }, el('div', { class: 'meter-head' }, el('span', { text: label }), el('span', { class: 'num', text: total ? fmtBytes(Math.max(0, used)) + ' / ' + fmtBytes(total) : '-' })),
+    el('div', { class: 'bar', role: 'img', 'aria-label': label + ' : ' + p + ' %' }, i));
+}
+function scoreBlock(sc, big) {
+  const kind = sc.score >= 85 ? 'ok' : sc.score >= 50 ? 'warn' : 'err', i = el('i', { class: kind });
+  i.style.width = sc.score + '%';
+  return el('div', { class: 'score' + (big ? ' big-score' : '') },
+    el('div', { class: 'score-n' }, el('strong', { class: 'num', text: String(sc.score) }), el('span', { class: 'muted', text: ' / 100' })),
+    el('div', { class: 'bar', role: 'img', 'aria-label': 'Optimisation : ' + sc.score + ' sur 100' }, i),
+    el('p', { class: 'small', text: sc.todo ? sc.todo + ' action(s) à faire, ' + sc.done + ' en place' : 'Tout ce qui peut l\'être est en place (' + sc.done + ' action(s))' }),
+    sc.blocked ? el('p', { class: 'small muted', text: sc.blocked + ' limite(s) du matériel, hors du score' }) : null);
+}
+function renderOptSummary(d) {
+  const h = d.hardware, live = d.live || {}, g = live.gpus || [];
+  const vramUsed = g.reduce((a, x) => a + (x.mem_used || 0), 0), vramTot = g.reduce((a, x) => a + (x.mem_total || 0), 0) || h.vram;
+  const ramTot = live.ram_total || h.ram_total, ramAvail = live.ram_avail != null ? live.ram_avail : h.ram_avail;
+  const gbps = (v, how) => (v ? DEC(Number(v).toFixed(0)) + (I18N.lang === 'en' ? ' GB/s' : ' Go/s') + ' (' + t(how) + ')' : t('non estimé'));
+  const facts = [];
+  if (h.vram) facts.push(['Plus gros modèle entièrement sur la carte', t('environ') + ' ' + fmtBytes(h.gpu_room)], ['Débit de la carte', gbps(h.gpu_gbps, h.calibrated ? 'mesuré' : 'théorique')]);
+  facts.push(['Débit de la mémoire système', gbps(h.ram_gbps, h.ram_measured ? 'mesuré' : 'valeur par défaut')]);
+  $('#opt-summary').replaceChildren(
+    el('div', { class: 'opt-score' }, el('h2', { text: 'Optimisation de ce serveur' }), scoreBlock(d.score, true)),
+    el('div', { class: 'opt-hw' },
+      el('h2', { class: 'no-i18n', text: h.gpus.length ? h.gpus.join(' + ') : t('Processeur seul') }),
+      el('p', { class: 'muted small no-i18n', text: [h.cpu, h.cores ? h.cores + ' ' + t('cœurs') : ''].filter(Boolean).join(', ') }),
+      el('div', { class: 'meters' }, h.vram ? meter('Mémoire vidéo', vramUsed, vramTot) : null, meter('Mémoire système', ramTot - ramAvail, ramTot)),
+      kv(facts),
+      el('p', { class: 'small strategy', text: h.strategy })));
+}
+function actRow(a, withEngine) {
+  const st = ACT_STATE[a.state] || ACT_STATE.na;
+  const fix = a.fix && a.state !== 'done' ? el('button', { class: 'btn sm', type: 'button', text: a.fix === 'amd_power_auto' ? 'Rétablir' : 'Corriger', onclick: async () => { await sysFix({ fix: a.fix }); loadOptimize(true); } }) : null;
+  return el('li', { class: 'act ' + a.state },
+    el('div', { class: 'act-main' },
+      el('div', { class: 'act-title' }, el('strong', { text: a.title }),
+        a.gain ? el('span', { class: 'gain num', text: 'de ' + TPS(a.gain.from) + ' à ' + TPS(a.gain.to) + ' jetons/s (estimation)' }) : null),
+      a.text ? el('p', { class: 'small muted', text: a.text }) : null),
+    el('div', { class: 'act-side' }, pill(st[0], st[1]), withEngine ? el('span', { class: 'chip', text: ENGINE_NAME[a.engine] || a.engine }) : null,
+      a.state === 'todo' || a.state === 'done' ? el('span', { class: 'small muted', text: ACT_IMPACT[a.impact] || '' }) : null, fix,
+      a.go ? el('a', { class: 'btn sm', href: a.go, text: a.state === 'done' ? 'Voir le réglage' : a.state === 'blocked' || a.state === 'na' ? 'Voir le détail' : 'Ouvrir le réglage' }) : null));
+}
+function renderOptActions(d) {
+  const inEngine = d.actions.filter((a) => !opt.engine || a.engine === opt.engine);
+  for (const b of $$('#opt-filter button')) {
+    const k = b.dataset.state, n = inEngine.filter((a) => !k || a.state === k).length, on = k === opt.filter;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    let c = b.querySelector('.count'); if (!c) { c = el('span', { class: 'count num no-i18n' }); b.append(' ', c); }
+    c.textContent = String(n);
+  }
+  for (const b of $$('#opt-engines button')) { const on = b.dataset.engine === opt.engine; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  const list = inEngine.filter((a) => !opt.filter || a.state === opt.filter);
+  const none = { todo: 'Rien à faire : ce qui compte pour le débit est en place.', done: 'Aucune action en place pour le moment.', option: 'Aucune option à signaler.', blocked: 'Aucune limite du matériel pour les modèles installés.', '': 'Aucune action.' };
+  $('#opt-actions').replaceChildren(list.length ? el('ul', { class: 'acts' }, ...list.map((a) => actRow(a, true))) : el('p', { class: 'muted small', text: none[opt.filter] || none[''] }));
+}
+for (const b of $$('#opt-filter button')) b.addEventListener('click', () => { opt.filter = b.dataset.state; if (opt.data) renderOptActions(opt.data); });
+for (const b of $$('#opt-engines button')) b.addEventListener('click', () => { opt.engine = b.dataset.engine; if (opt.data) renderOptActions(opt.data); });
+function renderOptRoutes(d) {
+  if (!d.routes.length) { $('#opt-routes').replaceChildren(el('p', { class: 'muted small', text: 'Aucun modèle installé.' })); return; }
+  $('#opt-routes').replaceChildren(el('div', { class: 'table-wrap' }, el('table', { class: 'dense' },
+    el('thead', {}, el('tr', {}, ...['Modèle', 'Taille', 'Moteur le plus rapide', 'Placement', 'Estimé', 'Mesuré', 'État'].map((c, i) => el('th', { class: i === 1 || i === 4 || i === 5 ? 'num' : '', text: c })))),
+    el('tbody', {}, ...d.routes.map((r) => { const st = ROUTE_STATE[r.state] || ROUTE_STATE.unknown; return el('tr', {},
+      el('td', {}, el('a', { class: 'mono no-i18n', href: r.go, text: r.name })),
+      el('td', { class: 'num', text: r.weights ? fmtBytes(r.weights) : '-' }),
+      el('td', {}, r.engine ? el('a', { href: '#' + r.engine, text: ENGINE_NAME[r.engine] }) : el('span', { class: 'muted', text: 'Aucun' })),
+      el('td', { class: 'small', text: r.where }),
+      el('td', { class: 'num', text: r.tps ? TPS(r.tps) + ' t/s' : '-' }),
+      el('td', { class: 'num' }, r.measured ? TPS(r.measured) + ' t/s' : '-', r.gap_pct != null ? el('span', { class: 'small muted', text: ' (' + (r.gap_pct > 0 ? '+' : '') + r.gap_pct + ' %)' }) : null),
+      el('td', {}, pill(st[0], st[1]))); })))));
+}
+/* Débit médian par heure sur 24 h : une barre par heure, vide quand le moteur n'a rien servi. */
+function hourBars(hours) {
+  const NS = 'http://www.w3.org/2000/svg', W = 288, H = 72, n = hours.length || 1, bw = W / n;
+  const max = niceMax(Math.max(0, ...hours.map((h) => h.tps || 0)));
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'hourbars'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('role', 'img');
+  const best = hours.reduce((a, h) => (h.tps && (!a || h.tps > a.tps) ? h : a), null);
+  svg.setAttribute('aria-label', t('Débit médian par heure') + (best ? (I18N.lang === 'fr' ? ' : ' : ': ') + t('maximum') + ' ' + TPS(best.tps) + ' t/s' : ''));
+  const base = document.createElementNS(NS, 'line');
+  base.setAttribute('x1', 0); base.setAttribute('x2', W); base.setAttribute('y1', H - 0.5); base.setAttribute('y2', H - 0.5); base.setAttribute('class', 'gridl');
+  svg.append(base);
+  hours.forEach((h, i) => {
+    if (!h.tps) return;
+    const hh = Math.max(2, (h.tps / max) * (H - 6)), r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', (i * bw + 1).toFixed(1)); r.setAttribute('width', Math.max(1, bw - 2).toFixed(1)); r.setAttribute('y', (H - hh).toFixed(1)); r.setAttribute('height', hh.toFixed(1)); r.setAttribute('rx', 1.5);
+    const tt = document.createElementNS(NS, 'title'); tt.textContent = fmtTime(h.t) + ' - ' + TPS(h.tps) + ' t/s (' + h.n + ')';
+    r.append(tt); svg.append(r);
+  });
+  return el('div', { class: 'hours' }, svg, el('div', { class: 'hours-axis small muted num' }, el('span', { text: hours.length ? fmtTime(hours[0].t) : '' }),
+    el('span', { text: max ? TPS(max) + ' t/s max.' : '' }), el('span', { text: t('maintenant') })));
+}
+function tile(label, value, unit, sub) {
+  return el('div', { class: 'tile' }, el('div', { class: 'tile-l small muted', text: label }),
+    el('div', { class: 'tile-v' }, el('strong', { class: 'num', text: value }), unit ? el('span', { class: 'muted small', text: ' ' + unit }) : null),
+    sub ? el('div', { class: 'tile-s small muted', text: sub }) : null);
+}
+function renderEngine(id, d) {
+  const e = d.engines.find((x) => x.id === id);
+  if (!e || !$('#eh-' + id)) return;
+  const s = e.stats || {}, loaded = e.loaded || [];
+  const mem = loaded.reduce((a, m) => a + (m.vram || m.size || 0), 0);
+  $('#eh-' + id).replaceChildren(
+    el('div', { class: 'eh-top' }, pill(e.state, e.kind), e.version ? el('span', { class: 'mono small muted no-i18n', text: e.version }) : null, el('span', { class: 'small', text: e.role })),
+    el('div', { class: 'tiles' },
+      tile('Débit médian', TPS(s.tps), s.tps != null ? 'jetons/s' : '', s.samples ? 'sur ' + s.samples + ' réponse(s) en 24 h' : 'aucune mesure sur 24 h'),
+      tile('Premier jeton', fmtMs(s.ttft_ms), '', 'délai médian'),
+      tile('Requêtes sur 24 h', String(s.requests || 0), '', s.errors ? s.errors + ' en erreur' : 'sans erreur'),
+      tile('En mémoire', loaded.length ? String(loaded.length) : '0', loaded.length > 1 ? 'modèles' : 'modèle', loaded.length ? loaded.map((m) => m.name).join(', ') + (mem ? ' - ' + fmtBytes(mem) : '') : 'aucun modèle chargé')));
+  const acts = e.actions || [], open = acts.filter((a) => a.state !== 'done' && a.state !== 'na'), rest = acts.filter((a) => a.state === 'done' || a.state === 'na');
+  const first = open.slice(0, 3), more = open.slice(3);   // l'écran se lit sans défiler : les trois actions qui pèsent le plus, le reste replié
+  $('#ea-' + id).replaceChildren(
+    open.length ? el('ul', { class: 'acts compact' }, ...first.map((a) => actRow(a, false))) : el('p', { class: 'okmsg small', text: 'Rien à faire pour ce moteur sur cette machine.' }),
+    more.length ? el('details', { class: 'fold' }, el('summary', { text: 'Autres actions (' + more.length + ')' }), el('ul', { class: 'acts compact' }, ...more.map((a) => actRow(a, false)))) : null,
+    rest.length ? el('details', { class: 'fold' }, el('summary', { text: 'En place ou sans objet (' + rest.length + ')' }), el('ul', { class: 'acts compact' }, ...rest.map((a) => actRow(a, false)))) : null,
+    el('p', { class: 'small' }, el('a', { href: '#optimize/plan', text: 'Voir toutes les actions de ce serveur' })));
+  $('#es-' + id).replaceChildren(...(s.requests ? [hourBars(s.hours || []),
+    el('div', { class: 'table-wrap' }, el('table', { class: 'dense' }, el('thead', {}, el('tr', {}, el('th', { text: 'Modèle' }), el('th', { class: 'num', text: 'Requêtes' }), el('th', { class: 'num', text: 'Débit médian' }))),
+      el('tbody', {}, ...(s.models || []).map((m) => el('tr', {}, el('td', { class: 'mono no-i18n', text: m.name }), el('td', { class: 'num', text: String(m.count) }), el('td', { class: 'num', text: m.tps != null ? TPS(m.tps) + ' t/s' : '-' }))))))]
+    : [el('p', { class: 'muted small', text: 'Aucune requête servie par ce moteur sur les dernières 24 heures.' })]),
+    el('p', { class: 'small' }, el('a', { href: '#logs/requests', text: 'Voir les requêtes' })));
+}
+function renderDashOpt(d) {
+  const hd = d.headline;
+  $('#dash-opt').replaceChildren(
+    el('a', { class: 'card dash-tile', href: '#optimize/plan' }, el('h2', { text: 'Optimisation de ce serveur' }), scoreBlock(d.score, false)),
+    el('div', { class: 'card dash-tile' }, el('h2', { text: 'Modèle le plus demandé' }),
+      ...(hd ? [el('div', { class: 'mono no-i18n', text: hd.model }),
+        el('div', { class: 'tile-v' }, el('strong', { class: 'num', text: TPS(hd.measured) }), hd.measured != null ? el('span', { class: 'muted small', text: ' jetons/s' }) : null),
+        el('p', { class: 'small muted', text: hd.pct != null ? hd.pct + ' % du débit estimé pour cette machine (' + TPS(hd.estimated) + ' jetons/s)' : 'Aucune estimation pour ce modèle.' }),
+        el('p', { class: 'small muted', text: hd.requests + ' requête(s) en 24 h, servies par ' + (ENGINE_NAME[hd.engine] || hd.engine) })]
+        : [el('p', { class: 'muted small', text: 'Aucune requête sur les dernières 24 heures.' })])),
+    el('div', { class: 'card dash-tile' }, el('h2', { text: 'Moteurs' }),
+      el('ul', { class: 'eng-rows' }, ...d.engines.map((e) => el('li', {}, el('a', { href: e.go, text: e.label }), pill(e.state, e.kind),
+        el('span', { class: 'num small', text: e.stats && e.stats.tps != null ? TPS(e.stats.tps) + ' t/s' : '-' }))))));
+}
+$('#opt-refresh').addEventListener('click', () => { loadOptimize(true); if (['fit', 'calib'].includes(currentTab('optimize'))) loadFit(); });
+for (const b of $$('.engine-refresh')) b.addEventListener('click', async () => { b.disabled = true; await loadOptimize(true); b.disabled = false; route(); });

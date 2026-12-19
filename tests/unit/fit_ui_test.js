@@ -1,4 +1,4 @@
-// Ajustement des modèles (Modèles > Ajustement) et moteur llama.cpp (Modèles > Moteur MoE) : jsdom, FR et EN.
+// Ajustement des modèles (Performance > Optimisation > Ajustement) et moteur llama.cpp (Performance > llama.cpp) : jsdom, FR et EN.
 // Usage : NODE_PATH=... node tests/unit/fit_ui_test.js
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
@@ -38,7 +38,7 @@ const view = (model) => ({ hw: { vram: 16 * GIB, gpus: ['AMD Radeon RX 7800 XT']
   detail: model === 'qwen3:30b-a3b' ? { model, verdict: 'moe', weights: 17.3 * GIB, moe: true, experts: 128, used: 8, expert_bytes: 16.4 * GIB, layers: 48, max_ctx: 40960, recommended: 's1', row: ROWS[2],
       scenarios: [sc({ id: 's1', mode: 'moe', label: 'Experts en mémoire système (moteur llama.cpp)', why: 'les experts de 11 couche(s) sur 48 restent en mémoire système ; attention, cache et le reste en mémoire vidéo', kv: 'q8_0', n_cpu_moe: 11, vram: 14 * GIB, ram: 4 * GIB, tps: 52.7 }),
                   sc({ id: 's2', mode: 'layers', label: 'Pour comparaison : débordement par couches (Ollama)', why: '80 % des couches en mémoire vidéo', kv: 'q8_0', vram: 15 * GIB, ram: 3 * GIB, tps: 34.2 })],
-      notes: ['Modèle à experts : seul un petit nombre d\'experts sert à chaque jeton, ce qui limite la perte de vitesse. Ollama ne sait pas placer les experts en mémoire système : il faut le moteur llama.cpp (Modèles > Moteur MoE).'] }
+      notes: ['Modèle à experts : seul un petit nombre d\'experts sert à chaque jeton, ce qui limite la perte de vitesse. Ollama ne sait pas placer les experts en mémoire système : il faut le moteur llama.cpp (Performance > llama.cpp).'] }
     : model === 'gemma4:12b' ? { model, verdict: 'gpu', weights: 8.1 * GIB, moe: false, experts: null, used: null, expert_bytes: 0, layers: 48, max_ctx: 131072, recommended: 's1', row: ROWS[1],
       scenarios: [sc({ id: 's1', label: 'Tient en mémoire vidéo', why: 'contexte 8192, cache f16' })], notes: [] } : null });
 async function fakeFetch(p, o = {}) {
@@ -106,9 +106,10 @@ async function scenario(lang) {
   ok(await until(() => !$('#app').classList.contains('hidden')), L('console affichée', 'EN: shown'));
   w.location.hash = '#models/fit';
   ok(await until(() => $$('#fit-table tbody tr').length === 3), L('onglet « Ajustement » chargé', 'EN: fit tab loaded'));
-  const keys = [...$$('#view-models > .subtabs a')].map((a) => a.dataset.key);
-  ok(keys.slice(0, 5).join() === 'strata,installed,context,fit,engine', L('onglet « Strata » en premier ; « Ajustement » et « Moteur MoE » après « Taille du contexte »', 'EN: tab order'));
-  ok($('#view-models > .subtabs a[data-key=fit]').textContent.trim() === L('Ajustement', 'Fit') && $('#view-models > .subtabs a[data-key=engine]').textContent.trim() === L('Moteur MoE', 'MoE engine'), L('libellés des onglets', 'EN: tab labels'));
+  const keys = [...$$('#view-optimize > .subtabs a')].map((a) => a.dataset.key);
+  ok(w.location.hash === '#optimize/fit' && keys.join() === 'plan,routes,fit,calib' && [...$$('#view-llamacpp > .subtabs a')].map((a) => a.dataset.key).join() === 'overview,engine,program,gguf' && [...$$('#view-strata > .subtabs a')].map((a) => a.dataset.key).join() === 'overview,profile,setup',
+     L('ancienne adresse #models/fit traduite ; « Ajustement » dans Optimisation, un écran par moteur (llama.cpp, Strata)', 'EN: tab order'));
+  ok($('#view-optimize > .subtabs a[data-key=fit]').textContent.trim() === L('Ajustement', 'Fit') && $('#view-llamacpp > .subtabs a[data-key=engine]').textContent.trim() === L('Moteurs', 'Engines'), L('libellés des onglets', 'EN: tab labels'));
   ok(T('#fit-hw').includes(L('Mémoire vidéo : ', 'Video memory: ')) && T('#fit-hw').includes('AMD Radeon RX 7800 XT') && T('#fit-hw').includes(L('13,8', '13.8')) && T('#fit-hw').includes(L('mémoire système', 'system memory')), L('matériel : mémoire vidéo, carte, mémoire système', 'EN: hardware line'));
   ok(T('#fit-hw').includes(L('calibrée sur une mesure', 'calibrated on a measurement')), L('bande passante : calibrée sur une mesure', 'EN: bandwidth calibrated'));
   const rows = $$('#fit-table tbody tr').map((r) => [...r.children].map((c) => c.textContent));
@@ -137,7 +138,7 @@ async function scenario(lang) {
   ok(await until(() => calls.some((c) => c[1] === '/api/llama/save')), L('création envoyée', 'EN: create sent'));
   const sv = calls.find((c) => c[1] === '/api/llama/save')[2];
   ok(sv.model === 'qwen3:30b-a3b' && sv.n_cpu_moe === 11 && sv.ctx === 8192 && sv.kv === 'q8_0', L('contenu : modèle, couches d\'experts, contexte, cache', 'EN: create payload'));
-  ok(await until(() => w.location.hash === '#models/engine'), L('puis l\'écran du moteur s\'ouvre', 'EN: goes to the engine tab'));
+  ok(await until(() => w.location.hash === '#llamacpp/engine' && !$('#view-llamacpp').classList.contains('hidden')), L('puis l\'écran du moteur s\'ouvre', 'EN: goes to the engine tab'));
   // modèle qui tient : appliquer les réglages
   w.location.hash = '#models/fit'; await until(() => $$('#fit-table tbody tr').length === 3);
   btn($$('#fit-table tbody tr')[1], L('Étudier', 'Study')).click();
@@ -225,10 +226,11 @@ async function scenario(lang) {
   const ed = calls.find((c) => c[1] === '/api/llama/save')[2];
   ok(ed.id === 'qwen3-30b-a3b' && ed.ctx === '16384' && ed.n_cpu_moe === '14' && ed.idle_min === '0' && ed.kv === 'q8_0' && ed.flash === true && ed.unload_ollama === true && ed.extra === '' && !('model' in ed), L('contenu : identifiant et réglages (le modèle ne change pas)', 'EN: edit payload'));
   ok(ed.cache_reuse === '512' && ed.mlock === false && ed.spec === 'ngram' && ed.draft_model === 'gemma4:12b' && ed.draft_max === '12' && ed.cache_ram === '', L('contenu : accélération (réutilisation, verrouillage, décodage)', 'EN: acceleration payload'));
-  // Strata d'abord : onglet Modèles > Strata (plan mémoire de la Radeon RX 7800 XT 16 Go + 16 Go de RAM, profil, service, tâches)
+  // Strata d'abord : onglet Performance > Strata (plan mémoire de la Radeon RX 7800 XT 16 Go + 16 Go de RAM, profil, service, tâches)
   w.location.hash = '#models/strata';
   ok(await until(() => $$('#strata-plan-view .stack').length === 2 && $('#strata-model').options.length === 3), L('onglet Strata : deux barres (mémoire vidéo, mémoire système) et le catalogue', 'EN: Strata tab: two bars and the catalogue'));
-  ok(!$('#panel-models-strata').classList.contains('hidden') && $('#tab-models-strata') === $$('#view-models > .subtabs a')[0], L('Strata est le premier onglet de Modèles', 'EN: Strata is the first Models tab'));
+  ok(w.location.hash === '#strata/profile' && !$('#panel-strata-profile').classList.contains('hidden') && $('#tab-strata-profile') === $$('#view-strata > .subtabs a')[1] && !$('#view-strata').classList.contains('hidden'),
+     L('Strata a son écran : le plan mémoire et le profil viennent après la vue d\'ensemble', 'EN: Strata has its own screen'));
   if (lang === 'en') { await sleep(100); const rest = leftovers(w, '#strata-card').concat(leftovers(w, '#strata-tools')); ok(rest.length === 0, 'EN: onglet Strata entièrement traduit' + (rest.length ? ' (reste : ' + rest.slice(0, 4).join(' | ') + ')' : '')); }
   ok(T('#strata-plan-view').includes(L('Plan recommandé', 'Recommended plan')) && T('#strata-plan-view').includes(L('Cache d\'experts', 'Expert cache')) && T('#strata-plan-view').includes(L('Experts en mémoire système', 'Experts in system memory')),
      L('plan : verdict et parties nommées', 'EN: plan verdict and named parts'));
@@ -303,7 +305,7 @@ async function scenario(lang) {
   st.binary = { installed: false }; $('#eng-refresh').click();
   ok(await until(() => T('#eng-binary').includes(L('Non installé', 'Not installed'))) && btn($$('#eng-list tbody tr')[0], L('Démarrer', 'Start')) ? true : true, L('programme non installé signalé', 'EN: not installed'));
   if (lang === 'en') {
-    const r = [...new Set(leftovers(w, '#view-models [data-panel=fit]').concat(leftovers(w, '#view-models [data-panel=engine]')))];
+    const r = [...new Set(leftovers(w, '#view-optimize [data-panel=fit]').concat(leftovers(w, '#view-optimize [data-panel=calib]'), leftovers(w, '#view-llamacpp [data-panel=engine]'), leftovers(w, '#view-llamacpp [data-panel=program]'), leftovers(w, '#view-llamacpp [data-panel=gguf]')))];
     ok(r.length === 0, 'EN: aucun texte français dans Ajustement ni Moteur MoE' + (r.length ? ' ' + JSON.stringify(r.slice(0, 12)) : ''));
   }
 }

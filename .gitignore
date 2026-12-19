@@ -18,3 +18,5 @@ node_modules/
 # Certificats et clés générés par le banc de test
 tests/bench/tmp/**/router-tls/
 *.pem.test
+# captures du banc visuel (make captures)
+captures-console/

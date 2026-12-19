@@ -1,4 +1,4 @@
-# Strata d'abord : onglet Modèles > Strata (plan mémoire, profil, service), tâches et messages du serveur.
+# Strata d'abord : onglet Performance > Strata (plan mémoire, profil, service), tâches et messages du serveur.
 E = {
 "Strata d'abord": "Strata first",
 "Strata sert le modèle Qwen3 des applications en gardant sur la carte les experts les plus utilisés, les autres en mémoire système. Le profil réserve la carte graphique à Strata ; Ollama passe sur le processeur, avec un plafond de mémoire, pour les petits modèles (embeddings, documents). Les applications et Open WebUI gardent la même adresse et les mêmes clés : le routeur envoie à Strata les demandes du modèle présenté.":
@@ -89,8 +89,8 @@ E = {
 "profil matériel inconnu": "unknown hardware profile",
 "profil manquant": "missing profile",
 "Strata n'est pas installé : lancez d'abord « Installer », puis « Préparer le modèle »": "Strata is not installed: first run \"Install\", then \"Prepare the model\"",
-"le moteur Strata se règle dans Modèles > Strata": "the Strata engine is set up in Models > Strata",
-"le moteur Strata se retire en désactivant le profil (Modèles > Strata)": "the Strata engine is removed by disabling the profile (Models > Strata)",
+"le moteur Strata se règle dans Performance > Strata": "the Strata engine is set up in Performance > Strata",
+"le moteur Strata se retire en désactivant le profil (Performance > Strata)": "the Strata engine is removed by disabling the profile (Performance > Strata)",
 "modèle Strata inconnu": "unknown Strata model",
 "nom du modèle présenté aux applications : lettres, chiffres et . _ : / @ -": "name of the model presented to applications: letters, digits and . _ : / @ -",
 "contexte : 8K, 16K, 32K ou 64K": "context: 8K, 16K, 32K or 64K",
@@ -139,7 +139,7 @@ P = [
  "The graphics card is reserved for Strata; Ollama restarts on the processor ({1} GB cap), the models it served on the card become slower."),
 (r"Les applications qui demandent « (.+) » sont servies par Strata\.", "Applications that ask for \"{1}\" are served by Strata."),
 (r"le modèle « (.+) » est déjà servi par un moteur llama\.cpp : supprimez ce moteur ou choisissez un autre nom", "the model \"{1}\" is already served by a llama.cpp engine: delete that engine or choose another name"),
-(r"Strata ne répond pas sur 127\.0\.0\.1:(\d+) après (\d+) s : vérifiez le service \(Modèles > Strata\)", "Strata does not answer on 127.0.0.1:{1} after {2} s: check the service (Models > Strata)"),
+(r"Strata ne répond pas sur 127\.0\.0\.1:(\d+) après (\d+) s : vérifiez le service \(Performance > Strata\)", "Strata does not answer on 127.0.0.1:{1} after {2} s: check the service (Performance > Strata)"),
 (r"Strata \(127\.0\.0\.1:(\d+)\)", "Strata (127.0.0.1:{1})"),
 (r'>>> Lancement de Strata \(adresse interne http://127\.0\.0\.1:(\d+)\)', ">>> Starting Strata (internal address http://127.0.0.1:{1})"),
 (r"Non viable sur cette machine : Strata garde en mémoire système une copie de tous les experts \((.+) Gio\) et il manque environ (.+) Gio de mémoire système \(système, Open WebUI, Ollama et marge déduits\)\. Le moteur paginerait depuis le disque et ne démarrerait pas dans le délai\. Il faut plus de mémoire système, une carte qui contient tout le modèle, ou un autre moteur\.", "Not viable on this machine: Strata keeps a copy of all experts ({1} GiB) in system memory and about {2} GiB of system memory is missing (system, Open WebUI, Ollama and margin deducted). The engine would page from disk and would not start in time. You need more system memory, a card that holds the whole model, or another engine."),

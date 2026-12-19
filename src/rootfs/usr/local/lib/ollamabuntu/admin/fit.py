@@ -276,7 +276,7 @@ def plan(model, hw, want_ctx=8192, parallel=1, current=None):
             out["notes"].append("Le cache de contexte en %s divise sa mémoire par %.1f ; la perte de qualité est négligeable en q8_0, perceptible en q4_0." %
                                 (fitting["kv"], KV_BYTES["f16"] / KV_BYTES[fitting["kv"]]))
         if fitting["ctx"] < min(want, model.get("max_ctx") or want):
-            out["notes"].append("Le contexte est réduit à %d jetons : vérifiez que vos demandes ne sont pas plus longues (Journaux > Requêtes : jetons d'entrée)." % fitting["ctx"])
+            out["notes"].append("Le contexte est réduit à %d jetons : vérifiez que vos demandes ne sont pas plus longues (Activité > Requêtes : jetons d'entrée)." % fitting["ctx"])
         return out
     # Rien ne tient entièrement en mémoire vidéo : experts en mémoire système, sinon débordement par couches
     ctx = min(want, model.get("max_ctx") or want)
@@ -297,7 +297,7 @@ def plan(model, hw, want_ctx=8192, parallel=1, current=None):
         out["verdict"] = "moe"
         out["recommended"] = best["id"]
         out["notes"].append("Modèle à experts : seul un petit nombre d'experts sert à chaque jeton, ce qui limite la perte de vitesse. "
-                            "Ollama ne sait pas placer les experts en mémoire système : il faut le moteur llama.cpp (Modèles > Moteur MoE).")
+                            "Ollama ne sait pas placer les experts en mémoire système : il faut le moteur llama.cpp (Performance > llama.cpp).")
         out["notes"].append("La lecture d'un long texte (traitement du prompt) est plus lente que la génération quand les experts sont en mémoire système.")
     else:
         g = solve_layers(model, hw, ctx, kv, parallel)

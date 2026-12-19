@@ -15,3 +15,5 @@ lib/** text eol=lf
 src/** text eol=lf
 tests/** text eol=lf
 *.ps1 text eol=crlf
+# Polices de la console : binaires, jamais de conversion de fins de ligne
+*.woff2 binary
