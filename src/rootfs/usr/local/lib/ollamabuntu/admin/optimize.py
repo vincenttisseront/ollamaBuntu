@@ -219,6 +219,19 @@ def machine_actions(c):
                 out.append(_a("calib:ram", "machine", "moyen", "todo", "Mesurer le débit de la mémoire système",
                               "Un modèle garde une part de ses poids en mémoire système : son débit dépend de celui de la mémoire, estimé ici par défaut. La mesure prend deux secondes.",
                               go="#optimize/calib"))
+    w = c.get("webui") or {}
+    if w.get("deployed"):   # Open WebUI demande aussi au modèle les titres, étiquettes et suggestions : autant de requêtes prises au modèle principal
+        if w.get("task_model"):
+            out.append(_a("webui:tasks", "machine", "moyen", "done", "Tâches de fond d'Open WebUI confiées à %s" % w["task_model"],
+                          "Titres, étiquettes et suggestions de suite n'occupent plus le modèle des conversations.", go="#webui/engines"))
+        elif w.get("candidates"):
+            out.append(_a("webui:tasks", "machine", "moyen", "todo", "Confier les tâches de fond d'Open WebUI à un petit modèle",
+                          "Après chaque réponse, Open WebUI redemande au même modèle un titre, des étiquettes et des suggestions de suite : ces demandes retardent le message suivant, "
+                          "surtout avec une seule requête à la fois ou des experts en mémoire système. %s convient." % w["candidates"][0], go="#webui/engines"))
+        else:
+            out.append(_a("webui:tasks", "machine", "faible", "option", "Installer un petit modèle pour les tâches de fond d'Open WebUI",
+                          "Open WebUI demande au modèle des conversations les titres, étiquettes et suggestions de suite. Un modèle de moins de 6 Go, installé puis choisi dans "
+                          "Open WebUI > Moteurs et tâches, lui épargne ces demandes.", go="#models/add"))
     return out
 
 

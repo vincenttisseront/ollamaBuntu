@@ -67,7 +67,20 @@ TAGS = [{"name": "qwen3:14b", "size": int(9.3 * GIB), "digest": "a1", "modified_
         {"name": "gemma4:12b", "size": int(8.1 * GIB), "digest": "a3", "modified_at": "2026-11-20T10:00:00Z", "details": {"parameter_size": "12B", "quantization_level": "Q4_K_M", "family": "gemma3"}},
         {"name": "gemma4:27b", "size": int(15.6 * GIB), "digest": "a5", "modified_at": "2026-11-22T10:00:00Z", "details": {"parameter_size": "27B", "quantization_level": "Q4_K_M", "family": "gemma3"}},
         {"name": "llama3.2:3b", "size": int(2.0 * GIB), "digest": "a4", "modified_at": "2026-11-10T10:00:00Z", "details": {"parameter_size": "3.2B", "quantization_level": "Q4_K_M", "family": "llama"}}]
+CAPS = {"qwen3:30b-a3b": ["completion", "tools", "thinking"], "qwen3:14b": ["completion", "tools", "thinking"], "gemma4:12b": ["completion", "vision"],
+        "gemma4:27b": ["completion", "vision"], "llama3.2:3b": ["completion", "tools"]}
 ENGINE_STATE = {}
+# Open WebUI déployé avec le pack de plugins de l'appliance (liste lue d'habitude par l'API d'Open WebUI)
+PLUGINS = [{"family": "tool", "id": "generate_slides", "name": "Générer des présentations PowerPoint", "kind": "tool"}, {"family": "tool", "id": "wiki_search_tool", "name": "Wikipédia", "kind": "tool"},
+           {"family": "tool", "id": "knowledge_base_manager", "name": "Bases de connaissances", "kind": "tool"},
+           {"family": "function", "id": "disable_thinking_ollama_toggle_filter", "name": "Réflexion activable (Qwen3)", "kind": "filter", "active": True, "global": True}]
+server.switch_webui = lambda: {"deployed": True, "available": True, "backends": "ollama", "plugins": PLUGINS, "reason": "", "task_model": "llama3.2:3b" if SCEN == "regle" else ""}
+server.webui_deployed = lambda: True
+server.webui_task_model = lambda: "llama3.2:3b" if SCEN == "regle" else ""
+server.webui_status = lambda: {"docker": True, "configured": True, "container": "running", "running": True, "healthy": True, "version": "0.10.2", "latest": "0.10.2", "tls_port": 8443,
+                               "admin_email": "admin@exemple.fr", "public_url": "", "image": "ghcr.io/open-webui/open-webui:main", "started": "2026-12-19 08:00:00", "searxng": {"running": True, "healthy": True},
+                               "backends": "ollama", "engines": len(server.engines_load()[0]), "task_model": server.webui_task_model(), "task_candidates": server.webui_task_candidates()}
+server.llamacpp.find_gguf = lambda models_dir, name, read=None: (os.path.join(tmp, "modele.gguf"), None)   # l'assistant peut créer un moteur sans fichier de modèle réel
 
 
 def fake_ollama_json(method, path, body=None, timeout=15, addr=None):
@@ -79,7 +92,7 @@ def fake_ollama_json(method, path, body=None, timeout=15, addr=None):
     if path == "/api/tags":
         return 200, {"models": TAGS}
     if path == "/api/show":
-        return 200, {"model_info": INFO.get((body or {}).get("model"), {}), "details": {}}
+        return 200, {"model_info": INFO.get((body or {}).get("model"), {}), "details": {}, "capabilities": CAPS.get((body or {}).get("model"), ["completion"])}
     if path == "/api/ps":
         return 200, {"models": [{"name": "qwen3:14b", "size": int(10.4 * GIB), "size_vram": int(9.6 * GIB), "expires_at": "2026-12-19T18:00:00Z"}]}
     if path == "/api/version":

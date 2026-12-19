@@ -194,6 +194,37 @@ def scenario(model, hw, ctx, kv_type, parallel=1, mode="gpu", n_cpu_moe=None, gp
             "tps": tps(gread, cread, hw) if (gread or cread) else None, "gpu_read": int(gread), "cpu_read": int(cread), "kv_known": model.get("kv_elems") is not None}
 
 
+BATCH_LOSS = 0.15            # part du gain perdue par requête parallèle de plus (ordonnancement, calcul) : 4 requêtes donnent environ 2,8 fois le débit d'une seule
+
+
+def throughput(model, sc, hw, loss=BATCH_LOSS):
+    """Débit d'un scénario quand toutes ses requêtes parallèles génèrent en même temps : {"n", "each" (par requête), "total" (cumulé)}.
+    À chaque pas, les poids communs (attention, couches denses) sont lus une fois pour toutes les requêtes ; les experts actifs et le
+    cache de contexte le sont pour chacune. `loss` retire une part du gain par requête supplémentaire. Estimation, comme le reste."""
+    n = max(1, int(sc.get("parallel") or 1))
+    one = sc.get("tps")
+    if n == 1 or one is None:
+        return {"n": n, "each": one, "total": one}
+    w, eb = model["weights"], model.get("expert_bytes") or 0
+    ne, frac = w - eb, _frac_used(model)
+    kv_seq = sc["kv_bytes"] * KV_FILL / n
+    if sc["mode"] == "moe":
+        lm = model.get("moe_layers") or model.get("layers") or 1
+        cpu_part = eb * (max(0, min(int(sc.get("n_cpu_moe") or 0), lm)) / float(lm))
+        shared_g, seq_g, shared_c, seq_c = ne, (eb - cpu_part) * frac + kv_seq, 0.0, cpu_part * frac
+    elif sc["mode"] == "layers":
+        g = float(sc.get("gpu_frac") or 0.0)
+        seq = eb * frac + kv_seq
+        shared_g, seq_g, shared_c, seq_c = g * ne, g * seq, (1 - g) * ne, (1 - g) * seq
+    else:
+        shared_g, seq_g, shared_c, seq_c = ne, eb * frac + kv_seq, 0.0, 0.0
+    step = tps(shared_g + n * seq_g, shared_c + n * seq_c, hw)
+    if step is None:
+        return {"n": n, "each": None, "total": None}
+    each = step / (1.0 + loss * (n - 1))
+    return {"n": n, "each": round(each, 1), "total": round(each * n, 1)}
+
+
 def solve_moe(model, hw, ctx, kv_type, parallel=1):
     """Plus petit nombre de couches dont les experts vont en mémoire système pour que le reste tienne en mémoire vidéo. None si impossible."""
     if not model.get("moe") or not model.get("expert_bytes"):

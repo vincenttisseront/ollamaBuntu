@@ -117,13 +117,13 @@ const $$e_tabs = (win, v) => [...win.document.querySelectorAll('#view-' + v + ' 
   const go = async (h, cond, ms) => { w.location.hash = h; await sleep(40); return until(cond, ms); };   // l'écran change d'abord (hashchange), puis la condition est attendue
 
   // --- navigation
-  ok($$('#nav-performance a').map((a) => a.getAttribute('href') + '=' + a.textContent).join() === '#optimize=Optimisation,#ollama=Ollama,#llamacpp=llama.cpp,#strata=Strata,#gpu=Matériel,#perf=Mesures', 'menu Performance : Optimisation, un écran par moteur, Matériel, Mesures');
+  ok($$('#nav-performance a').map((a) => a.getAttribute('href') + '=' + a.textContent).join() === '#optimize=Optimisation,#assistant=Assistant de bascule,#ollama=Ollama,#llamacpp=llama.cpp,#strata=Strata,#gpu=Matériel,#perf=Mesures', 'menu Performance : Optimisation, Assistant de bascule, un écran par moteur, Matériel, Mesures');
   ok(w.document.querySelector('#view-perf > .subtabs') && [...$$('#view-perf > .subtabs a')].map((a) => a.dataset.key).join() === 'bench,autobench,guard,tune,cache,aclog', 'Mesures : 6 onglets dans l\'ordre');
   ok([...$$('#view-gpu > .subtabs a')].map((a) => a.dataset.key).join() === 'cards,availability,health' && [...$$('#view-system > .subtabs a')].map((a) => a.dataset.key).join().includes('alerts,report,audit,backup') && [...$$('#view-models > .subtabs a')].map((a) => a.dataset.key).includes('disk'), 'onglets Disponibilité, Santé du matériel, Rapport, Audit et Espace disque');
 
   // --- barre latérale : cinq menus, celui de l'écran affiché est ouvert
   const groups = () => $$('#nav .nav-group'), headOf = (g) => g.querySelector('.nav-head');
-  ok(groups().map((g) => headOf(g).textContent).join() === 'Pilotage,Performance,Modèles,Applications,Administration' && $$('#nav a').length === 18, 'barre latérale : cinq menus, 18 écrans');
+  ok(groups().map((g) => headOf(g).textContent).join() === 'Pilotage,Performance,Modèles,Applications,Administration' && $$('#nav a').length === 19, 'barre latérale : cinq menus, 19 écrans');
   ok(groups().filter((g) => g.classList.contains('open')).map((g) => g.dataset.menu).join() === 'pilotage' && headOf(groups()[0]).getAttribute('aria-expanded') === 'true' && headOf(groups()[4]).getAttribute('aria-expanded') === 'false'
     && $('#nav a[href="#dashboard"]').getAttribute('aria-current') === 'page', 'au départ : menu Pilotage ouvert, Tableau de bord marqué comme page courante');
   headOf(groups()[4]).click();

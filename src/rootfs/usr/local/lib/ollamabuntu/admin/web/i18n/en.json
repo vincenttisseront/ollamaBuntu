@@ -224,6 +224,7 @@
 "Application des règles...": "Applying the rules...",
 "Application des réglages d'Open Terminal": "Applying Open Terminal settings",
 "Application...": "Applying...",
+"Applications": "Applications",
 "Applique les réglages enregistrés. Le texte saisi n'est ni enregistré ni consigné.": "Applies the saved settings. The text you type is neither saved nor logged.",
 "Appliquer": "Apply",
 "Appliquer automatiquement": "Apply automatically",
@@ -257,6 +258,7 @@
 "Arrêté (démarre à la demande)": "Stopped (starts on demand)",
 "Articles scientifiques (arXiv)": "Scientific papers (arXiv)",
 "Assistant PowerPoint": "PowerPoint assistant",
+"Assistant de bascule": "Engine switch assistant",
 "Assistant de code 7B, excellent rapport taille/qualité.": "7B coding assistant, excellent size/quality ratio.",
 "Assistant de configuration": "Setup wizard",
 "Assistant et menu console": "Console wizard and menu",
@@ -301,6 +303,7 @@
 "Aucun jeton enregistré": "No token saved",
 "Aucun jeu de tests : créez-en un (un exemple prêt à l'emploi est proposé).": "No test suite: create one (a ready-to-use example is offered).",
 "Aucun modèle de ce serveur ne convient automatiquement : choisissez-le vous-même.": "No model on this server fits automatically: choose one yourself.",
+"Aucun modèle de conversation n'est installé dans Ollama. Installez-en un, puis revenez ici.": "No chat model is installed in Ollama. Install one, then come back here.",
 "Aucun modèle de discussion installé : ajoutez-en un (Modèles).": "No chat model installed: add one (Models).",
 "Aucun modèle de discussion installé : installez-en un d'abord (page Modèles).": "No chat model installed: install one first (Models page).",
 "Aucun modèle détecté sur ce serveur : installez-en d'abord (Synchroniser > Modèles).": "No model detected on this server: install some first (Synchronise > Models).",
@@ -313,12 +316,14 @@
 "Aucun modèle ne correspond à ces filtres.": "No model matches these filters.",
 "Aucun modèle personnalisé.": "No custom models.",
 "Aucun modèle trouvé.": "No model found.",
+"Aucun modèle à comparer": "No model to compare",
 "Aucun modèle à experts installé ne dépasse la mémoire vidéo : Ollama suffit.": "No installed expert model exceeds video memory: Ollama is enough.",
 "Aucun modèle à mesurer (aucune demande récente)": "No model to measure (no recent request)",
 "Aucun modèle à précharger pour l'heure qui vient (déjà en mémoire, ou pas assez d'habitude).": "No model to preload for the coming hour (already in memory, or not enough habit).",
 "Aucun mot de passe enregistré": "No password saved",
 "Aucun moteur llama.cpp créé pour l'instant (Performance > llama.cpp).": "No llama.cpp engine created yet (Performance > llama.cpp).",
 "Aucun moteur llama.cpp n'est créé : créez-en un dans Performance > llama.cpp.": "No llama.cpp engine exists: create one in Performance > llama.cpp.",
+"Aucun moteur ne couvre ce besoin avec ce modèle sur ce serveur : réduisez le contexte ou choisissez un modèle plus léger.": "No engine covers this need with this model on this server: reduce the context or choose a lighter model.",
 "Aucun moteur.": "No engine.",
 "Aucun plugin installé.": "No plugin installed.",
 "Aucun plugin pertinent trouvé. Reformulez le besoin avec d'autres mots.": "No relevant plugin found. Rephrase the need with other words.",
@@ -396,15 +401,20 @@
 "Avancé": "Advanced",
 "Avant chaque mise à jour, l'ancienne version est copiée sous un autre nom (sans dupliquer les fichiers). Après le téléchargement, un test rapide vérifie que le modèle répond et que son débit n'a pas chuté ; si vous choisissez un jeu de tests, il est joué avant et après, et un cas devenu faux déclenche le retour. En cas de problème, l'ancienne version est rétablie automatiquement et les alertes sont prévenues. Si tout va bien, l'ancienne version reste disponible pendant la durée choisie, pour revenir en arrière d'un clic.": "Before each update, the old version is copied under another name (without duplicating files). After the download, a quick test checks that the model answers and that its throughput has not dropped; if you choose a test suite, it is played before and after, and a case that now fails triggers the rollback. If anything goes wrong, the old version is restored automatically and the alerts are notified. If all goes well, the old version stays available for the chosen time, so you can go back with one click.",
 "Avant chaque mise à jour, les fichiers de l'appliance sont sauvegardés. Le retour restaure la console, le routeur et les scripts de la version choisie ; comptes, réglages d'Ollama et modèles sont conservés, ainsi que le programme Ollama installé. L'état actuel est sauvegardé d'abord : le retour est lui-même annulable.": "Before each update, the appliance files are backed up. Going back restores the console, the router and the scripts of the chosen version; accounts, Ollama settings and models are kept, as is the installed Ollama program. The current state is backed up first: going back can itself be undone.",
+"Avant de changer de moteur pour un modèle : le débit que vous obtiendrez, ce que vous perdrez, et ce que cela change pour Open WebUI.": "Before changing the engine of a model: the throughput you will get, what you will lose, and what it changes for Open WebUI.",
 "Avec données sensibles": "With sensitive data",
+"Avec réserves": "With reservations",
 "Avec un modèle brouillon": "With a draft model",
 "Avez-vous enregistré cette clé en dehors de ce serveur ?": "Have you saved this key outside this server?",
 "Avis de sécurité Ubuntu (données OSV)": "Ubuntu security notices (OSV data)",
 "Baisse signalée au-delà de (%)": "Drop reported beyond (%)",
 "Baisses de débit constatées": "Throughput drops found",
 "Bande passante théorique de la carte (Go/s)": "Card theoretical bandwidth (GB/s)",
+"Bascule": "Switch",
+"Bascule en cours...": "Switching...",
 "Base": "Base",
 "Base de documents": "Document base",
+"Base de documents (embeddings)": "Document base (embeddings)",
 "Base de recherche (DN)": "Search base (DN)",
 "Base des groupes (facultatif)": "Groups base (optional)",
 "Bases de connaissances": "Knowledge bases",
@@ -413,9 +423,12 @@
 "Bases de documents autorisées (vide = toutes)": "Allowed document bases (empty = all)",
 "Basse": "Low",
 "Basse (traitements de fond)": "Low (background jobs)",
+"Besoin": "Need",
 "Bibliothèque": "Library",
 "Bienvenue": "Welcome",
+"Bloquant": "Blocking",
 "Bon compromis débit / mémoire : cache réduit de moitié, deux requêtes en parallèle, modèles déchargés après 30 minutes.": "Good throughput / memory trade-off: cache halved, two requests in parallel, models unloaded after 30 minutes.",
+"Bouton « réflexion »": "\"Thinking\" button",
 "Brouillon MTP (réponses plus rapides, 1 Go de mémoire vidéo)": "MTP draft (faster answers, 1 GB of video memory)",
 "C'est ce modèle qui répond": "This model answers",
 "Cache": "Cache",
@@ -442,6 +455,7 @@
 "Caractères autorisés : a-z, 0-9 et « - » (63 caractères au plus par partie,": "Allowed characters: a-z, 0-9 and “-” (63 characters at most per part,",
 "Caractères de contrôle interdits dans le mot de passe.": "Control characters are not allowed in the password.",
 "Carte": "Card",
+"Carte AMD : vLLM publie des images ROCm, validées surtout sur les cartes de centre de données (Instinct) ; une Radeon grand public n'est pas garantie.": "AMD card: vLLM publishes ROCm images, validated mostly on data-centre cards (Instinct); a consumer Radeon is not guaranteed.",
 "Carte graphique de 10 à 20 Go": "Graphics card from 10 to 20 GB",
 "Carte graphique de 20 Go ou plus": "Graphics card of 20 GB or more",
 "Carte graphique de moins de 10 Go": "Graphics card under 10 GB",
@@ -452,25 +466,33 @@
 "Carte non calibrée : choisissez, dans le tableau, un modèle qui tient en mémoire vidéo et que vous avez déjà utilisé.": "Card not calibrated: pick, in the table, a model that fits in video memory and that you have already used.",
 "Carte non reconnue : vitesse non estimée tant que la carte n'est pas calibrée.": "Card not recognised: speed not estimated until the card is calibrated.",
 "Carte non reconnue : vitesse non estimée. Mesurez le débit d'un modèle qui tient en mémoire vidéo pour calibrer.": "Card not recognised: speed not estimated. Measure the throughput of a model that fits in video memory to calibrate.",
+"Carte non reconnue comme NVIDIA ou AMD : vLLM ne la prendra sans doute pas en charge.": "Card not recognised as NVIDIA or AMD: vLLM will probably not support it.",
 "Carte non reconnue par ROCm : essayez HSA_OVERRIDE_GFX_VERSION (paramètres avancés) ou Vulkan.": "Card not recognised by ROCm: try HSA_OVERRIDE_GFX_VERSION (advanced settings) or Vulkan.",
 "Carte non vue par Ollama": "Card not seen by Ollama",
 "Carte réseau utilisée pour administrer le serveur :": "Network card used to administer the server:",
 "Cartes": "Cards",
 "Cartes réseau": "Network cards",
 "Cause habituelle : proxy d'entreprise qui inspecte le HTTPS (Zscaler, Netskope...).": "Usual cause: a corporate proxy inspecting HTTPS (Zscaler, Netskope...).",
+"Ce besoin demande aussi": "This need also requires",
 "Ce compte existe déjà.": "This account already exists.",
 "Ce compte ne peut pas être utilisé : un compte local porte déjà ce nom.": "This account cannot be used: a local account already has this name.",
 "Ce dépôt contient les poids d'origine (safetensors) : Ollama et llama.cpp ne lisent que le format GGUF, que des tiers publient à part.": "This repository holds the original weights (safetensors): Ollama and llama.cpp only read the GGUF format, which third parties publish separately.",
 "Ce fichier est trop gros pour la mémoire de ce serveur.": "This file is too big for this server's memory.",
 "Ce modèle est ajouté à toutes les clés qui ont une liste de modèles. Les clés sans restriction (« tous ») y ont déjà accès et ne sont pas modifiées.": "This model is added to every key that has a model list. Unrestricted keys (“all”) already have access and are left unchanged.",
 "Ce modèle est une version sans censure.": "This model is an uncensored version.",
+"Ce modèle lit les images avec Ollama ; servi par un moteur llama.cpp, une image jointe est refusée (réponse 400).": "This model reads images with Ollama; served by a llama.cpp engine, an attached image is refused (response 400).",
+"Ce modèle n'annonce pas l'appel d'outils : les outils d'Open WebUI et des agents ne fonctionneront pas en mode natif.": "This model does not advertise tool calling: Open WebUI tools and agent tools will not work in native mode.",
 "Ce modèle n'est pas à experts : le débordement par couches ralentit d'autant plus que la part en mémoire système est grande. Une quantification plus légère (Q4_K_M au lieu de Q5 ou Q6) ou un modèle plus petit vaut souvent mieux.": "This model is not mixture-of-experts: spilling layer by layer slows it down more the larger the share in system memory. A lighter quantization (Q4_K_M instead of Q5 or Q6) or a smaller model is often better.",
+"Ce modèle n'est pas à experts : llama.cpp le ferait déborder par couches, comme Ollama, sans gain de débit.": "This model is not a mixture of experts: llama.cpp would overflow it by layers, like Ollama, with no throughput gain.",
+"Ce modèle ne lit pas les images, quel que soit le moteur : choisissez un modèle de vision pour ce besoin.": "This model does not read images, whatever the engine: choose a vision model for this need.",
 "Ce nom est réservé à un compte système.": "This name is reserved for a system account.",
 "Ce plugin n'a aucun réglage.": "This plugin has no settings.",
 "Ce que l'IA peut faire et atteindre. Ollama génère du texte et des embeddings, et analyse les images ou vidéos fournies (modèles de vision) ; il ne génère ni images ni vidéos. Ces règles sont aussi appliquées par le routeur, quel que soit le client.": "What the AI can do and reach. Ollama generates text and embeddings, and analyses the images or videos it is given (vision models); it generates neither images nor videos. These rules are also enforced by the router, whatever the client.",
 "Ce que la console a décidé ou appliqué seule : préchargements, mesures, changements de réglages.": "What the console decided or applied by itself: preloads, measurements, setting changes.",
+"Ce que vous acceptez": "What you accept",
 "Ce qui attend": "What is waiting",
 "Ce qui reste à gagner": "What is left to gain",
+"Ce qui sera fait": "What will be done",
 "Ce serveur": "This server",
 "Ce serveur n'a pas de GPU : le modèle tournera sur le processeur.": "This server has no GPU: the model will run on the processor.",
 "Ce serveur n'a pas de TPM utilisable : le disque est chiffré et sa phrase de passe sera demandée à chaque démarrage.": "This server has no usable TPM: the disk is encrypted and its passphrase will be asked at every boot.",
@@ -511,6 +533,7 @@
 "Charge des modèles en mémoire avant que les utilisateurs n'en aient besoin : le premier message ne paie plus le chargement (plusieurs secondes). Le modèle reste chargé pendant la durée de maintien d'Ollama.": "Loads models into memory before users need them: the first message no longer pays for loading (several seconds). The model stays loaded for Ollama's keep-alive time.",
 "Chargement lancé.": "Loading started.",
 "Chargement à froid": "Cold load",
+"Chargement...": "Loading...",
 "Charger à l'avance les modèles que les clients demandent d'ordinaire à cette heure, sur les serveurs du parc qui n'ont rien en mémoire et ne servent personne (les nuits et week-ends sont lissés sur plusieurs jours).": "Preload the models clients usually ask for at this time of day, on fleet servers that have nothing in memory and are serving nobody (the pattern is smoothed over several days).",
 "Cherche les versions d'OllamaBuntu publiées sur GitHub, vérifie leur signature, puis met l'appliance à jour sans passer par l'ISO. Comptes, réglages, modèles et données sont conservés. Rien n'est contacté tant que vous ne cliquez pas sur « Rechercher une mise à jour », sauf si la vérification automatique est activée.": "Looks for OllamaBuntu versions published on GitHub, checks their signature, then updates the appliance without going through the ISO. Accounts, settings, models and data are kept. Nothing is contacted until you click “Check for updates”, unless automatic checking is enabled.",
 "Chercher": "Search",
@@ -553,9 +576,13 @@
 "Commande officielle": "Official command",
 "Commande refusée": "Command refused",
 "Commencer": "Start",
+"Comparaison": "Comparison",
 "Comparateur": "Comparator",
 "Comparer": "Compare",
 "Comparer des modèles": "Compare models",
+"Comparer les moteurs": "Compare the engines",
+"Comparer les moteurs pour un modèle": "Compare the engines for a model",
+"Comparer un autre modèle": "Compare another model",
 "Compatibilité": "Compatibility",
 "Complétion de code ultra-légère.": "Ultra-light code completion.",
 "Comportement": "Behavior",
@@ -574,6 +601,7 @@
 "Confidentialité": "Privacy",
 "Confidentialité des demandes": "Request privacy",
 "Confidentialité des demandes (réglages)": "Request privacy (settings)",
+"Confier les tâches de fond d'Open WebUI à un petit modèle": "Hand Open WebUI's background tasks to a small model",
 "Configuration appliquée.": "Configuration applied.",
 "Configuration du système (comptes de service, droits, services)": "System configuration (service accounts, permissions, services)",
 "Configuration du système (comptes de service, droits, sécurité, services)": "System configuration (service accounts, permissions, security, services)",
@@ -597,6 +625,7 @@
 "Connexions directes des utilisateurs à leurs propres API": "Users' direct connections to their own APIs",
 "Connexions à des API externes compatibles OpenAI": "Connections to external OpenAI-compatible APIs",
 "Conseil": "Tip",
+"Conseillé": "Recommended",
 "Conservation": "Retention",
 "Consignes (ce que l'assistant doit toujours savoir et faire)": "Instructions (what the assistant must always know and do)",
 "Console : redirection HTTP vers HTTPS": "Console: HTTP to HTTPS redirect",
@@ -622,6 +651,7 @@
 "Contexte maximal (jetons)": "Maximum context (tokens)",
 "Contexte maximal (jetons, 0 = sans plafond)": "Maximum context (tokens, 0 = no limit)",
 "Contexte par défaut": "Default context",
+"Contexte par requête": "Context per request",
 "Contexte par requête (jetons)": "Context per request (tokens)",
 "Continuer (configurer le réseau plus tard)": "Continue (configure the network later)",
 "Contrôle de la machine": "Machine check",
@@ -629,6 +659,7 @@
 "Contrôles": "Checks",
 "Contrôles de durcissement": "Hardening checks",
 "Contrôles du système d'exploitation qui influencent la vitesse et la mémoire. Les corrections sont persistantes.": "Operating system checks that affect speed and memory. Fixes are persistent.",
+"Conversation": "Chat",
 "Copier": "Copy",
 "Copier les fichiers joints à une conversation dans l'espace de travail de l'utilisateur": "Copy files attached to a conversation into the user's workspace",
 "Copiez-la maintenant : elle ne sera plus jamais affichée (seule son empreinte est conservée).": "Copy it now: it will never be shown again (only its fingerprint is kept).",
@@ -640,6 +671,7 @@
 "Couche de brouillon (MTP)": "Draft layer (MTP)",
 "Couches dont les experts vont en mémoire système": "Layers whose experts go to system memory",
 "Couches dont les experts vont en mémoire système (vide = aucune)": "Layers whose experts go to system memory (empty = none)",
+"Couvre le besoin": "Covers the need",
 "Coût": "Cost",
 "Coût estimé": "Estimated cost",
 "Coût horaire du matériel": "Hourly hardware cost",
@@ -733,17 +765,24 @@
 "Durée médiane": "Median duration",
 "Durée p95": "p95 duration",
 "Débit": "Throughput",
+"Débit (jetons/s)": "Throughput (tokens/s)",
+"Débit attendu": "Expected throughput",
+"Débit cumulé (jetons/s)": "Total throughput (tokens/s)",
 "Débit de génération trop bas": "Generation throughput too low",
 "Débit de la carte": "Card bandwidth",
 "Débit de la mémoire du serveur (Go/s)": "Server memory throughput (GB/s)",
 "Débit de la mémoire système": "System memory bandwidth",
 "Débit de la mémoire système mesuré": "System memory bandwidth measured",
+"Débit estimé": "Estimated throughput",
+"Débit estimé avec ces réglages": "Estimated throughput with these settings",
 "Débit mesuré sur 24 heures": "Throughput measured over 24 hours",
 "Débit minimal (jetons/s, 0 = désactivé)": "Minimum throughput (tokens/s, 0 = off)",
 "Débit médian": "Median throughput",
 "Débit médian par heure": "Median throughput per hour",
+"Débit non mesuré sur cette carte : la fourchette ci-dessus encadre le résultat, la tâche « Mesurer le débit » de l'écran Strata tranche.": "Throughput not measured on this card: the range above brackets the result, the \"Measure throughput\" task of the Strata screen settles it.",
 "Débit normal : rien à signaler.": "Normal throughput: nothing to report.",
 "Débit total": "Total throughput",
+"Débits estimés d'après la taille du modèle et les débits mémoire de ce serveur. Rien n'est modifié avant l'étape « Bascule ».": "Throughputs estimated from the model size and this server's memory bandwidths. Nothing is changed before the \"Switch\" step.",
 "Déborde (ralenti)": "Spills over (slowed)",
 "Déborde par couches sur le processeur : ralenti": "Overflows by layers onto the processor: slowed down",
 "Débordement par couches (Ollama)": "Layer-by-layer spill (Ollama)",
@@ -764,6 +803,7 @@
 "Défaut du serveur": "Server default",
 "Dégradation constatée : retour aux réglages précédents": "Degradation found: going back to the previous settings",
 "Déjà configuré": "Already configured",
+"Déjà en place avec ces réglages.": "Already in place with these settings.",
 "Déjà à jour : aucune mise à jour à appliquer.": "Already up to date: no update to apply.",
 "Délai avant de réveiller de nouveau le même serveur (secondes)": "Delay before waking the same server again (seconds)",
 "Délai avant le 1er jeton": "Delay before the 1st token",
@@ -781,6 +821,7 @@
 "Démarrage du service d'exécution de code": "Starting the code execution service",
 "Démarrage du téléchargement...": "Starting download...",
 "Démarrage...": "Starting...",
+"Démarre avec le serveur et reste chargé : ce modèle reçoit l'essentiel des demandes, personne n'attend un chargement.": "Starts with the server and stays loaded: this model gets most of the requests, nobody waits for a load.",
 "Démarrer": "Start",
 "Démarrer avec le serveur": "Start with the server",
 "Démarrer avec le serveur (le modèle est chargé dès le démarrage, sans attendre une première demande)": "Start with the server (the model is loaded at boot, without waiting for a first request)",
@@ -824,6 +865,7 @@
 "Détecter les boucles d'appels d'outils": "Detect tool-call loops",
 "Détection d'Ollama introuvable (service arrêté ?).": "Ollama detection not found (service stopped?).",
 "Détection des cartes réseau...": "Detecting network cards...",
+"Développement et agents": "Development and agents",
 "E-mail de l'administrateur": "Administrator e-mail",
 "E-mail de l'administrateur Open WebUI": "Open WebUI administrator e-mail",
 "E-mails": "E-mails",
@@ -932,6 +974,8 @@
 "Exiger une clé d'API (en-tête Authorization: Bearer)": "Require an API key (Authorization: Bearer header)",
 "Experts en mémoire système": "Experts in system memory",
 "Experts en mémoire système (moteur llama.cpp)": "Experts in system memory (llama.cpp engine)",
+"Experts les plus utilisés sur la carte, copie de tous les experts en mémoire système": "Most used experts on the card, a copy of all experts in system memory",
+"Experts verrouillés en mémoire système : ils ne sont jamais déplacés vers le disque.": "Experts locked in system memory: they are never moved to disk.",
 "Expire le (vide = jamais)": "Expires on (empty = never)",
 "Export Prometheus": "Prometheus export",
 "Export désactivé : aucun jeton.": "Export disabled: no token.",
@@ -976,6 +1020,7 @@
 "Flash attention (nécessaire au cache quantifié)": "Flash attention (needed by the quantized cache)",
 "Flash attention : 1 = activée": "Flash attention: 1 = enabled",
 "Flash attention active": "Flash attention on",
+"Fonctionne": "Works",
 "Fonctions cloud d'Ollama : modèles « :cloud » exécutés chez Ollama et recherche web via ollama.com (les données quittent le serveur)": "Ollama cloud features: “:cloud” models run at Ollama and web search via ollama.com (data leaves the server)",
 "Format : une lettre minuscule puis lettres, chiffres, « _ » ou « - »": "Format: a lowercase letter, then letters, digits, “_” or “-”",
 "Formats : texte, Markdown, CSV, JSON, HTML, Word (.docx), OpenDocument (.odt), PDF.": "Formats: text, Markdown, CSV, JSON, HTML, Word (.docx), OpenDocument (.odt), PDF.",
@@ -1058,10 +1103,13 @@
 "Il ne tiendra pas entièrement en mémoire vidéo : débit nettement réduit.": "It will not fit entirely in video memory: throughput much reduced.",
 "Images": "Images",
 "Images : lecteur sur processeur (quelques secondes par image, aucune mémoire vidéo, environ 1 Gio de mémoire système).": "Images: processor reader (a few seconds per image, no video memory, about 1 GiB of system memory).",
+"Images : lecteur sur processeur, quelques secondes par image et environ 1 Go de mémoire système.": "Images: reader on the processor, a few seconds per image and about 1 GB of system memory.",
 "Images et vidéos en entrée": "Image and video input",
 "Imposez ou interdisez un serveur pour un client (clé d'API) et un modèle. Exemple : « la clé Appli RH, modèles gemma*, uniquement sur Srv1 ». Les règles ne s'appliquent qu'aux serveurs en répartition.": "Force or forbid a server for a client (API key) and a model. Example: “key HR app, models gemma*, only on Srv1”. Rules only apply to servers in load balancing.",
 "Impossible : il doit rester au moins un administrateur.": "Not possible: at least one administrator must remain.",
+"Impossible ici": "Not possible here",
 "Inactivité avant mise en veille (minutes)": "Inactivity before sleep (minutes)",
+"Incertain sur cette carte": "Uncertain on this card",
 "Inconnu": "Unknown",
 "Indique, pour chaque quantification, si le modèle tiendrait ici. Seules la taille et l'étiquette « à experts » sont connues avant le téléchargement : le verdict est un ordre de grandeur.": "Tells, for each quantization, whether the model would fit here. Only the size and the \"mixture of experts\" label are known before downloading: the verdict is an order of magnitude.",
 "Indisponible sur Hugging Face": "Unavailable on Hugging Face",
@@ -1089,6 +1137,7 @@
 "Installer Strata": "Install Strata",
 "Installer Strata avec cette commande ?": "Install Strata with this command?",
 "Installer Strata avec cette commande ? Elle télécharge puis exécute le programme d'installation publié par le dépôt de Strata, en tant qu'administrateur du serveur.": "Install Strata with this command? It downloads then runs the installer published by the Strata repository, as the server administrator.",
+"Installer Strata, puis préparer le modèle (Performance > Strata > Installation et mesure).": "Install Strata, then prepare the model (Performance > Strata > Installation and measurement).",
 "Installer Vulkan (Mesa)": "Install Vulkan (Mesa)",
 "Installer automatiquement les correctifs de sécurité Ubuntu": "Automatically install Ubuntu security fixes",
 "Installer la dernière version": "Install the latest version",
@@ -1097,9 +1146,11 @@
 "Installer le pilote NVIDIA": "Install the NVIDIA driver",
 "Installer le pilote NVIDIA (accès Internet nécessaire) ?": "Install the NVIDIA driver (Internet access required)?",
 "Installer le pilote Vulkan Mesa (accès Internet nécessaire) ?": "Install the Mesa Vulkan driver (Internet access required)?",
+"Installer le programme llama.cpp (Performance > llama.cpp > Programme).": "Install the llama.cpp program (Performance > llama.cpp > Program).",
 "Installer les mises à jour de sécurité": "Install security updates",
 "Installer les paquets de sécurité": "Install the security packages",
 "Installer smartmontools": "Install smartmontools",
+"Installer un petit modèle pour les tâches de fond d'Open WebUI": "Install a small model for Open WebUI's background tasks",
 "Installer un plugin": "Install a plugin",
 "Installeur automatique d'Ubuntu Server": "Ubuntu Server automatic installer",
 "Installez le programme pour pouvoir créer un moteur.": "Install the program to be able to create an engine.",
@@ -1170,8 +1221,12 @@
 "LDAP : indiquez l'attribut des groupes (ex. memberOf) ou une recherche de groupes": "LDAP: give the groups attribute (e.g. memberOf) or a groups search",
 "LDAP : serveur et base de recherche obligatoires": "LDAP: server and search base are required",
 "LDAPS (recommandé)": "LDAPS (recommended)",
+"La carte est réservée à Strata (profil « Strata d'abord ») : Ollama ne sert plus que sur le processeur. Désactivez d'abord le profil pour rendre la carte à Ollama.": "The card is reserved for Strata (\"Strata first\" profile): Ollama now only serves on the processor. Disable the profile first to give the card back to Ollama.",
+"La carte est réservée à Strata (profil « Strata d'abord ») : un moteur llama.cpp manquerait de mémoire vidéo. Désactivez d'abord le profil.": "The card is reserved for Strata (\"Strata first\" profile): a llama.cpp engine would lack video memory. Disable the profile first.",
+"La carte est réservée à Strata : ce modèle ne peut être servi que sur le processeur. Désactivez le profil « Strata d'abord » pour comparer les autres moteurs.": "The card is reserved for Strata: this model can only be served on the processor. Disable the \"Strata first\" profile to compare the other engines.",
 "La carte est réservée à Strata : un moteur llama.cpp manquerait de mémoire vidéo.": "The card is reserved for Strata: a llama.cpp engine would lack video memory.",
 "La carte est trop petite pour ce modèle avec ces réglages : réduisez le contexte ou le nombre de requêtes simultanées.": "The card is too small for this model with these settings: reduce the context or the number of simultaneous requests.",
+"La carte n'est pas calibrée : les débits reposent sur sa bande passante théorique et sont optimistes (Optimisation > Calibrage).": "The card is not calibrated: throughputs rely on its theoretical bandwidth and are optimistic (Optimisation > Calibration).",
 "La clé n'a pas été créée (phrase refusée ?). Rien n'a été modifié.": "The key was not created (passphrase refused?). Nothing was changed.",
 "La clé reste valable jusqu'à la fin de ce jour. Laissez vide pour qu'elle n'expire jamais.": "The key stays valid until the end of that day. Leave empty so that it never expires.",
 "La configuration réseau a été refusée par netplan.": "The network configuration was rejected by netplan.",
@@ -1181,6 +1236,7 @@
 "La console compte, par modèle, les demandes de chaque heure (des compteurs seulement : aucun texte, aucun client). Quand un modèle est habituellement demandé dans l'heure qui vient, il est chargé quelques minutes avant : le premier message ne paie plus le chargement. Les jours de semaine et les week-ends sont comptés séparément.": "The console counts, per model, the requests of each hour (counters only: no text, no client). When a model is usually requested within the coming hour, it is loaded a few minutes beforehand: the first message no longer pays for the loading. Weekdays and weekends are counted separately.",
 "La forme du modèle (couches, têtes) n'est pas connue : le cache de contexte est estimé grossièrement.": "The model's shape (layers, heads) is unknown: the context cache is roughly estimated.",
 "La lecture d'un long texte (traitement du prompt) est plus lente que la génération quand les experts sont en mémoire système.": "Reading a long text (prompt processing) is slower than generation when the experts are in system memory.",
+"La lecture d'une longue invite est plus lente que la génération quand des experts sont en mémoire système : le premier jeton d'un gros document ou d'une longue consigne se fait attendre.": "Reading a long prompt is slower than generation when experts are in system memory: the first token of a large document or a long instruction takes a while.",
 "La mesure copie des blocs de mémoire pendant environ 2 secondes : évitez de la lancer en pleine charge. Elle compte une copie comme une lecture (résultat prudent).": "The measurement copies memory blocks for about 2 seconds: avoid running it under heavy load. It counts a copy as a read (cautious result).",
 "La mise à jour a échoué": "The update failed",
 "La mémoire système est du même ordre que la mémoire vidéo : c'est elle qui limite les gros modèles à experts, et un moteur qui garde une copie complète des experts (Strata) peut ne pas y tenir : son plan mémoire le dit.": "System memory is of the same order as video memory: it is what limits large expert models, and an engine that keeps a full copy of the experts (Strata) may not fit: its memory plan says so.",
@@ -1198,6 +1254,8 @@
 "La valeur d'un modèle s'applique à toutes les requêtes de l'API d'Ollama (console, Open WebUI, applications), sauf si la requête précise sa propre taille. La mémoire est estimée pour une requête à la fois.": "A model's value applies to all Ollama API requests (console, Open WebUI, applications), unless the request specifies its own size. Memory is estimated for one request at a time.",
 "La version contenue dans l'archive ne correspond pas à la version publiée : mise à jour refusée.": "The version inside the archive does not match the published version: update refused.",
 "La version de l'ISO est identique à la version installée.": "The ISO version is identical to the installed version.",
+"La version installée de llama-server n'a pas l'option --jinja : l'appel d'outils ne fonctionnera pas.": "The installed llama-server lacks the --jinja option: tool calling will not work.",
+"La version installée de llama-server ne sait pas placer les experts en mémoire système : mettez-la à jour.": "The installed llama-server cannot place the experts in system memory: update it.",
 "La version publiée est identique à la version installée.": "The published version is identical to the installed version.",
 "Laboratoire": "Lab",
 "Laissez vide pour la valeur par défaut. L'enregistrement redémarre Ollama.": "Leave empty for the default value. Saving restarts Ollama.",
@@ -1211,12 +1269,14 @@
 "Langue attendue": "Expected language",
 "Langue libre": "Any language",
 "Latence minimale": "Minimum latency",
+"Le cache de contexte et le nombre de requêtes simultanées sont communs à tous les modèles d'Ollama : Ollama redémarre pour les appliquer et décharge les modèles en mémoire.": "The context cache and the number of simultaneous requests are shared by all Ollama models: Ollama restarts to apply them and unloads the models in memory.",
 "Le cache de contexte prend environ deux fois moins de mémoire vidéo qu'en pleine précision.": "The context cache takes about half the video memory it does at full precision.",
 "Le cache est déjà quantifié.": "The cache is already quantized.",
 "Le certificat HTTPS est auto-signé (avertissement du navigateur à la": "The HTTPS certificate is self-signed (browser warning on the",
 "Le certificat est celui de la console (auto-signé). Les comptes LibreChat sont propres à LibreChat. Les modèles viennent du routeur OllamaBuntu (Ollama et moteurs llama.cpp).": "The certificate is the console's (self-signed). LibreChat accounts belong to LibreChat. Models come from the OllamaBuntu router (Ollama and llama.cpp engines).",
 "Le chargement du modèle prend une à trois minutes.": "Loading the model takes one to three minutes.",
 "Le compte ollama n'a pas accès au périphérique ROCm (/dev/kfd, groupe render) : appliquez la mise à jour de l'appliance, puis redémarrez le serveur.": "The ollama account cannot access the ROCm device (/dev/kfd, render group): apply the appliance update, then restart the server.",
+"Le conteneur Open WebUI est arrêté": "The Open WebUI container is stopped",
 "Le conteneur Open WebUI est arrêté.": "The Open WebUI container is stopped.",
 "Le conteneur sera limité sans être recréé ; il est tué par le système s'il dépasse ce plafond.": "The container will be limited without being recreated; the system kills it if it exceeds this limit.",
 "Le contenu des demandes n'est pas enregistré.": "Request content is not recorded. ",
@@ -1226,12 +1286,21 @@
 "Le déploiement télécharge une image de plusieurs Go (LibreOffice, navigateur), puis recrée Open WebUI pour lui ajouter la connexion (données conservées).": "Deployment downloads an image of several GB (LibreOffice, browser), then recreates Open WebUI to add the connection to it (data kept).",
 "Le fichier est téléchargé depuis GitHub (ggml-org/llama.cpp) et vérifié par sa somme SHA-256 publiée avec la version ; aucun fichier n'est installé s'il ne peut pas être vérifié. Cette version n'est pas signée par OllamaBuntu : c'est celle de l'éditeur de llama.cpp.": "The file is downloaded from GitHub (ggml-org/llama.cpp) and checked against its SHA-256 sum published with the release; nothing is installed if it cannot be verified. This build is not signed by OllamaBuntu: it is the one from the llama.cpp publisher.",
 "Le fichier est téléchargé tel quel pour le moteur llama.cpp (pas d'import Ollama). Les modèles découpés sont recollés automatiquement.": "The file is downloaded as-is for the llama.cpp engine (no Ollama import). Split models are reassembled automatically.",
+"Le filtre agit aussi sur le moteur : la consigne est traduite pour llama-server.": "The filter also acts on the engine: the instruction is translated for llama-server.",
+"Le filtre coupe la réflexion du modèle, comme aujourd'hui.": "The filter turns the model's thinking off, as today.",
+"Le filtre qui coupe la réflexion n'a pas été vérifié avec Strata.": "The filter that turns thinking off has not been verified with Strata.",
 "Le fournisseur de connexion a refusé ou n'a pas répondu correctement. Recommencez ou contactez un administrateur.": "The sign-in provider refused or did not answer correctly. Try again or contact an administrator.",
 "Le jeton n'est envoyé qu'à api.github.com, jamais affiché ensuite, et conservé dans un fichier réservé à root.": "The token is only sent to api.github.com, never displayed afterwards, and kept in a file reserved to root.",
 "Le meilleur débit que ce serveur peut donner, et ce qui manque pour l'atteindre.": "The best throughput this server can give, and what is missing to reach it.",
 "Le meilleur modèle de code local sur 24 Go (mixture d'experts).": "The best local code model on 24 GB (mixture of experts).",
 "Le modèle (et, en parc, un autre serveur) ne voit alors que « [e-mail] », « [IBAN] »... ; ses réponses peuvent en être moins précises. Les images, les outils et les paramètres de la demande ne sont pas modifiés.": "The model (and, in a fleet, another server) then only sees \"[e-mail]\", \"[IBAN]\"...; its answers may be less precise. Images, tools and request parameters are not modified.",
+"Le modèle de la conversation (réglage d'origine)": "The conversation's model (original setting)",
 "Le modèle est chargé dès le démarrage du serveur, sans attendre une première demande.": "The model is loaded as soon as the server starts, without waiting for a first request.",
+"Le modèle garde son nom : Open WebUI passe par le routeur, qui l'envoie au moteur. Les conversations existantes continuent.": "The model keeps its name: Open WebUI goes through the router, which sends it to the engine. Existing conversations continue.",
+"Le modèle garde son nom dans la liste.": "The model keeps its name in the list.",
+"Le modèle ne tient qu'avec le cache de contexte en q4_0 : la perte de qualité devient perceptible sur les longues conversations.": "The model only fits with the context cache in q4_0: the quality loss becomes noticeable on long conversations.",
+"Le modèle reste proposé sous le même nom ; les conversations existantes continuent.": "The model is still offered under the same name; existing conversations continue.",
+"Le modèle tient déjà sur la carte avec Ollama : le moteur llama.cpp n'ajoute pas de débit, seulement ses réglages propres (cache de contexte par moteur, réutilisation des débuts d'invite).": "The model already fits on the card with Ollama: the llama.cpp engine adds no throughput, only its own settings (per-engine context cache, reuse of prompt beginnings).",
 "Le mot de passe doit contenir au moins 8 caractères.": "The password must contain at least 8 characters.",
 "Le mot de passe doit être différent de l'identifiant.": "The password must differ from the username.",
 "Le moteur le plus rapide pour chaque modèle": "The fastest engine for each model",
@@ -1243,6 +1312,7 @@
 "Le profil est actif mais Strata ne sert pas encore : chargement en cours (une à trois minutes) ou échec. Le journal du service le dit.": "The profile is active but Strata is not serving yet: loading in progress (one to three minutes) or failure. The service log says which.",
 "Le profil « Strata d'abord » réserve la carte à Strata : Ollama sert les petits modèles (embeddings, modèles d'appoint) sur le processeur.": "The \"Strata first\" profile reserves the card for Strata: Ollama serves the small models (embeddings, auxiliary models) on the processor.",
 "Le programme ethtool est absent de ce serveur (apt install ethtool) : l'état du réveil réseau ne peut pas être lu ni activé.": "The ethtool program is missing on this server (apt install ethtool): the network wake-up state can neither be read nor enabled.",
+"Le routeur lui envoie les demandes de ce modèle : les applications gardent la même adresse et le même nom.": "The router sends it the requests for this model: applications keep the same address and the same name.",
 "Le réglage actuel convient à la charge observée.": "The current setting suits the observed load.",
 "Le réglage actuel dépasse la mémoire disponible pour ce modèle.": "The current setting exceeds the memory available for this model.",
 "Le réveil réseau est désactivé sur la carte de ce serveur (Système > Gestion centralisée de ce serveur).": "Network wake-up is disabled on this server's card (System > Central management of that server).",
@@ -1256,6 +1326,7 @@
 "Le service d'exécution de code répond.": "The code execution service is responding.",
 "Lecteur d'images": "Image reader",
 "Lecteur sur processeur": "Processor reader",
+"Lecture d'images": "Image reading",
 "Lecture de l'état des cartes (jusqu'à quelques secondes)...": "Reading the cards' state (up to a few seconds)...",
 "Lecture des quantifications...": "Reading quantisations...",
 "Lecture...": "Reading...",
@@ -1264,17 +1335,22 @@
 "Les applications reçoivent une erreur pour ce modèle jusqu'au redémarrage.": "Applications get an error for this model until it restarts.",
 "Les chiffres sont des estimations (poids + cache de contexte + réserve du moteur). La ligne en gras est le meilleur choix.": "The figures are estimates (weights + context cache + engine reserve). The bold line is the best choice.",
 "Les commandes lancées par les modèles pourront joindre n'importe quel site.": "Commands run by the models will be able to reach any site.",
+"Les demandes en mode brut (« raw », « suffix », « context ») sont refusées par un moteur : certaines extensions de complétion de code s'en servent.": "Raw-mode requests (\"raw\", \"suffix\", \"context\") are refused by an engine: some code-completion extensions use them.",
 "Les deux saisies ne sont pas identiques.": "The two entries do not match.",
 "Les deux saisies sont différentes.": "The two entries differ.",
+"Les débits sont des estimations tirées de la taille du modèle et des débits mémoire de ce serveur ; la mesure s'affiche à côté dès qu'un moteur a servi le modèle. Rien n'est modifié avant l'étape « Bascule ».": "Throughputs are estimates drawn from the model size and this server's memory bandwidths; the measurement is shown next to them as soon as an engine has served the model. Nothing is changed before the \"Switch\" step.",
 "Les débuts d'invite déjà calculés (consignes, outils) sont repris au lieu d'être relus : le premier jeton arrive plus vite dans une conversation longue.": "Prompt beginnings already computed (instructions, tools) are reused instead of being read again: the first token arrives sooner in a long conversation.",
 "Les dépendances Python sont installées dans le conteneur Open WebUI (plusieurs minutes).": "The Python dependencies are installed in the Open WebUI container (several minutes).",
 "Les dépendances sont téléchargées par Open WebUI à l'installation (accès Internet du conteneur nécessaire) ; cela peut durer plusieurs minutes.": "Dependencies are downloaded by Open WebUI during installation (the container needs Internet access); this can take several minutes.",
+"Les embeddings de la base de documents sont calculés sur le processeur : l'indexation d'un gros lot est nettement plus lente.": "The document base embeddings are computed on the processor: indexing a large batch is markedly slower.",
 "Les empreintes sont identiques": "The fingerprints match",
 "Les espaces de travail des utilisateurs (fichiers produits par les modèles) seront définitivement effacés.": "The users' workspaces (files produced by the models) will be permanently erased.",
 "Les estimations de débit reposent sur une mesure faite sur cette carte.": "Throughput estimates rest on a measurement made on this card.",
 "Les estimations de débit viennent du débit théorique de la carte. Une mesure sur un modèle qui tient en mémoire vidéo les rend fiables.": "Throughput estimates come from the card's theoretical bandwidth. A measurement on a model that fits in video memory makes them reliable.",
 "Les experts sont classés par fréquence d'usage : la carte garde les plus demandés et s'adapte à la conversation, si bien que la part des calculs faite sur la carte dépasse nettement sa part des octets.": "Experts are ranked by how often they are used: the card keeps the most requested ones and adapts to the conversation, so the share of the work done on the card is well above its share of the bytes.",
 "Les modèles « raisonneurs » écrivent des milliers de jetons de réflexion avant de répondre. « Jamais » donne des réponses directes, bien plus rapides.": "\"Reasoning\" models write thousands of thinking tokens before answering. \"Never\" gives direct answers, much faster.",
+"Les moteurs comparés pour ce besoin ; choisissez une ligne pour voir sa fiche.": "The engines compared for this need; pick a row to see its sheet.",
+"Les moteurs llama.cpp déjà créés ne peuvent pas tourner pendant que Strata tient la carte.": "The llama.cpp engines already created cannot run while Strata holds the card.",
 "Les petits modèles (jusqu'à 4 milliards de paramètres, quantification Q4) restent utilisables ; le débit dépend de la vitesse de la mémoire système.": "Small models (up to 4 billion parameters, Q4 quantisation) remain usable; throughput depends on the speed of system memory.",
 "Les plugins ajoutent des capacités aux modèles dans Open WebUI : des outils (par exemple créer une présentation PowerPoint), des filtres, des actions ou des pipes. Un plugin est du code Python qui s'exécute dans le conteneur Open WebUI, avec accès à ses données : n'installez que des sources que vous connaissez. Seules les adresses GitHub sont acceptées, et l'installation porte sur le fichier exact que vous avez prévisualisé.": "Plugins add capabilities to models in Open WebUI: tools (for example creating a PowerPoint presentation), filters, actions or pipes. A plugin is Python code that runs inside the Open WebUI container, with access to its data: only install sources you know. Only GitHub addresses are accepted, and the installation applies to the exact file you previewed.",
 "Les requêtes avec images restent sur les serveurs qui ont exactement le modèle. Avec un remplacement, les réponses peuvent varier d'un serveur à l'autre. Chaque clé d'API peut avoir son propre réglage (Plafonds).": "Requests with images stay on servers that have exactly the requested model. With a replacement, answers may vary from one server to another. Each API key can have its own setting (Limits).",
@@ -1304,9 +1380,11 @@
 "Ligne de commande ajoutée telle quelle. Réservé aux cas que les réglages ci-dessus ne couvrent pas.": "Command line added as is. Only for cases the settings above do not cover.",
 "Limite de requêtes GitHub atteinte : réessayez plus tard.": "GitHub rate limit reached: try again later.",
 "Limite du matériel": "Hardware limit",
+"Limites": "Limits",
 "Limites du matériel": "Hardware limits",
 "Limites et consommation": "Limits and usage",
 "Limité par le matériel": "Limited by the hardware",
+"Liste des modèles": "Model list",
 "Logiciels libres utilisés": "Open source software used",
 "Longueur": "Length",
 "Longueur (caractères)": "Length (characters)",
@@ -1348,10 +1426,13 @@
 "Mesurer la mémoire du serveur": "Measure the server memory",
 "Mesurer le débit d'un modèle": "Measure a model's throughput",
 "Mesurer le débit de la mémoire système": "Measure the system memory bandwidth",
+"Mesurer le débit réel": "Measure the real throughput",
 "Mesurer maintenant": "Measure now",
 "Mesures": "Measurements",
 "Mesures et calibrage": "Measurements and calibration",
 "Mesuré": "Measured",
+"Mesuré aujourd'hui": "Measured today",
+"Mesuré sur 7 jours": "Measured over 7 days",
 "Mettre a jour - console serie ttyS0 115200": "Update - serial console ttyS0 115200",
 "Mettre en veille": "Put to sleep",
 "Mettre en veille automatiquement": "Put to sleep automatically",
@@ -1402,6 +1483,7 @@
 "Modifier": "Edit",
 "Modifier l'identifiant": "Change the username",
 "Modifier la configuration réseau": "Change the network configuration",
+"Modifier le besoin": "Change the need",
 "Modifier le jeu de tests": "Edit the test suite",
 "Modifier le mot de passe": "Change the password",
 "Modifier le nom de machine": "Change the hostname",
@@ -1421,6 +1503,7 @@
 "Modèle demandé": "Requested model",
 "Modèle demandé par les applications": "Model requested by applications",
 "Modèle dense (ou non reconnu comme à experts).": "Dense model (or not recognised as mixture-of-experts).",
+"Modèle des tâches de fond": "Background task model",
 "Modèle différent pour cette clé": "Different model for this key",
 "Modèle différent pour répartir la charge": "Different model to spread the load",
 "Modèle inconnu.": "Unknown model.",
@@ -1480,6 +1563,7 @@
 "Mot de passe trop court": "Password too short",
 "Mot de passe trop court (8 caractères minimum).": "Password too short (8 characters minimum).",
 "Mot de passe trop long (72 octets au maximum pour Open WebUI).": "Password too long (72 bytes maximum for Open WebUI).",
+"Moteur": "Engine",
 "Moteur MoE": "MoE engine",
 "Moteur Vulkan : 0 = désactivé": "Vulkan engine: 0 = disabled",
 "Moteur concerné": "Engine concerned",
@@ -1495,6 +1579,7 @@
 "Moteur à mesurer": "Engine to measure",
 "Moteurs": "Engines",
 "Moteurs d'inférence": "Inference engines",
+"Moteurs et tâches": "Engines and tasks",
 "Motif": "Reason",
 "Mémoire": "Memory",
 "Mémoire du cache d'invites (Mo, vide = réglage de llama-server)": "Prompt cache memory (MB, empty = llama-server setting)",
@@ -1513,14 +1598,19 @@
 "Mémoriser les embeddings": "Remember embeddings",
 "Mémoriser les réponses exactes (température 0)": "Remember exact responses (temperature 0)",
 "Même avec la mémoire système, le modèle ne tient pas : choisissez une quantification plus légère ou ajoutez de la mémoire.": "Even with system memory the model does not fit: pick a lighter quantization or add memory.",
+"Même avec tous les experts en mémoire système, l'attention et le cache de contexte ne tiennent pas sur la carte avec ce contexte.": "Even with all the experts in system memory, attention and the context cache do not fit on the card with this context.",
+"Même en débordant sur la mémoire système, le modèle ne tient pas avec ce contexte.": "Even overflowing into system memory, the model does not fit with this context.",
 "NVIDIA : GPU utilisés (ex. 0,1)": "NVIDIA: GPUs used (e.g. 0,1)",
 "Navigation principale": "Main navigation",
 "Ne doit pas contenir": "Must not contain",
 "Ne doit pas contenir (un texte par ligne)": "Must not contain (one text per line)",
+"Ne fonctionne plus": "No longer works",
 "Ne pas masquer": "Do not mask",
+"Ne peut pas être mis en place pour ce besoin.": "Cannot be set up for this need.",
 "Ne répond pas": "Not answering",
 "Ne tient pas": "Does not fit",
 "Ne tient pas dans la mémoire de ce serveur": "Does not fit in this server's memory",
+"Ne tient pas sur la carte, même sans les experts": "Does not fit on the card, even without the experts",
 "Nom": "Name",
 "Nom affiché": "Display name",
 "Nom de l'application ou du service": "Application or service name",
@@ -1541,11 +1631,13 @@
 "Non": "No",
 "Non installé": "Not installed",
 "Non installé sur ce serveur (utile seulement si un serveur du parc le possède).": "Not installed on this server (only useful if a fleet server has it).",
+"Non intégré": "Not integrated",
 "Non pris en charge": "Not supported",
 "Non trouvées": "Not found",
 "Non viable sur cette machine": "Not viable on this machine",
 "Non, la réafficher": "No, show it again",
 "Normale": "Normal",
+"Note": "Note",
 "Note ajoutée au résultat de l'outil ({n} : nombre de répétitions, {tool} : nom de l'outil)": "Note added to the tool result ({n}: number of repetitions, {tool}: tool name)",
 "Notes de la version": "Release notes",
 "Notez cette clé et conservez-la HORS de ce serveur (coffre, gestionnaire de mots de passe).": "Write this key down and keep it OFF this server (safe, password manager).",
@@ -1581,9 +1673,13 @@
 "Ollama calcule sur": "Ollama computes on",
 "Ollama en annexe sur le processeur": "Ollama as an annex on the processor",
 "Ollama et llama.cpp": "Ollama and llama.cpp",
+"Ollama fait déborder des couches entières : chaque jeton relit cette part à la vitesse de la mémoire système, bien plus lente que la carte.": "Ollama overflows whole layers: each token reads that part again at the speed of system memory, far slower than the card.",
+"Ollama gardé en annexe sur le processeur pour les embeddings et les petits modèles.": "Ollama kept as an annex on the processor for embeddings and small models.",
 "Ollama n'a pas redémarré dans le délai": "Ollama did not restart in time",
 "Ollama n'a renvoyé aucune mesure de génération": "Ollama returned no generation measurement",
+"Ollama ne répond pas : impossible de lire la liste des modèles": "Ollama does not answer: cannot read the model list",
 "Ollama ne sait pas laisser les experts d'un modèle MoE en mémoire système en gardant l'attention et le cache sur la carte. llama.cpp le sait (option --n-cpu-moe). Un moteur est un petit service qui se fait passer pour Ollama auprès du routeur : le modèle reste installé dans Ollama (son fichier est lu sur place), llama-server n'est lancé qu'à la première demande et arrêté après inactivité. Au démarrage, les modèles chargés dans Ollama sont déchargés pour libérer la mémoire vidéo ; un seul moteur tourne à la fois.": "Ollama cannot keep the experts of a MoE model in system memory while keeping attention and cache on the card. llama.cpp can (option --n-cpu-moe). An engine is a small service that poses as Ollama to the router: the model stays installed in Ollama (its file is read in place), llama-server is only started on the first request and stopped after inactivity. At start-up, the models loaded in Ollama are unloaded to free video memory; only one engine runs at a time.",
+"Ollama ne sait pas laisser seulement les experts en mémoire système : c'est ce que fait le moteur llama.cpp.": "Ollama cannot leave only the experts in system memory: that is what the llama.cpp engine does.",
 "Ollama peut accéder à Internet (sinon : seuls les téléchargements de modèles lancés depuis cette console, le temps du téléchargement)": "Ollama can access the Internet (otherwise: only model downloads started from this console, for the duration of the download)",
 "Ollama redémarre et les modèles chargés sont déchargés.": "\nOllama restarts and loaded models are unloaded.",
 "Ollama redémarré": "Ollama restarted",
@@ -1603,9 +1699,14 @@
 "Open WebUI (appliqué lors de son déploiement) : fonctions autorisées": "Open WebUI (applied when deployed): allowed features",
 "Open WebUI : fonctions autorisées": "Open WebUI: allowed features",
 "Open WebUI : plugins, bibliothèque de documents, SearXNG, connexion unique et authentification par en-tête.": "Open WebUI: plugins, document library, SearXNG, single sign-on and header authentication.",
+"Open WebUI demande au modèle des conversations les titres, étiquettes et suggestions de suite. Un modèle de moins de 6 Go, installé puis choisi dans Open WebUI > Moteurs et tâches, lui épargne ces demandes.": "Open WebUI asks the conversation model for titles, tags and follow-up suggestions. A model under 6 GB, installed then chosen in Open WebUI > Engines and tasks, spares it these requests.",
+"Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite : avec une seule requête à la fois, elles passent avant ou après votre message. Un petit modèle dédié à ces tâches (Open WebUI > Moteurs et tâches) évite cette attente.": "Open WebUI also asks the model for titles, tags and follow-up suggestions: with a single request at a time, they go before or after your message. A small model dedicated to these tasks (Open WebUI > Engines and tasks) avoids this wait.",
+"Open WebUI demande aussi au modèle les titres, les étiquettes et les suggestions de suite de chaque conversation. Confiées à un petit modèle, ces demandes n'occupent plus le modèle principal : utile dès qu'il ne traite qu'une requête à la fois ou garde des experts en mémoire système. Choisissez un modèle léger qui ne raisonne pas avant de répondre. Open WebUI est recréé pour appliquer le choix (données conservées).": "Open WebUI also asks the model for the titles, tags and follow-up suggestions of each conversation. Handed to a small model, these requests no longer occupy the main model: useful as soon as it handles a single request at a time or keeps experts in system memory. Choose a light model that does not reason before answering. Open WebUI is recreated to apply the choice (data kept).",
 "Open WebUI est déjà déployé : supprimez-le d'abord (« Tout supprimer »), une seule interface de chat à la fois.": "Open WebUI is already deployed: remove it first (“Tout supprimer” / remove everything), one chat interface at a time.",
 "Open WebUI est prêt : https://<adresse-du-serveur>:8443/": "Open WebUI is ready: https://<server-address>:8443/",
+"Open WebUI est réglé sur « llama.cpp seulement » : ce modèle n'y apparaîtra plus tant que vous ne repassez pas à « Ollama et llama.cpp » (Open WebUI > Moteurs et tâches).": "Open WebUI is set to \"llama.cpp only\": this model will no longer appear there until you go back to \"Ollama and llama.cpp\" (Open WebUI > Engines and tasks).",
 "Open WebUI et toutes ses données ont été supprimés.": "Open WebUI and all its data have been removed.",
+"Open WebUI n'est pas déployé sur ce serveur : rien à vérifier de ce côté.": "Open WebUI is not deployed on this server: nothing to check on that side.",
 "Open WebUI n'est pas déployé.": "Open WebUI is not deployed.",
 "Open WebUI ne répond pas (conteneur arrêté ?)": "Open WebUI is not responding (container stopped?)",
 "Open WebUI ne répond pas (conteneur arrêté ou base indisponible).": "Open WebUI does not respond (container stopped or database unavailable).",
@@ -1632,7 +1733,12 @@
 "Outil : trouve des images sur le Web avec le SearXNG de ce serveur. Licence MIT.": "Tool: finds images on the web with this server's SearXNG. MIT license.",
 "Outils": "Tools",
 "Outils (appels de fonctions)": "Tools (function calls)",
+"Outils et plugins": "Tools and plugins",
+"Outils et plugins (Open WebUI, agents)": "Tools and plugins (Open WebUI, agents)",
+"Outils, longues consignes et gros fichiers : le contexte compte plus que le nombre de personnes.": "Tools, long instructions and large files: context matters more than the number of people.",
 "Ouvrir LibreChat": "Open LibreChat",
+"Ouvrir l'écran": "Open the screen",
+"Ouvrir l'écran du moteur": "Open the engine screen",
 "Ouvrir le réglage": "Open the setting",
 "Ouvrir sa console": "Open its console",
 "Ouvrir un shell Linux": "Open a Linux shell",
@@ -1729,6 +1835,7 @@
 "Plus haut : plus de gain quand le brouillon a raison, plus de perte sinon.": "Higher: more gain when the draft is right, more loss otherwise.",
 "Plus la quantification est basse (Q2, Q3), plus le fichier est petit et la qualité réduite ; Q4_K_M est un bon compromis.": "The lower the quantisation (Q2, Q3), the smaller the file and the lower the quality; Q4_K_M is a good compromise.",
 "Plus lent que prévu": "Slower than expected",
+"Plusieurs applications appellent le serveur en même temps avec leurs clés d'API.": "Several applications call the server at the same time with their API keys.",
 "Poids": "Weights",
 "Poids fixes (attention, routeurs)": "Fixed weights (attention, routers)",
 "Point d'API": "API endpoint",
@@ -1816,6 +1923,7 @@
 "Question posée au modèle": "Question put to the model",
 "Questions (une par ligne, 5 au plus)": "Questions (one per line, 5 at most)",
 "Questions d'exemple": "Sample questions",
+"Questions sur une base de documents : des extraits sont ajoutés à chaque demande.": "Questions on a document base: excerpts are added to each request.",
 "Questions à l'utilisateur": "Questions to the user",
 "Questions à poser aux modèles": "Questions to ask the models",
 "Qui a modifié quoi, depuis quelle adresse, avec quel résultat. Les mots de passe, jetons et clés ne sont jamais enregistrés. Les consultations et les conversations de test ne sont pas journalisées.": "Who changed what, from which address, with what result. Passwords, tokens and keys are never recorded. Page views and test conversations are not logged.",
@@ -1935,9 +2043,11 @@
 "Revendication des groupes : caractères non autorisés.": "Groups claim: characters not allowed.",
 "Revendication des rôles": "Roles claim",
 "Revendication des rôles : caractères non autorisés.": "Roles claim: characters not allowed.",
+"Revenez ensuite ici : la comparaison sera refaite avec ce qui est installé.": "Then come back here: the comparison will be redone with what is installed.",
 "Revenir en arrière": "Roll back",
 "Revenir à cette version": "Go back to this version",
 "Revenir à l'ancienne version": "Go back to the previous version",
+"Revenir à la comparaison": "Back to the comparison",
 "Revenir à une version précédente": "Go back to a previous version",
 "Reverse proxy autorisé : 20 adresses au plus.": "Allowed reverse proxy: 20 addresses at most.",
 "Reverse proxy autorisé : indiquez l'adresse de votre reverse proxy (sans cela n'importe qui pourrait forger l'en-tête).": "Allowed reverse proxy: give the address of your reverse proxy (without it anyone could forge the header).",
@@ -1979,6 +2089,7 @@
 "Réglages d'Ollama": "Ollama settings",
 "Réglages de la mise à jour en ligne": "Online update settings",
 "Réglages enregistrés.": "Settings saved.",
+"Réglages retenus pour ce serveur": "Settings chosen for this server",
 "Réglages système": "System tuning",
 "Réglages système favorables à Ollama": "System settings that favour Ollama",
 "Régler": "Configure",
@@ -2022,6 +2133,7 @@
 "Réseaux d'administration autorisés (SSH et console), un par ligne, vide = tous": "Allowed administration networks (SSH and console), one per line, empty = all",
 "Réserve du moteur": "Engine reserve",
 "Réserver aux assistants (les utilisateurs ne voient pas les modèles bruts)": "Restrict to assistants (users do not see raw models)",
+"Réserver la carte à Strata et passer Ollama sur le processeur (Ollama redémarre).": "Reserve the card for Strata and move Ollama to the processor (Ollama restarts).",
 "Réservez des cartes à certains modèles : chaque groupe est une instance Ollama qui ne voit que ses cartes, et les requêtes (console, Open WebUI, API) sont orientées automatiquement vers le bon groupe. Les modèles hors groupe utilisent les cartes restantes.": "Reserve cards for specific models: each group is an Ollama instance that only sees its own cards, and requests (console, Open WebUI, API) are routed to the right group automatically. Models outside any group use the remaining cards.",
 "Réservé aux administrateurs.": "Administrators only.",
 "Résultat": "Result",
@@ -2065,10 +2177,14 @@
 "Sans carte graphique, placer les experts en mémoire système n'apporte rien : Ollama sert déjà tout sur le processeur.": "Without a graphics card, placing experts in system memory brings nothing: Ollama already serves everything on the processor.",
 "Sans censure seulement": "Uncensored only",
 "Sans documents": "Without documents",
+"Sans effet ici : ce modèle ne raisonne pas avant de répondre.": "No effect here: this model does not reason before answering.",
 "Sans elle, l'attention est plus lente et le cache de contexte ne peut pas être quantifié.": "Without it, attention is slower and the context cache cannot be quantised.",
 "Sans images": "Without images",
+"Sans intérêt pour ce besoin : aucun gain pour une ou deux requêtes à la fois": "Of no use for this need: no gain for one or two requests at a time",
 "Sans mesure, la vitesse repose sur la bande passante théorique de la carte (reconnue d'après son nom) et sur une mémoire système prudente. Deux mesures la rendent plus fiable : le débit de la mémoire du serveur, et le débit réel d'un modèle qui tient en mémoire vidéo (pris dans vos requêtes récentes).": "Without measurements, speed relies on the card's theoretical bandwidth (recognised from its name) and on a cautious system memory figure. Two measurements make it more reliable: the server's memory throughput, and the real throughput of a model that fits in video memory (taken from your recent requests).",
 "Sans objet": "Not applicable",
+"Sans objet ici : le modèle ne tient pas entièrement sur la carte": "Not applicable here: the model does not fit entirely on the card",
+"Sans objet sans carte graphique": "Not applicable without a graphics card",
 "Sans outils": "Without tools",
 "Sans préchauffage, la première demande après un démarrage ou une pause attend le chargement du modèle (plusieurs secondes, davantage pour un gros modèle).": "Without warm-up, the first request after a start or a pause waits for the model to load (several seconds, more for a large model).",
 "Santé du matériel": "Hardware health",
@@ -2132,6 +2248,7 @@
 "Si vous indiquez l'identifiant d'un agent créé dans LibreChat (Agents > l'agent > Partager, ou l'adresse de sa page), l'assistant utilise cet agent : ses consignes, son modèle et ses outils prennent le pas sur les champs ci-dessous. Les agents créés à la main restent aussi disponibles dans le sélecteur.": "If you enter the identifier of an agent created in LibreChat (Agents > the agent > Share, or the address of its page), the assistant uses that agent: its instructions, model and tools take precedence over the fields below. Agents created by hand also remain available in the selector.",
 "SmolLM3 3B : très compact, multilingue, raisonnement en option (Hugging Face).": "SmolLM3 3B: very compact, multilingual, optional reasoning (Hugging Face).",
 "Somme SHA-256 de l'archive incorrecte : mise à jour refusée.": "Incorrect archive SHA-256 checksum: update refused.",
+"Son intérêt : regrouper de nombreuses requêtes simultanées en lots. Pour une ou deux personnes, il n'apporte pas de débit par requête.": "Its benefit: batching many simultaneous requests. For one or two people, it brings no throughput per request.",
 "Sorties réseau : Internet complet": "Outbound network: full Internet",
 "Sorties réseau : aucune": "Outbound network: none",
 "Sorties réseau : dépôts de paquets et GitHub seulement": "Outbound network: package repositories and GitHub only",
@@ -2155,6 +2272,7 @@
 "Strata : état": "Strata: status",
 "Strata d'abord": "Strata first",
 "Strata demande une carte graphique": "Strata needs a graphics card",
+"Strata demande une carte graphique de calcul.": "Strata requires a compute graphics card.",
 "Strata est installé. Le profil lui réserve la carte et passe Ollama en annexe sur le processeur.": "Strata is installed. The profile reserves the card for it and moves Ollama to an annex on the processor.",
 "Strata est viable sur cette machine": "Strata is viable on this machine",
 "Strata garde les experts d'un modèle MoE dans un cache en mémoire vidéo qui s'adapte à la conversation, et peut garder le cache de contexte en mémoire système. Avant de l'intégrer, ce test dit si la carte le fait tourner et à quelle vitesse. Chaque étape est une tâche dont le résultat reste dans la liste des tâches du système ; rien n'est installé ni lancé sans votre clic.": "Strata keeps the experts of an MoE model in a video-memory cache that adapts to the conversation, and can keep the context cache in system memory. Before integrating it, this test tells whether the card can run it and how fast. Each step is a task whose result stays in the system task list; nothing is installed or started without your click.",
@@ -2189,6 +2307,7 @@
 "Supprimer le compte local (pour permettre le SSO)": "Delete the local account (to allow SSO)",
 "Sur ce serveur, la mémoire est partagée avec les modèles et Open WebUI : 4 Go suffisent pour la bureautique ; montez si le modèle traite de gros fichiers. Pour qu'un modèle s'en serve, choisissez « OllamaBuntu » dans la liste des terminaux d'une conversation. Un modèle qui sait appeler des outils est nécessaire (Qwen3 et ses dérivés, par exemple).": "On this server, memory is shared with the models and Open WebUI: 4 GB is enough for office work; raise it if the model handles large files. For a model to use it, pick \"OllamaBuntu\" in a conversation's list of terminals. A model that can call tools is required (Qwen3 and its derivatives, for example).",
 "Sur le processeur": "On the processor",
+"Sur le processeur, sans carte graphique": "On the processor, without a graphics card",
 "Sur le serveur lui-même (console, Open WebUI, scripts locaux), l'API reste accessible sans clé sur 127.0.0.1:11434. Cette carte règle l'accès depuis le réseau.": "On the server itself (console, Open WebUI, local scripts), the API remains available without a key on 127.0.0.1:11434. This card controls access from the network.",
 "Sur le serveur à ajouter : Système > Gestion centralisée > « Autoriser une console principale », puis copiez le jeton affiché. Ce serveur pourra alors être supervisé d'ici (état, charge, alertes) et recevoir des actions de maintenance ; ses comptes, réglages et conversations restent inaccessibles.": "On the server to add: System > Centralised management > “Authorise a main console”, then copy the token shown. That server can then be monitored from here (status, load, alerts) and receive maintenance actions; its accounts, settings and conversations remain inaccessible.",
 "Sur processeur": "On CPU",
@@ -2256,6 +2375,7 @@
 "Thème : sombre": "Theme: dark",
 "Tient avec un réglage": "Fits with an adjustment",
 "Tient en mémoire vidéo": "Fits in video memory",
+"Titres, étiquettes et suggestions de suite n'occupent plus le modèle des conversations.": "Titles, tags and follow-up suggestions no longer occupy the conversation model.",
 "Toujours": "Always",
 "Toujours : un serveur sans le modèle répond avec son modèle le plus proche (même nature, même famille, déjà en mémoire, taille voisine)": "Always: a server without the model answers with its closest model (same kind, same family, already in memory, similar size)",
 "Tous": "All",
@@ -2268,6 +2388,7 @@
 "Tous les types de fichiers peuvent être déposés ; le texte des pdf, docx, xlsx, pptx, csv et du code est extrait pour le modèle. La recherche dans les documents (RAG) ajoute deux conteneurs locaux et permet de poser des questions sur de gros fichiers ; elle télécharge le modèle d'embedding une fois.": "All file types can be uploaded; the text of pdf, docx, xlsx, pptx, csv and code files is extracted for the model. Document search (RAG) adds two local containers and lets you ask questions about large files; it downloads the embedding model once.",
 "Tous les utilisateurs d'Open WebUI": "All Open WebUI users",
 "Tout": "All",
+"Tout le modèle de Strata sur la carte": "The whole Strata model on the card",
 "Tout le modèle tient sur la carte.": "The whole model fits on the card.",
 "Tout mettre à jour": "Update everything",
 "Tout supprimer": "Remove everything",
@@ -2285,6 +2406,7 @@
 "Très léger, vision intégrée : idéal sans GPU.": "Very light, built-in vision: ideal without a GPU.",
 "Type": "Type",
 "Tâche": "Task",
+"Tâches de fond": "Background tasks",
 "Télécharge le moteur de Strata pour cette carte et le modèle choisi ci-dessus (plusieurs dizaines de Go), le démarre une fois avec le plan mémoire, puis l'arrête. Ensuite, « Activer le profil ».": "Downloads Strata's engine for this card and the model chosen above (several tens of GB), starts it once with the memory plan, then stops it. Then \"Enable the profile\".",
 "Téléchargement d'un modèle": "Model download",
 "Téléchargement depuis GitHub, vérification de la signature, puis application de la mise à jour.": "Downloading from GitHub, checking the signature, then applying the update.",
@@ -2304,6 +2426,7 @@
 "Un modèle dont le cache ne tient pas dans la mémoire vidéo bascule en partie sur le processeur : le débit s'effondre. Cette recommandation calcule, pour chaque modèle, le contexte et le nombre de requêtes parallèles qui tiennent dans la mémoire des cartes. Le réglage est commun à tous les modèles et redémarre Ollama.": "A model whose cache does not fit in video memory moves partly onto the processor: throughput collapses. This recommendation works out, for each model, the context and the number of parallel requests that fit in the cards' memory. The setting is shared by all models and restarts Ollama.",
 "Un modèle est proposé à la suppression s'il n'a servi à aucune requête depuis ce délai, n'est pas chargé en mémoire, ni réservé à un groupe de GPU, ni préchauffé. L'historique des requêtes n'est conservé que quelques jours : un modèle installé récemment n'est jamais proposé.": "A model is suggested for deletion if it has served no request for this period and is not loaded in memory, reserved for a GPU group or warmed up. The request history is kept for only a few days: a recently installed model is never suggested.",
 "Un modèle garde une part de ses poids en mémoire système : son débit dépend de celui de la mémoire, estimé ici par défaut. La mesure prend deux secondes.": "A model keeps a share of its weights in system memory: its throughput depends on the memory's, estimated here by default. The measurement takes two seconds.",
+"Un moteur llama.cpp de l'appliance ne lit pas les images (réponse 400) : ce besoin n'est pas couvert.": "A llama.cpp engine of the appliance does not read images (response 400): this need is not covered.",
 "Un petit modèle propose plusieurs jetons que le grand modèle vérifie d'un coup : la réponse est la même, souvent plus vite (surtout en code et en reformulation).": "A small model proposes several tokens that the large model checks at once: the answer is the same, often faster (especially for code and rewording).",
 "Un petit modèle propose plusieurs jetons que le grand modèle vérifie d'un coup : la réponse est la même, souvent plus vite (surtout en code et en reformulation). Pour des agents de codage, qui relisent sans cesse les mêmes fichiers, le mode « motifs répétés » est souvent le plus rentable : il ne demande aucun second modèle.": "A small model proposes several tokens that the large model checks in one go: the answer is the same, often faster (especially for code and rephrasing). For coding agents, which keep re-reading the same files, the “repeated patterns” mode is often the most worthwhile: it needs no second model.",
 "Un poste de travail Linux pour les modèles d'Open WebUI : ils y exécutent des commandes et des scripts, lisent et modifient des fichiers (Word, Excel, PowerPoint, PDF...) et vous rendent le résultat à télécharger. Il contient Python (python-pptx, python-docx, openpyxl, pandas, matplotlib), LibreOffice, pandoc et un navigateur sans écran. Chaque utilisateur d'Open WebUI a son propre espace de travail ; ce n'est pas une frontière de sécurité entre eux (même conteneur). Le service n'est joignable que depuis ce serveur : Open WebUI le relaie, la clé ne quitte pas le serveur.": "A Linux workstation for Open WebUI's models: they run commands and scripts there, read and edit files (Word, Excel, PowerPoint, PDF...) and hand you the result to download. It contains Python (python-pptx, python-docx, openpyxl, pandas, matplotlib), LibreOffice, pandoc and a headless browser. Each Open WebUI user has their own workspace; this is not a security boundary between them (same container). The service can only be reached from this server: Open WebUI relays it, and the key never leaves the server.",
@@ -2315,8 +2438,10 @@
 "Un serveur physique peut mettre plusieurs minutes.": "A physical server can take several minutes.",
 "Une configuration est déjà en cours sur une autre console.": "A configuration is already in progress on another console.",
 "Une console principale peut mettre ce serveur en veille quand il est inactif et le réveiller par le réseau (Wake-on-LAN) quand il y a du travail. Rien n'est possible sans votre autorisation ici. « Veille » garde la mémoire sous tension (réveil rapide) ; « Extinction » éteint complètement (le réveil dépend du BIOS).": "A main console can put this server to sleep when it is idle and wake it over the network (Wake-on-LAN) when there is work. Nothing is possible without your permission here. \"Sleep\" keeps memory powered (fast wake-up); \"Shutdown\" powers off completely (waking depends on the BIOS).",
+"Une estimation ne vaut que confirmée. Mesurez le débit réel : le premier passage charge le modèle, les suivants donnent le débit. Performance > Optimisation affiche ensuite l'écart entre l'estimation et la mesure.": "An estimate is only worth something once confirmed. Measure the real throughput: the first pass loads the model, the next ones give the throughput. Performance > Optimisation then shows the gap between the estimate and the measurement.",
 "Une mise à jour en ligne est déjà en cours.": "An online update is already running.",
 "Une nouvelle version est disponible.": "A new version is available.",
+"Une ou deux personnes discutent dans Open WebUI ou le Chat de la console.": "One or two people chat in Open WebUI or in the console Chat.",
 "Une part notable des experts serait lue sur le disque : possible, plus lent quand les sujets varient beaucoup.": "A notable share of the experts would be read from disk: possible, slower when topics vary a lot.",
 "Une seule barrette de mémoire : canal simple, soit environ la moitié du débit d'un double canal. C'est ce débit qui limite un modèle débordé ou ses experts en mémoire système.": "A single memory stick: single channel, about half the throughput of dual channel. This throughput is what limits a model that spills over or its experts in system memory.",
 "Une synthèse de la semaine (usage, débit, incidents, état du matériel, clés qui expirent, modèles inutilisés) envoyée aux destinataires configurés dans l'onglet Alertes.": "A summary of the week (usage, throughput, incidents, hardware status, expiring keys, unused models) sent to the recipients configured in the Alerts tab.",
@@ -2387,6 +2512,7 @@
 "Vulkan :": "Vulkan:",
 "Vulkan : GPU utilisés (ex. 1)": "Vulkan: GPUs used (e.g. 1)",
 "Vulkan est installé.": "Vulkan is installed.",
+"Vérification": "Check",
 "Vérification de l'ISO produite": "Checking the produced ISO",
 "Vérification de l'espace disque": "Checking disk space",
 "Vérification des prérequis": "Checking prerequisites",
@@ -2509,6 +2635,8 @@
 "ce modèle a déjà un moteur": "this model already has an engine",
 "ce modèle déborde de la mémoire vidéo : son débit ne mesure pas la carte": "this model spills out of video memory: its throughput does not measure the card",
 "ce modèle est déjà une variante épinglée": "this model is already a pinned variant",
+"ce modèle n'est pas installé dans Ollama": "this model is not installed in Ollama",
+"ce moteur ne peut pas être mis en place depuis l'assistant": "this engine cannot be set up from the assistant",
 "ce n'est pas du JSON valide": "it is not valid JSON",
 "ce n'est pas une ISO Ubuntu Server live (pas de /boot/grub/grub.cfg)": "this is not an Ubuntu Server live ISO (no /boot/grub/grub.cfg)",
 "ce n'est pas une ISO Ubuntu Server live (pas de /casper)": "this is not an Ubuntu Server live ISO (no /casper)",
@@ -2543,6 +2671,7 @@
 "choisissez le modèle sur lequel bâtir l'assistant": "choose the model to build the assistant on",
 "choisissez les modèles à mettre à jour": "choose the models to update",
 "choisissez un modèle": "choose a model",
+"choisissez un petit modèle installé (moins de 6 Go) : un gros modèle concurrencerait celui des conversations": "choose a small installed model (under 6 GB): a large model would compete with the conversation model",
 "chute de débit tolérée : 10 à 90 %": "tolerated throughput drop: 10 to 90%",
 "cible non prise en charge par ROCm": "target not supported by ROCm",
 "cloud-init désactivé (l'appliance utilise son propre assistant)": "cloud-init disabled (the appliance uses its own wizard)",
@@ -2563,12 +2692,14 @@
 "configurez d'abord le serveur SMTP et les destinataires (Système > Alertes)": "configure the SMTP server and recipients first (System > Alerts)",
 "configurez un webhook ou un e-mail": "set up a webhook or an e-mail",
 "conforme": "compliant",
+"confortable": "comfortable",
 "connexion à l'annuaire interrompue": "connection to the directory interrupted",
 "conseil": "advice",
 "conservation de l'ancienne version : 1 à 60 jours": "old version kept: 1 to 60 days",
 "consultation": "read",
 "conteneur absent": "container missing",
 "contenu du fichier illisible": "unreadable file content",
+"contexte : 4096, 8192, 16384, 32768 ou 65536 jetons": "context: 4096, 8192, 16384, 32768 or 65536 tokens",
 "contexte : 512 à 1 048 576 jetons": "context: 512 to 1,048,576 tokens",
 "contexte : 8K, 16K, 32K ou 64K": "context: 8K, 16K, 32K or 64K",
 "copie de sécurité": "safety copy",
@@ -2605,6 +2736,7 @@
 "durée de saturation : 10 à 3600 secondes": "saturation duration: 10 to 3600 seconds",
 "durée minimale d'éveil après un réveil : 0 à 86400 secondes": "minimum awake time after a wake-up: 0 to 86400 seconds",
 "débit invalide": "invalid throughput",
+"débit non estimé": "throughput not estimated",
 "déborde sur le processeur": "spills onto the processor",
 "débuts d'invite": "prompt beginnings",
 "décodage spéculatif": "speculative decoding",
@@ -2696,6 +2828,7 @@
 "fonctions cloud d'Ollama désactivées (politique d'usage de l'IA de l'appliance)": "Ollama cloud features disabled (appliance AI usage policy)",
 "format : « json » ou un schéma JSON": "format: \"json\" or a JSON schema",
 "forme du modèle inconnue": "unknown model shape",
+"fourchette estimée, non mesurée": "estimated range, not measured",
 "gestion": "management",
 "gpgv ou le trousseau Ubuntu absent : paquets non embarqués (le pare-feu dépendra des paquets du système installé)": "gpgv or the Ubuntu keyring missing: packages not bundled (the firewall will depend on the installed system's packages)",
 "groupe introuvable": "group not found",
@@ -2757,6 +2890,7 @@
 "la flash attention est nécessaire au cache quantifié : repassez d'abord le cache en f16": "flash attention is required by the quantised cache: set the cache back to f16 first",
 "la mise en veille automatique demande l'adresse MAC du serveur (sans elle, il ne pourrait plus être réveillé)": "automatic sleep needs the server's MAC address (without it, it could not be woken again)",
 "la signature ne correspond pas à la clé publique de l'appliance (update-pubkey.pem) : mauvaise clé privée ?": "the signature does not match the appliance's public key (update-pubkey.pem): wrong private key?",
+"la taille de ce modèle est inconnue : l'assistant ne peut pas l'évaluer": "the size of this model is unknown: the assistant cannot evaluate it",
 "la valeur par défaut d'Ollama": "the Ollama default",
 "langue : fr ou en": "language: fr or en",
 "langue de l'appliance : bannière de connexion": "appliance language: login banner",
@@ -2777,6 +2911,9 @@
 "le serveur n'a pas fourni de jeton de routage (version trop ancienne ?)": "the server did not provide a routing token (version too old?)",
 "lecture du fichier": "reading the file",
 "lecture du fichier impossible": "cannot read the file",
+"lent": "slow",
+"lent : une partie du modèle est sur le processeur": "slow: part of the model is on the processor",
+"lente": "slow",
 "les images ne sont pas prises en charge par le moteur llama.cpp": "images are not supported by the llama.cpp engine",
 "les images ne sont pas prises en charge par le moteur llama.cpp (modèle servi sans projecteur multimodal)": "images are not supported by the llama.cpp engine (model served without a multimodal projector)",
 "les modèles doivent être différents": "the models must be different",
@@ -2935,6 +3072,9 @@
 "q8_0 (recommandé)": "q8_0 (recommended)",
 "question vide": "empty question",
 "raisonnement": "reasoning",
+"ralenti": "slowed",
+"ralenti par les experts en mémoire système": "slowed by the experts kept in system memory",
+"rapide": "fast",
 "recherche invalide": "invalid search",
 "redirection refusée vers un hôte non autorisé": "redirect to an unauthorised host refused",
 "redémarrez le serveur pour activer les derniers correctifs (noyau...)": "restart the server to activate the latest fixes (kernel...)",
@@ -2956,6 +3096,7 @@
 "retour manuel": "manual rollback",
 "retour à l'ancienne version": "rolling back to the old version",
 "revendication des groupes : caractères non autorisés": "groups claim: characters not allowed",
+"rien à changer : ces réglages sont déjà en place": "nothing to change: these settings are already in place",
 "rien à faire": "nothing to do",
 "rien à réparer : chaque carte est utilisée par Ollama": "nothing to repair: every card is used by Ollama",
 "rouge : en erreur": "red: failed",
@@ -3057,6 +3198,7 @@
 "trop de dépôts en cours d'indexation : attendez qu'ils se terminent": "too many uploads being indexed: wait for them to finish",
 "trop gros": "too big",
 "très lent": "very slow",
+"très lente": "very slow",
 "type d'essai inconnu": "unknown test type",
 "type de cache inconnu": "unknown cache type",
 "type de cache inconnu (f16, q8_0, q4_0)": "unknown cache type (f16, q8_0, q4_0)",
@@ -3078,7 +3220,12 @@
 "une question est vide": "a question is empty",
 "une réparation est déjà en cours": "a repair is already in progress",
 "une tâche est en cours sur ce serveur : mise en veille refusée": "a task is running on this server: sleep refused",
+"usage inconnu": "unknown usage",
 "utilisation": "use",
+"vLLM demande une carte graphique : il ne déborde pas sur le processeur.": "vLLM requires a graphics card: it does not overflow onto the processor.",
+"vLLM lit les poids au format Hugging Face (safetensors, AWQ, GPTQ) ; le GGUF d'Ollama n'y est qu'expérimental : il faudrait télécharger une seconde copie du modèle.": "vLLM reads weights in the Hugging Face format (safetensors, AWQ, GPTQ); Ollama's GGUF is only experimental there: a second copy of the model would have to be downloaded.",
+"vLLM n'est pas intégré à l'appliance : cette fiche dit seulement s'il vaudrait la peine de l'ajouter pour ce besoin.": "vLLM is not integrated into the appliance: this sheet only says whether it would be worth adding for this need.",
+"vLLM réserve la mémoire vidéo pour lui seul (90 % par défaut) : Ollama et les moteurs llama.cpp ne pourraient plus partager la carte.": "vLLM reserves the video memory for itself (90% by default): Ollama and the llama.cpp engines could no longer share the card.",
 "valeur invalide": "invalid value",
 "valeur invalide : places réservées aux clés critiques": "invalid value: slots reserved for critical keys",
 "valeur invalide : requêtes simultanées au total": "invalid value: simultaneous requests in total",
@@ -3102,14 +3249,19 @@
 "« messages » est obligatoire": "\"messages\" is required",
 "« prompt » est obligatoire": "\"prompt\" is required",
 "· Recommandé :": "· Recommended:",
+"À envisager : son traitement par lots sert ce besoin": "Worth considering: its batching serves this need",
 "À experts": "MoE",
 "À faire": "To do",
+"À faire avant": "To do first",
 "À heures fixes": "At fixed times",
 "À jour": "Up to date",
 "À partir de": "From",
 "À propos": "About",
+"À quoi sert ce modèle ?": "What is this model used for?",
 "À régler": "To tune",
+"À savoir": "Good to know",
 "À traiter": "To do",
+"À vérifier": "To check",
 "ÉCHEC DE LA MISE À JOUR": "UPDATE FAILED",
 "Écart": "Difference",
 "Échec": "Failed",
@@ -3129,6 +3281,7 @@
 "Équipe (facultatif, pour répartir les coûts)": "Team (optional, to split costs)",
 "Équipe (pour répartir les coûts)": "Team (to split costs)",
 "Étapes": "Steps",
+"Étapes de l'assistant": "Assistant steps",
 "État": "Status",
 "État de l'appliance": "Appliance status",
 "État des actions": "State of the actions",
@@ -3138,6 +3291,7 @@
 "Éteindre le serveur": "Shut down the server",
 "Éteindre le serveur maintenant ?": "Shut down the server now?",
 "Étudier": "Study",
+"Évaluation seule : rien à mettre en place.": "Evaluation only: nothing to set up.",
 "Éveillé": "Awake",
 "Évincées": "Evicted",
 "Évite que le modèle soit déplacé sur le disque. Demande assez de mémoire libre.": "Prevents the model from being moved to disk. Needs enough free memory.",
@@ -3146,6 +3300,7 @@
 "Événement": "Event",
 "Événements surveillés": "Monitored events",
 "à": "to",
+"à experts": "mixture of experts",
 "à jour": "up to date",
 "à réindexer": "to reindex",
 "à savoir": "worth knowing",
@@ -4215,6 +4370,302 @@
 [
 "Dernier message d'Ollama sur ROCm : « (.+) »\\.",
 "Last Ollama message about ROCm: “{1}”."
+],
+[
+"(\\d+) requête\\(s\\) simultanée\\(s\\)",
+"{1} simultaneous request(s)"
+],
+[
+"([\\d.,]+) à ([\\d.,]+)",
+"{1} to {2}"
+],
+[
+"par requête ; ([\\d.,]+) jetons/s au total sur (\\d+) requêtes",
+"per request; {1} tokens/s in total over {2} requests"
+],
+[
+"estimation : (rapide|confortable|lente|très lente|non estimée)",
+"estimate: {1}"
+],
+[
+"([\\d.,]+) jetons/s sur (\\d+) réponse\\(s\\)",
+"{1} tokens/s over {2} answer(s)"
+],
+[
+"([\\d.,]+) à ([\\d.,]+) jetons/s",
+"{1} to {2} tokens/s"
+],
+[
+"([\\d.,]+) jetons/s par requête ; ([\\d.,]+) jetons/s au total sur (\\d+) requêtes",
+"{1} tokens/s per request; {2} tokens/s in total over {3} requests"
+],
+[
+"Et (vLLM) \\?",
+"What about {1}?"
+],
+[
+"environ (\\d+) s",
+"about {1} s"
+],
+[
+"mesuré : ([\\d.,]+)",
+"measured: {1}"
+],
+[
+"À savoir avant de lire ces chiffres \\((\\d+)\\)",
+"Good to know before reading these figures ({1})"
+],
+[
+"([\\d.,]+) jetons/s \\((rapide|confortable|lente|très lente)\\)",
+"{1} tokens/s ({2})"
+],
+[
+"([\\d.,]+) jetons/s par requête, ([\\d.,]+) jetons/s au total sur (\\d+) requêtes",
+"{1} tokens/s per request, {2} tokens/s in total over {3} requests"
+],
+[
+"Réglages retenus pour ce serveur \\((\\d+)\\)",
+"Settings chosen for this server ({1})"
+],
+[
+"Autres points \\((\\d+)\\)",
+"Other points ({1})"
+],
+[
+"Choisir (Ollama|llama\\.cpp|Strata)",
+"Choose {1}"
+],
+[
+"Basculer vers (Ollama|llama\\.cpp|Strata)",
+"Switch to {1}"
+],
+[
+"Bascule faite vers (Ollama|llama\\.cpp|Strata)",
+"Switched to {1}"
+],
+[
+"Aujourd'hui avec (Ollama|llama\\.cpp|Strata|-)",
+"Today with {1}"
+],
+[
+"Après la bascule vers (Ollama|llama\\.cpp|Strata)",
+"After switching to {1}"
+],
+[
+"Comparer les moteurs pour (.+)",
+"Compare the engines for {1}"
+],
+[
+"(Mémoire vidéo|Mémoire système) : (\\d+) %",
+"{1}: {2}%"
+],
+[
+"Tâches de fond d'Open WebUI confiées à (.+)",
+"Open WebUI background tasks handed to {1}"
+],
+[
+"Après chaque réponse, Open WebUI redemande au même modèle un titre, des étiquettes et des suggestions de suite : ces demandes retardent le message suivant, surtout avec une seule requête à la fois ou des experts en mémoire système\\. (.+) convient\\.",
+"After each answer, Open WebUI asks the same model again for a title, tags and follow-up suggestions: these requests delay the next message, especially with a single request at a time or experts in system memory. {1} is suitable."
+],
+[
+"(Ollama|llama\\.cpp|Strata) sert déjà ce modèle avec les réglages qui conviennent à ce besoin : rien à changer\\.",
+"{1} already serves this model with the settings that suit this need: nothing to change."
+],
+[
+"(Ollama|llama\\.cpp|Strata) reste le bon moteur pour ce besoin ; ses réglages sont à ajuster\\.",
+"{1} remains the right engine for this need; its settings need adjusting."
+],
+[
+"(Ollama|llama\\.cpp|Strata) donnerait environ (\\d+) % de débit en plus que (Ollama|llama\\.cpp|Strata) pour ce besoin\\.",
+"{1} would give about {2}% more throughput than {3} for this need."
+],
+[
+"(Ollama|llama\\.cpp|Strata) est le moteur qui couvre le mieux ce besoin\\.",
+"{1} is the engine that best covers this need."
+],
+[
+"Avec (.+), le débit mesuré \\(([\\d.,]+) jetons/s\\) est loin de l'estimation \\(([\\d.,]+)\\) : mesurez la mémoire du serveur et calibrez la carte avant de vous fier aux chiffres \\(Optimisation > Calibrage\\)\\.",
+"With {1}, the measured throughput ({2} tokens/s) is far from the estimate ({3}): measure the server memory and calibrate the card before relying on the figures (Optimisation > Calibration)."
+],
+[
+"Ce modèle accepte au plus (\\d+) jetons de contexte : la comparaison est faite avec (\\d+)\\.",
+"This model accepts at most {1} context tokens: the comparison is made with {2}."
+],
+[
+"requêtes simultanées : 1 à (\\d+)",
+"simultaneous requests: 1 to {1}"
+],
+[
+"(\\d+) % des couches sur la carte, le reste sur le processeur",
+"{1}% of the layers on the card, the rest on the processor"
+],
+[
+"Experts de (\\d+) couche\\(s\\) sur (\\d+) en mémoire système, le reste sur la carte",
+"Experts of {1} layer(s) out of {2} in system memory, the rest on the card"
+],
+[
+"Avec un contexte de (\\d+) jetons, le modèle tiendrait entièrement sur la carte\\.",
+"With a context of {1} tokens, the model would fit entirely on the card."
+],
+[
+"Supprimer le moteur llama\\.cpp « (.+) » : le routeur renvoie alors ce modèle à Ollama\\.",
+"Delete the llama.cpp engine \"{1}\": the router then sends this model back to Ollama."
+],
+[
+"Fixer le contexte de (.+) à (\\d+) jetons\\.",
+"Set the context of {1} to {2} tokens."
+],
+[
+"Passer le cache de contexte d'Ollama de (f16|q8_0|q4_0) à (f16|q8_0|q4_0)\\.",
+"Change Ollama's context cache from {1} to {2}."
+],
+[
+"Passer Ollama de (\\d+) à (\\d+) requête\\(s\\) simultanée\\(s\\)\\.",
+"Change Ollama from {1} to {2} simultaneous request(s)."
+],
+[
+"Contexte de (\\d+) jetons pour ce modèle seulement\\.",
+"Context of {1} tokens for this model only."
+],
+[
+"Cache de contexte (f16|q8_0|q4_0) et (\\d+) requête\\(s\\) simultanée\\(s\\) : réglages communs à tous les modèles d'Ollama\\.",
+"Context cache {1} and {2} simultaneous request(s): settings shared by all Ollama models."
+],
+[
+"Il faut ([\\d.,]+) Go de mémoire système pour les experts ; ce serveur en a ([\\d.,]+) de disponibles\\.",
+"The experts need {1} GB of system memory; this server has {2} available."
+],
+[
+"Un seul moteur occupe la carte à la fois : (\\d+) % des demandes de la semaine visent d'autres modèles \\((.+)\\), soit environ ([\\d.,]+) changement\\(s\\) par jour, chacun au prix d'un chargement d'environ (\\d+) s\\.",
+"A single engine holds the card at a time: {1}% of this week's requests target other models ({2}), about {3} change(s) a day, each costing a load of about {4} s."
+],
+[
+"Un seul moteur occupe la carte à la fois : alterner avec un modèle d'Ollama coûte un chargement d'environ (\\d+) s à chaque changement\\.",
+"A single engine holds the card at a time: alternating with an Ollama model costs a load of about {1} s at each change."
+],
+[
+"Les embeddings restent servis par Ollama : il ne reste que ([\\d.,]+) Go de mémoire vidéo à côté du moteur, l'indexation d'un gros lot de documents passera par le processeur\\.",
+"Embeddings are still served by Ollama: only {1} GB of video memory is left next to the engine, indexing a large batch of documents will go through the processor."
+],
+[
+"Les embeddings restent servis par Ollama, à côté du moteur \\(([\\d.,]+) Go de mémoire vidéo libres\\)\\.",
+"Embeddings are still served by Ollama, next to the engine ({1} GB of video memory free)."
+],
+[
+"Cache de contexte (f16|q8_0|q4_0) propre à ce moteur : les autres modèles ne changent pas\\.",
+"Context cache {1} specific to this engine: the other models do not change."
+],
+[
+"Réutilisation des débuts d'invite \\((\\d+) jetons\\) : les consignes et les outils d'Open WebUI ne sont pas relus à chaque message\\.",
+"Reuse of prompt beginnings ({1} tokens): the instructions and tools of Open WebUI are not read again at each message."
+],
+[
+"S'arrête après (\\d+) minutes sans demande pour rendre la carte aux autres modèles ; la demande suivante attend le chargement \\(environ (\\d+) s\\)\\.",
+"Stops after {1} minutes without a request to give the card back to the other models; the next request waits for the load (about {2} s)."
+],
+[
+"Modifier le moteur « (.+) » : contexte (\\d+), cache (f16|q8_0|q4_0), (\\d+) requête\\(s\\) simultanée\\(s\\)\\.",
+"Change the engine \"{1}\": context {2}, cache {3}, {4} simultaneous request(s)."
+],
+[
+"Modifier le moteur « (.+) » : contexte (\\d+), cache (f16|q8_0|q4_0), (\\d+) requête\\(s\\) simultanée\\(s\\), experts de (\\d+) couche\\(s\\) en mémoire système\\.",
+"Change the engine \"{1}\": context {2}, cache {3}, {4} simultaneous request(s), experts of {5} layer(s) in system memory."
+],
+[
+"Créer un moteur llama\\.cpp pour (.+) : contexte (\\d+), cache (f16|q8_0|q4_0), (\\d+) requête\\(s\\) simultanée\\(s\\)\\.",
+"Create a llama.cpp engine for {1}: context {2}, cache {3}, {4} simultaneous request(s)."
+],
+[
+"Créer un moteur llama\\.cpp pour (.+) : contexte (\\d+), cache (f16|q8_0|q4_0), (\\d+) requête\\(s\\) simultanée\\(s\\), experts de (\\d+) couche\\(s\\) en mémoire système\\.",
+"Create a llama.cpp engine for {1}: context {2}, cache {3}, {4} simultaneous request(s), experts of {5} layer(s) in system memory."
+],
+[
+"Strata ne sert que les modèles de son catalogue : c'est (.+) \\(([\\d.,]+) Go à télécharger\\) qui répondra sous le nom « (.+) », pas (.+)\\.",
+"Strata only serves the models of its catalogue: {1} ({2} GB to download) will answer under the name \"{3}\", not {4}."
+],
+[
+"Ollama passe en annexe sur le processeur \\(mémoire plafonnée à ([\\d.,]+) Go\\) : les autres modèles demandés cette semaine \\((.+)\\) y deviennent très lents ou ne tiennent plus\\.",
+"Ollama becomes an annex on the processor (memory capped at {1} GB): the other models requested this week ({2}) become very slow there or no longer fit."
+],
+[
+"Ollama passe en annexe sur le processeur \\(mémoire plafonnée à ([\\d.,]+) Go\\) : il ne sert plus que de petits modèles, lentement\\.",
+"Ollama becomes an annex on the processor (memory capped at {1} GB): it only serves small models, slowly."
+],
+[
+"Strata accepte au plus 4 requêtes simultanées ; le besoin en demande (\\d+)\\.",
+"Strata accepts at most 4 simultaneous requests; the need asks for {1}."
+],
+[
+"Strata propose des contextes de 8192 à 65536 jetons : (\\d+) sera utilisé\\.",
+"Strata offers contexts from 8192 to 65536 tokens: {1} will be used."
+],
+[
+"Contexte de (\\d+) jetons et (\\d+) requête\\(s\\) simultanée\\(s\\) : le cache d'experts de la carte reçoit le reste de la mémoire vidéo\\.",
+"Context of {1} tokens and {2} simultaneous request(s): the card's expert cache gets the rest of the video memory."
+],
+[
+"Activer le profil « Strata d'abord » : contexte (\\d+), (\\d+) requête\\(s\\) simultanée\\(s\\)\\.",
+"Enable the \"Strata first\" profile: context {1}, {2} simultaneous request(s)."
+],
+[
+"Déclarer Strata au routeur sous le nom « (.+) »\\.",
+"Declare Strata to the router under the name \"{1}\"."
+],
+[
+"vLLM garde tout le modèle sur la carte, sans débordement vers la mémoire système ni placement des experts : il lui faudrait ([\\d.,]+) Go, la carte lui en offre ([\\d.,]+)\\.",
+"vLLM keeps the whole model on the card, with no overflow to system memory and no expert placement: it would need {1} GB, the card offers it {2}."
+],
+[
+"Strata apparaît sous le nom « (.+) » : c'est un autre modèle dans la liste, à choisir dans chaque conversation \\(ou à définir comme modèle par défaut\\)\\.",
+"Strata appears under the name \"{1}\": it is another model in the list, to pick in each conversation (or to set as the default model)."
+],
+[
+"La liste des plugins n'a pas pu être lue \\((.+)\\) : leurs effets ne sont pas vérifiés\\.",
+"The plugin list could not be read ({1}): their effects are not verified."
+],
+[
+"(Outils|\\d+ outil\\(s\\) installé\\(s\\) \\(.+\\)) : l'appel d'outils passe par la même traduction que llama\\.cpp mais n'a pas été vérifié avec Strata ; essayez un outil simple avant de compter dessus\\.",
+"{1}: tool calling goes through the same translation as llama.cpp but has not been verified with Strata; try a simple tool before relying on it."
+],
+[
+"(Outils|\\d+ outil\\(s\\) installé\\(s\\) \\(.+\\)) : ce modèle n'annonce pas l'appel d'outils, Open WebUI ne pourra pas les appeler en mode natif\\.",
+"{1}: this model does not advertise tool calling, Open WebUI will not be able to call them in native mode."
+],
+[
+"(Outils|\\d+ outil\\(s\\) installé\\(s\\) \\(.+\\)) : la version installée de llama-server n'a pas l'option --jinja, les appels d'outils ne seront pas compris\\.",
+"{1}: the installed llama-server lacks the --jinja option, tool calls will not be understood."
+],
+[
+"(Outils|\\d+ outil\\(s\\) installé\\(s\\) \\(.+\\)) : le moteur traduit les appels d'outils natifs avec le gabarit du modèle\\.",
+"{1}: the engine translates native tool calls with the model's template."
+],
+[
+"(Outils|\\d+ outil\\(s\\) installé\\(s\\) \\(.+\\)) : appel d'outils natif pris en charge par Ollama pour ce modèle\\.",
+"{1}: native tool calling supported by Ollama for this model."
+],
+[
+"(\\d+) outil\\(s\\) installé\\(s\\) \\((.+)\\)",
+"{1} tool(s) installed ({2})"
+],
+[
+"Avec (\\d+) jetons de contexte, un fichier \\.pptx joint volumineux ne passera pas : l'assistant en demande au moins (\\d+)\\.",
+"With {1} context tokens, a large attached .pptx file will not fit: the assistant needs at least {2}."
+],
+[
+"Contexte suffisant \\((\\d+) jetons\\), mais l'assistant est à rebâtir sur le modèle de Strata \\(Open WebUI > Plugins > Assistant PowerPoint\\)\\.",
+"Enough context ({1} tokens), but the assistant has to be rebuilt on the Strata model (Open WebUI > Plugins > PowerPoint assistant)."
+],
+[
+"Contexte suffisant \\((\\d+) jetons\\) pour reprendre un fichier \\.pptx joint\\.",
+"Enough context ({1} tokens) to reuse an attached .pptx file."
+],
+[
+"Titres, étiquettes et suggestions de suite sont confiés à (.+) : ils n'occupent plus le modèle des conversations\\.",
+"Titles, tags and follow-up suggestions are handed to {1}: they no longer occupy the conversation model."
+],
+[
+"Titres, étiquettes et suggestions de suite passent en parallèle de vos messages \\((\\d+) requêtes simultanées\\)\\.",
+"Titles, tags and follow-up suggestions run in parallel with your messages ({1} simultaneous requests)."
 ],
 [
 "^modèle différent : (.*)$",

@@ -61,6 +61,7 @@ import perf  # noqa: E402  mesure de débit, profils, préchauffage, garde-fou d
 import audit  # noqa: E402  journal d'audit des actions d'administration
 import report  # noqa: E402  rapport hebdomadaire
 import optimize  # noqa: E402  optimisation selon le matériel : actions classées, moteurs, débit mesuré
+import switch  # noqa: E402  assistant de bascule : ce que chaque moteur donnerait pour un besoin, limites, effets sur Open WebUI
 import modelupdate  # noqa: E402  mise à jour des modèles avec retour arrière
 import evals  # noqa: E402  laboratoire : comparateur de modèles, tests de non-régression
 import costs  # noqa: E402  imputation des coûts par clé et par équipe
@@ -5513,6 +5514,7 @@ def optimize_context():
             "llama": {"installed": lb["installed"], "tag": lb.get("tag"), "backend": lb.get("backend")},
             "strata": {"installed": sv["installed"], "enabled": bool(sv["profile"].get("enabled")), "plan": sv["plan"], "health": sv["health"], "service": sv["service"], "name": sv["name"]},
             "ollama": {"service": run(["systemctl", "is-active", "ollama.service"], 5).strip() or "inconnu", "version": ollama_version(), "running": running},
+            "webui": {"deployed": webui_deployed(), "task_model": webui_task_model(), "candidates": [x["name"] for x in webui_task_candidates()]} if webui_deployed() else {"deployed": False},
             "checks": checks, "kv": kv_advice(), "parallel": parallel_view(), "warmup": warmup_config(), "predict": bool(acfg["predict"].get("enabled")),
             "profile": perf.detect_profile(env), "rows": read_requests(20000),
             "live": {"gpus": [{"name": g.get("name"), "util": g.get("util"), "mem_used": g.get("mem_used"), "mem_total": g.get("mem_total"), "temp": g.get("temp"), "power": g.get("power")} for g in gpus],
@@ -5527,6 +5529,141 @@ def optimize_view(max_age=15):
         data = optimize.build(optimize_context(), time.time(), norm=short_name)
         _opt.update(t=time.time(), data=data)
         return data
+
+
+# ------------------------------------------------------ assistant de bascule ---
+_switch_lock = threading.Lock()
+_model_caps = {}
+
+
+def model_caps(name, digest):
+    """Capacités annoncées par Ollama pour ce modèle (« tools », « vision », « thinking »...), ou None si elles ne sont pas connues."""
+    key = (name, digest)
+    if key not in _model_caps:
+        try:
+            caps = ollama_json("POST", "/api/show", {"model": name}, timeout=20)[1].get("capabilities")
+        except (OSError, ValueError):
+            caps = None
+        if not isinstance(caps, list):
+            return None
+        _model_caps[key] = [str(x) for x in caps]
+    return _model_caps[key]
+
+
+def switch_webui():
+    """Ce que l'assistant lit d'Open WebUI : moteurs proposés et plugins installés. La liste des plugins est gardée une minute
+    (elle demande un jeton fabriqué dans le conteneur)."""
+    out = {"deployed": webui_deployed(), "available": False, "backends": webui_backends_mode(), "plugins": [], "reason": "", "task_model": webui_task_model()}
+    if not out["deployed"]:
+        return out
+
+    def read():
+        try:
+            return {"plugins": webui_plugins.list_plugins(webui_plugin_client()), "available": True, "reason": ""}
+        except (LookupError, RuntimeError) as e:
+            return {"plugins": [], "available": False, "reason": str(e).rstrip(".")}
+    out.update(cached("switch-webui", 60, read))
+    return out
+
+
+def switch_models():
+    """Modèles que l'assistant sait évaluer (installés dans Ollama), le plus demandé de la semaine d'abord."""
+    fv = fit_view()
+    since, counts = time.time() - 7 * 86400, {}
+    for r in read_requests(20000):
+        if r.get("model") and (r.get("ts") or 0) >= since:
+            counts[short_name(r["model"])] = counts.get(short_name(r["model"]), 0) + 1
+    rows = [{"name": m["name"], "weights": m["weights"], "moe": m["moe"], "label": m["label"], "verdict": m["verdict"], "engine": m["engine"],
+             "requests": counts.get(short_name(m["name"]), 0)} for m in fv["models"] if not re.search(r"embed|rerank|bge-|nomic|minilm|e5-", m["name"], re.I)]
+    rows.sort(key=lambda m: (-m["requests"], m["name"]))
+    return rows
+
+
+def switch_context(model, need):
+    """Tout ce que l'évaluation d'une bascule lit, rassemblé une fois (voir switch.evaluate)."""
+    model = str(model or "")
+    if not MODEL_RE.match(model):
+        raise ValueError("nom de modèle invalide")
+    try:
+        m = next(t for t in ollama_json("GET", "/api/tags", timeout=10)[1].get("models", []) if t.get("name") == model)
+    except StopIteration:
+        raise ValueError("ce modèle n'est pas installé dans Ollama")
+    except (OSError, ValueError):
+        raise ValueError("Ollama ne répond pas : impossible de lire la liste des modèles")
+    shape = fit.model_from_show(m["name"], m.get("size"), fit_show(m["name"], m.get("digest")))
+    if shape is None:
+        raise ValueError("la taille de ce modèle est inconnue : l'assistant ne peut pas l'évaluer")
+    hw_ = fit_hw()
+    ctx_conf = load_json_file(CONTEXT_FILE, {}).get("models", {})
+    engines = [dict(e) for e in engines_load()[0]]
+    caps = {}
+    for e in engines:
+        if e.get("source") != "strata":
+            st = engine_status(e)
+            if isinstance(st.get("caps"), dict):
+                caps = st["caps"]
+                break
+    return {"hw": hw_, "hwr": fit.resolve_hw(hw_, fit_conf()), "need": need, "shape": shape, "caps": model_caps(m["name"], m.get("digest")),
+            "settings": fit_settings(), "ctx_model": ctx_conf.get(model) or ctx_conf.get(short_name(model)), "engines": engines,
+            "llama": {"installed": llama_binary()["installed"], "caps": caps},
+            "strata": {"installed": strata_installed(), "enabled": bool(strata_profile().get("enabled")), "profile": strata_profile(), "hw": strata_hw()},
+            "webui": switch_webui(), "rows": read_requests(20000)}
+
+
+def switch_view(query):
+    """Sans modèle : le catalogue (usages, modèles). Avec un modèle : la comparaison des moteurs pour le besoin demandé."""
+    q = {k: (v[0] if isinstance(v, list) else v) for k, v in (query or {}).items()}
+    model = str(q.get("model") or "")
+    if not model:
+        models = switch_models()
+        return {"usages": switch.usages(), "ctx_choices": list(switch.CTX_CHOICES), "max_parallel": switch.MAX_PARALLEL, "models": models,
+                "default": models[0]["name"] if models else ""}
+    need = switch.need_clean(q)
+    return switch.evaluate(switch_context(model, need), time.time(), norm=short_name)
+
+
+def switch_apply(data, user):
+    """Applique la bascule choisie. L'évaluation est refaite ici : seuls le modèle, le moteur et le besoin viennent de l'écran,
+    jamais les réglages. Rien n'est fait si l'option n'est pas applicable telle quelle (limite bloquante, préalable manquant)."""
+    tech = str(data.get("tech") or "")
+    if tech not in ("ollama", "llamacpp", "strata"):
+        raise ValueError("ce moteur ne peut pas être mis en place depuis l'assistant")
+    model = str(data.get("model") or "")
+    need = switch.need_clean(data.get("need") if isinstance(data.get("need"), dict) else {})
+    with _switch_lock:
+        c = switch_context(model, need)
+        ev = switch.evaluate(c, time.time(), norm=short_name)
+        opt = next(o for o in ev["options"] if o["tech"] == tech)
+        if not opt["apply"]:
+            why = next((l["text"] for l in opt["limits"] if l["level"] == "bad"), "") or next((p["text"] for p in opt["prereq"]), "") \
+                or "rien à changer : ces réglages sont déjà en place"
+            raise ValueError(why)
+        s = opt["settings"]
+        cur, engine = switch.current_tech(c, short_name)
+        if tech == "ollama":
+            if engine is not None and cur == "llamacpp":
+                engine_delete(engine["id"])
+            set_model_context(model, s["ctx"])
+            st, changes = fit_settings(), {}
+            if s["kv"] != st["kv"]:
+                changes["OLLAMA_KV_CACHE_TYPE"] = "" if s["kv"] == "f16" else s["kv"]
+            if s["parallel"] != st["parallel"]:
+                changes["OLLAMA_NUM_PARALLEL"] = str(s["parallel"])
+            if changes:
+                update_env(perf.normalize_env(changes, read_env()))
+        elif tech == "llamacpp":
+            payload = {"model": model, "source": "ollama", "ctx": s["ctx"], "kv": s["kv"], "parallel": s["parallel"], "n_cpu_moe": s["n_cpu_moe"],
+                       "cache_reuse": s["cache_reuse"], "idle_min": s["idle_min"], "boot": s["boot"], "mlock": s["mlock"]}
+            if engine is not None and cur == "llamacpp":
+                payload["id"] = engine["id"]
+            engine_save(payload)
+        else:
+            strata_apply({"enabled": True, "ctx": s["ctx"], "parallel": s["parallel"], "vision": s["vision"]}, user)
+    with _opt_lock:
+        _opt["t"] = 0.0   # l'écran Optimisation recalcule
+    print("assistant de bascule : %s vers %s pour « %s » (contexte %s, %s requête(s)) par %s" % (
+        model, switch.LABEL[tech], switch.USAGES[need["usage"]]["label"], s.get("ctx"), s.get("parallel"), user), flush=True)
+    return {"ok": True, "tech": tech, "model": model, "bench": s.get("name") or model, "done": opt["steps"], "go": opt["go"]}
 
 
 # ------------------------------------------------------ export Prometheus ---
@@ -7812,6 +7949,8 @@ def webui_set_url(raw):
 
 
 WEBUI_BACKENDS_FILE = os.path.join(ETC, "open-webui-backends.env")
+WEBUI_TASKS_FILE = os.path.join(ETC, "open-webui-tasks.env")   # modèle des tâches de fond d'Open WebUI (TASK_MODEL)
+TASK_MODEL_MAX = 6 * 1024 ** 3                                # au-delà, un modèle n'est plus « petit » : il concurrence le modèle principal
 WEBUI_BACKENDS = ("ollama", "llama", "both")
 
 
@@ -7853,6 +7992,45 @@ def webui_set_backends(mode):
     if mode != "ollama" and not engines_load()[0]:
         raise ValueError("Aucun moteur llama.cpp n'est créé : créez-en un dans Performance > llama.cpp.")
     return webui_write_backends(mode)
+
+
+def webui_task_model():
+    """Modèle auquel Open WebUI confie ses tâches de fond (titres, étiquettes, suggestions de suite), ou '' : le modèle de la conversation."""
+    for line in read_text(WEBUI_TASKS_FILE).splitlines():
+        if line.startswith("TASK_MODEL="):
+            v = line.split("=", 1)[1].strip()
+            return v if MODEL_RE.match(v) else ""
+    return ""
+
+
+def webui_task_candidates():
+    """Petits modèles de conversation installés (moins de 6 Go), du plus léger au plus lourd : ceux qui conviennent aux tâches de fond."""
+    try:
+        tags = ollama_json("GET", "/api/tags", timeout=10)[1].get("models", [])
+    except (OSError, ValueError):
+        return []
+    rows = [{"name": str(t["name"]), "size": int(t.get("size") or 0)} for t in tags if isinstance(t, dict) and t.get("name")
+            and 0 < int(t.get("size") or 0) <= TASK_MODEL_MAX and not str(t["name"]).endswith("-cloud") and not hidden_model(t["name"])
+            and not re.search(r"embed|rerank|bge-|nomic|minilm|e5-", str(t["name"]), re.I)]
+    return sorted(rows, key=lambda r: (r["size"], r["name"]))
+
+
+def webui_set_task_model(name):
+    """Enregistre (ou retire, nom vide) le modèle des tâches de fond ; renvoie True si le fichier a changé."""
+    name = str(name or "").strip()
+    old = webui_task_model()
+    if not name:
+        if os.path.exists(WEBUI_TASKS_FILE):
+            os.remove(WEBUI_TASKS_FILE)
+        return bool(old)
+    if not MODEL_RE.match(name):
+        raise ValueError("nom de modèle invalide")
+    if name not in [c["name"] for c in webui_task_candidates()]:
+        raise ValueError("choisissez un petit modèle installé (moins de 6 Go) : un gros modèle concurrencerait celui des conversations")
+    if name == old:
+        return False
+    atomic_write(WEBUI_TASKS_FILE, "# Tâches de fond d'Open WebUI (console OllamaBuntu) : titres, étiquettes, suggestions de suite\nTASK_MODEL=%s\n" % name, 0o600)
+    return True
 
 
 def webui_backends_sync():
@@ -7927,7 +8105,8 @@ def searx_watchdog():
 def webui_status():
     st = {"docker": bool(shutil.which("docker")), "configured": os.path.exists(WEBUI_ENV), "container": None,
           "running": False, "version": None, "latest": None, "tls_port": WEBUI_TLS_PORT, "admin_email": None,
-          "public_url": webui_public_url(), "backends": webui_backends_mode(), "engines": len(engines_load()[0])}
+          "public_url": webui_public_url(), "backends": webui_backends_mode(), "engines": len(engines_load()[0]),
+          "task_model": webui_task_model(), "task_candidates": webui_task_candidates()}
     for line in read_text(WEBUI_ENV).splitlines():
         if line.startswith("WEBUI_ADMIN_EMAIL="):
             st["admin_email"] = line.split("=", 1)[1]
@@ -8655,7 +8834,7 @@ def librechat_status():
 
 
 # ---------------------------------------------------------------- serveur ---
-ADMIN_GET = {"/api/optimize", "/api/agentguard", "/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
+ADMIN_GET = {"/api/optimize", "/api/switch", "/api/agentguard", "/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
              "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/webui/terminal", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
@@ -8982,6 +9161,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, guard_status())
             if path == "/api/optimize":
                 return self.send_json(200, optimize_view(0 if (query.get("refresh") or [""])[0] == "1" else 15))
+            if path == "/api/switch":
+                try:
+                    return self.send_json(200, switch_view(query))
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
             if path == "/api/perf":
                 return self.send_json(200, perf_view())
             if path == "/api/accel":
@@ -9354,6 +9538,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200, dict(fit_calibrate(str(data.get("model") or "")), ok=True))
             if path == "/api/fit/apply":
                 return self.send_json(200, dict(fit_apply(data), ok=True))
+            if path == "/api/switch/apply":
+                return self.send_json(200, switch_apply(data, user))
             if path == "/api/strata/config":
                 with _strata_lock:
                     prof = strata.profile_clean({"install_cmd": data.get("install_cmd", "")}, strata_profile())
@@ -9486,6 +9672,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200, {"ok": True, "mode": webui_backends_mode()})
                 try:
                     return self.send_json(200, {"ok": True, "mode": webui_backends_mode(), "job": start_job("webui-apply-url")})
+                except (OSError, subprocess.SubprocessError) as e:
+                    return self.send_json(500, {"error": "réglage enregistré, mais impossible d'appliquer : %s" % e})
+            if path == "/api/webui/tasks":
+                try:
+                    changed = webui_set_task_model(data.get("model"))
+                except ValueError as e:
+                    return self.send_json(400, {"error": str(e)})
+                print("tâches de fond d'Open WebUI : %s (par %s)" % (webui_task_model() or "modèle de la conversation", user), flush=True)
+                with _opt_lock:
+                    _opt["t"] = 0.0
+                if not (webui_deployed() and changed):
+                    return self.send_json(200, {"ok": True, "model": webui_task_model()})
+                try:
+                    return self.send_json(200, {"ok": True, "model": webui_task_model(), "job": start_job("webui-apply-url")})
                 except (OSError, subprocess.SubprocessError) as e:
                     return self.send_json(500, {"error": "réglage enregistré, mais impossible d'appliquer : %s" % e})
             if path.startswith("/api/webui/plugins/"):

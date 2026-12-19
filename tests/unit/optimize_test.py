@@ -110,6 +110,13 @@ ok(slack(n_cpu_moe=13) == "done" and slack(n_cpu_moe=14) == "todo" and slack(wan
 A5 = {a["id"]: a for a in O.actions(dict(C2, engines=[dict(ENG[0], status={"state": "failed", "error": "mémoire vidéo insuffisante"})]))}
 ok(A5["llama:err:qwen"]["state"] == "todo" and A5["llama:err:qwen"]["text"] == "mémoire vidéo insuffisante", "moteur en échec : en tête, avec son message")
 
+# ---------------------------------------------------------------- Open WebUI : tâches de fond
+wa = lambda w: next((a for a in O.machine_actions(dict(C, webui=w)) if a["id"] == "webui:tasks"), None)
+ok(wa({"deployed": False}) is None and wa(None) is None, "Open WebUI absent : aucune action sur ses tâches de fond")
+ok(wa({"deployed": True, "task_model": "", "candidates": ["llama3.2:3b"]})["state"] == "todo" and "llama3.2:3b convient" in wa({"deployed": True, "task_model": "", "candidates": ["llama3.2:3b"]})["text"]
+   and wa({"deployed": True, "task_model": "", "candidates": ["llama3.2:3b"]})["go"] == "#webui/engines", "tâches de fond sur le modèle principal : à confier à un petit modèle installé")
+ok(wa({"deployed": True, "task_model": "llama3.2:3b", "candidates": []})["state"] == "done" and wa({"deployed": True, "task_model": "", "candidates": []})["state"] == "option"
+   and wa({"deployed": True, "task_model": "", "candidates": []})["go"] == "#models/add", "déjà confiées : en place ; aucun petit modèle : en option, avec le lien pour en installer un")
 # ---------------------------------------------------------------- Strata viable (32 Go) : installer, activer, en service
 OK_PLAN = {"verdict": "ok", "mode": "resident", "verdict_text": "Recommandé : les experts les plus utilisés restent sur la carte."}
 st = lambda **k: dict(C2, strata=dict({"installed": False, "enabled": False, "plan": OK_PLAN, "health": False, "name": "qwen3.6:35b-a3b"}, **k))
