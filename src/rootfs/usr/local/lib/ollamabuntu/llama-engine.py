@@ -626,10 +626,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = json.loads(raw or b"{}")
             if not isinstance(body, dict):
                 raise ValueError("objet JSON attendu")
-            oa, stream = L.chat_to_openai(body) if kind == "chat" else L.generate_to_openai(body)
+            load_only = L.is_load_request(kind, body)
+            oa, stream = (None, False) if load_only else (L.chat_to_openai(body) if kind == "chat" else L.generate_to_openai(body))
         except ValueError as e:
             return self.reply(400, {"error": str(e)})
         model = ENGINE.cfg()["model"]
+        if load_only:   # chargement ou déchargement sans génération (préchargement du routeur, bouton « décharger »)
+            if L.unload_requested(body):
+                ENGINE.stop("décharge demandée")
+                return self.reply(200, L.load_response(kind, model, unload=True))
+            return self.with_engine(lambda load: self.reply(200, L.load_response(kind, model, load)))
         L.apply_think(oa, ENGINE.cfg().get("think"))
         t0 = time.time()
 
