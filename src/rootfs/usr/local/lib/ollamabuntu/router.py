@@ -835,6 +835,54 @@ def split(addr):
     return host, int(port)
 
 
+SWAP_WAIT = float(os.environ.get("OB_ROUTER_SWAP_WAIT", "90"))   # attente maximale des requêtes en cours d'un moteur llama.cpp avant de lui reprendre la carte
+SWAP_PATHS_EXEMPT = ("/api/embed", "/api/embeddings", "/v1/embeddings")   # petits modèles d'embeddings : ils ne justifient pas d'arrêter un moteur
+_swap_lock = threading.Lock()
+
+
+def _engine_call(port, method, path, timeout=5):
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+        c.request(method, path, body=b"{}" if method == "POST" else None, headers={"Content-Type": "application/json"})
+        r = c.getresponse()
+        raw = r.read()
+        c.close()
+        return r.status, json.loads(raw or b"{}")
+    except (OSError, ValueError, http.client.HTTPException):
+        return 0, {}
+
+
+def yield_card_to_ollama(target, path):
+    """Un seul moteur en fonctionnement à la fois : avant d'envoyer une demande à Ollama (ou à un groupe de GPU), un moteur llama.cpp qui tourne
+    est arrêté, une fois ses requêtes en cours terminées (attente de SWAP_WAIT secondes au plus ; passé ce délai, rien n'est coupé).
+    Sans effet si le réglage « exclusive » d'engines.json est désactivé. Retourne les ports des moteurs arrêtés."""
+    if path in SWAP_PATHS_EXEMPT:
+        return []
+    try:
+        with open(ENGINES_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(d, dict) or d.get("exclusive") is False:
+        return []
+    ports = [int(e["port"]) for e in d.get("engines", []) if isinstance(e, dict) and str(e.get("port", "")).isdigit() and e.get("source") != "strata"]
+    if split(target)[1] in ports:
+        return []
+    stopped = []
+    with _swap_lock:   # un seul changement à la fois : les demandes suivantes constatent que la carte est déjà libre
+        for port in ports:
+            st, s = _engine_call(port, "GET", "/engine/status")
+            if st != 200 or s.get("state") not in ("ready", "starting"):
+                continue
+            t_end = time.time() + SWAP_WAIT
+            while s.get("inflight", 0) > 0 and time.time() < t_end:
+                time.sleep(1)
+                st, s = _engine_call(port, "GET", "/engine/status")
+            if s.get("inflight", 0) == 0 and _engine_call(port, "POST", "/engine/stop", timeout=40)[0] == 200:
+                stopped.append(port)
+    return stopped
+
+
 class Router(http.server.BaseHTTPRequestHandler):
     server_version = "OllamaBuntu-router"
     sys_version = ""
@@ -983,6 +1031,7 @@ class Router(http.server.BaseHTTPRequestHandler):
         try:
             if kind == "local":
                 target = table.get(norm(model), MAIN)
+                yield_card_to_ollama(target, self.path.split("?")[0])
                 conn = http.client.HTTPConnection(*split(target), timeout=STREAM_IDLE)
                 lbody = body
                 if srv and srv.get("use_model") and srv["use_model"] != norm(model):   # modèle différent choisi automatiquement
@@ -1812,6 +1861,8 @@ class Router(http.server.BaseHTTPRequestHandler):
         if body is not None:
             headers["Content-Length"] = str(len(body))
         try:
+            if method == "POST":
+                yield_card_to_ollama(target, self.path.split("?")[0])
             conn = http.client.HTTPConnection(*split(target), timeout=STREAM_IDLE)
             conn.request(method, self.path, body=body, headers=headers)
             stop = clientwatch.watch(self.connection, conn) if method == "POST" else (lambda: None)   # client parti : la génération en cours est interrompue
