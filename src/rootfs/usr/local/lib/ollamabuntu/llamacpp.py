@@ -545,6 +545,31 @@ def chat_to_openai(body):
     return out, stream
 
 
+def is_load_request(kind, body):
+    """Requête de chargement d'Ollama : /api/generate avec un prompt vide, ou /api/chat sans message. Elle ne génère rien, elle charge le modèle
+    (ou le décharge avec keep_alive 0) ; le routeur l'envoie chaque minute pour garder un modèle chaud. llama-server refuserait le message vide."""
+    if not isinstance(body, dict):
+        return False
+    if kind == "chat":
+        return body.get("messages") == []
+    return body.get("prompt") in (None, "") and not body.get("suffix") and not body.get("images")
+
+
+def unload_requested(body):
+    k = body.get("keep_alive")
+    return (isinstance(k, (int, float)) and not isinstance(k, bool) and k == 0) or (isinstance(k, str) and k.strip() in ("0", "0s", "0m"))
+
+
+def load_response(kind, model, load_s=0.0, unload=False, t=None):
+    """Réponse d'Ollama à une requête de chargement (ou de déchargement)."""
+    o = {"model": model, "created_at": iso_now(t)}
+    o["message" if kind == "chat" else "response"] = {"role": "assistant", "content": ""} if kind == "chat" else ""
+    o.update(done=True, done_reason="unload" if unload else "load")
+    if not unload and load_s:
+        o["total_duration"] = o["load_duration"] = int(load_s * 1e9)
+    return o
+
+
 def generate_to_openai(body):
     """/api/generate d'Ollama -> conversation d'un message (le modèle applique son gabarit). Pas de mode brut, de suffixe ni de contexte."""
     for k, label in (("raw", "mode brut"), ("suffix", "suffixe"), ("context", "contexte précédent"), ("template", "gabarit")):

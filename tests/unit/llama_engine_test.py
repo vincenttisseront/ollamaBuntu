@@ -119,6 +119,14 @@ ok(_re.fullmatch(r"[0-9a-f]{64}", tg["digest"]) is not None, "/api/tags : digest
 sh = req("POST", "/api/show", {"model": MODEL}); shd = json.loads(sh[2])
 ok(sh[0] == 200 and shd["model_info"]["llama.context_length"] == 8192 and "completion" in shd["capabilities"], "/api/show : fiche du modèle servie par le moteur (contexte, capacités), sans passer par Ollama")
 
+# --- requête de chargement (préchargement du routeur chaque minute) : acceptée sans générer, sans message vide envoyé à llama-server
+nb = len(starts())
+code, h, raw = req("POST", "/api/generate", {"model": MODEL, "prompt": "", "stream": False, "keep_alive": "10m"})
+r = json.loads(raw)
+ok(code == 200 and r["done"] is True and r["done_reason"] == "load" and r["response"] == "" and len(starts()) == nb, "/api/generate avec un prompt vide : chargement accepté (200, done_reason « load »), pas de 400 ni de redémarrage")
+code, h, raw = req("POST", "/api/chat", {"model": MODEL, "messages": [], "stream": False})
+ok(code == 200 and json.loads(raw)["done_reason"] == "load", "/api/chat sans message : même réponse de chargement")
+
 # --- demande suivante : pas de redémarrage, réponse complète
 code, h, raw = req("POST", "/api/chat", {"model": MODEL, "stream": False, "messages": [{"role": "user", "content": "encore"}]})
 r = json.loads(raw)
