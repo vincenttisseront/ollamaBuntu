@@ -241,7 +241,11 @@ ok(tbl[router.norm(MODEL)] == "127.0.0.1:%d" % PORT and any(i.get("engine") and 
 code, raw = rreq("POST", "/api/chat", {"model": MODEL, "messages": [{"role": "user", "content": "via le routeur"}]})
 o = ndjson(raw)
 ok(code == 200 and [x["message"]["content"] for x in o] == ["Bon", "jour", ""] and o[-1]["done"], "demande au modèle MoE par le routeur : traduite et relayée en flux")
+ok(status()["state"] == "ready", "avant la demande à Ollama : le moteur llama.cpp tourne")
+code, raw = rreq("POST", "/api/embed", {"model": "gemma4:12b", "input": "x"}); ok(status()["state"] == "ready", "une demande d'embeddings à Ollama ne reprend pas la carte au moteur")
 code, raw = rreq("POST", "/api/chat", {"model": "gemma4:12b", "messages": [{"role": "user", "content": "x"}]}); ok(code == 200 and json.loads(raw)["relayed"] == "/api/chat", "un autre modèle va toujours à Ollama")
+ok(wait(lambda: status()["state"] == "stopped"), "un seul moteur à la fois : la demande à Ollama a arrêté le moteur llama.cpp (la carte revient à Ollama)")
+code, raw = rreq("POST", "/api/chat", {"model": MODEL, "messages": [{"role": "user", "content": "retour"}]}); ok(code == 200 and status()["state"] == "ready", "puis une demande au modèle MoE redémarre le moteur à la demande")
 time.sleep(0.5)
 rl = [json.loads(l) for l in open(os.path.join(tmp, "requests.jsonl")) if l.strip()]
 mine = [r for r in rl if r.get("model") == MODEL]
