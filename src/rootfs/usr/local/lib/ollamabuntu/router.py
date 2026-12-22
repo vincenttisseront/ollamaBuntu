@@ -602,6 +602,9 @@ REQ_LOG_MAX = 5 * 1024 * 1024
 _req_lock = threading.Lock()
 
 
+MIN_EVAL_NS = 20_000_000   # en dessous de 20 ms de génération, le débit n'est pas une mesure
+
+
 def request_metrics(tail, elapsed, ttft):
     """Compteurs de fin de réponse : Ollama (eval_count/eval_duration) ou API compatible OpenAI (usage)."""
     text = tail.decode("utf-8", "replace")
@@ -617,7 +620,7 @@ def request_metrics(tail, elapsed, ttft):
         if "eval_count" in d or "prompt_eval_count" in d:
             out, dur = d.get("eval_count"), d.get("eval_duration")
             return {"in_tok": d.get("prompt_eval_count"), "out_tok": out,
-                    "tps": round(out / (dur / 1e9), 1) if out and dur else None,
+                    "tps": round(out / (dur / 1e9), 1) if out and dur and dur >= MIN_EVAL_NS else None,   # durée quasi nulle (moteur sans mesure) : pas de débit plutôt qu'un million de jetons/s
                     "load_ms": round(d.get("load_duration", 0) / 1e6) if d.get("load_duration") else None}
         u = d.get("usage")
         if isinstance(u, dict):

@@ -93,7 +93,7 @@ HW_PRESETS = {
     "rx7800xt-16": {"label": "Radeon RX 7800 XT 16 Go + 16 Go de RAM", "vram_mib": 16368, "ram_mib": 15872, "arch": "gfx1101"},
 }
 
-DEFAULT_PROFILE = {"enabled": False, "model": DEFAULT_MODEL, "name": "", "ctx": 32768, "parallel": 1, "vision": "off", "mtp": True,
+DEFAULT_PROFILE = {"enabled": False, "model": DEFAULT_MODEL, "name": "", "ctx": 32768, "parallel": 1, "vision": "off", "mtp": True, "think": "off",
                    "headroom": HEADROOM_GIB, "ollama_cap": OLLAMA_CAP_GIB, "webui": True, "install_cmd": ""}
 
 
@@ -148,6 +148,10 @@ def profile_clean(data, cur=None):
         out["vision"] = data["vision"]
     if "mtp" in data:
         out["mtp"] = bool(data["mtp"])
+    if "think" in data:
+        if data["think"] not in ("", "off"):
+            raise ValueError("raisonnement : « off » ou « selon le modèle »")
+        out["think"] = data["think"]
     if "webui" in data:
         out["webui"] = bool(data["webui"])
     for k, lo, hi, label in (("headroom", 1.0, 8.0, "marge de mémoire système : 1 à 8 Go"), ("ollama_cap", 1.0, 8.0, "plafond d'Ollama : 1 à 8 Go")):
@@ -300,7 +304,7 @@ def engine_entry(profile, cur=None):
     p = profile_clean({}, profile)
     e = dict(cur or {})
     e.update({"id": ENGINE_ID, "source": "strata", "model": served_name(p), "port": ENGINE_PORT, "backend_port": BACKEND_PORT,
-              "ctx": p["ctx"], "parallel": p["parallel"], "idle_min": 0, "start_timeout": 900, "unload_ollama": True, "boot": True, "think": ""})
+              "ctx": p["ctx"], "parallel": p["parallel"], "idle_min": 0, "start_timeout": 900, "unload_ollama": True, "boot": True, "think": p["think"]})
     return e
 
 
