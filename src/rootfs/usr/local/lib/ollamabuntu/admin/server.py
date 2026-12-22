@@ -4282,7 +4282,8 @@ def guard_snapshot():
     lines = ollama_log_text("ollama.service").splitlines()
     starts = [i for i, l in enumerate(lines) if "discovering available GPUs" in l]
     restricted = bool(load_pools()) or any(k in read_env() or k in read_env_file(MAIN_OVERRIDE) for k in VIS_KEYS)
-    return {"pci": [{"slot": d["slot"], "name": d["name"], "vendor": d["vendor"]} for d in expected],
+    reserved = bool(strata_profile().get("enabled"))   # profil « Strata d'abord » : la carte est réservée à Strata, Ollama tourne sur le processeur
+    return {"strata": reserved, "pci": [{"slot": d["slot"], "name": d["name"], "vendor": d["vendor"]} for d in expected],
             "driver": [g["pci"] for g in live] + [d["slot"] for d in expected if d["vendor"] != "NVIDIA"],
             "ollama": [d["slot"] for d in expected if d.get("ollama")],
             "ollama_active": run(["systemctl", "is-active", "ollama.service"], 5).strip() == "active",
@@ -6887,7 +6888,7 @@ def gpu_info():
         devices.append(dev)
     compute = [{"name": u.get("description") or u.get("name"), "library": u.get("library"), "total": u.get("total"),
                 "pci_id": u.get("pci_id")} for u in used if u.get("library", "").lower() != "cpu"]
-    return {"devices": devices, "compute": compute, "cpu_only": not compute,
+    return {"strata": bool(strata_profile().get("enabled")), "devices": devices, "compute": compute, "cpu_only": not compute,
             "vulkan_installed": vulkan, "rocm_installed": rocm, "nvidia_package": nv_branch,
             "secure_boot": secure_boot, "reboot_required": reboot_required, "discovered": bool(used),
             "service": ollama_service_info("ollama.service")}

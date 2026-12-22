@@ -36,7 +36,8 @@ def gpu_guard(s):
         return {"state": "none", "checks": [], "issues": []}
     driver = {norm_pci(x) for x in s.get("driver") or []}
     seen = {norm_pci(x) for x in s.get("ollama") or []}
-    restricted = bool(s.get("restricted"))
+    reserved = bool(s.get("strata"))   # carte réservée à Strata : Ollama sur le processeur, c'est voulu
+    restricted = bool(s.get("restricted")) or reserved
     active = s.get("ollama_active", True)
     checks, issues = [], []
     healthy = []
@@ -67,7 +68,8 @@ def gpu_guard(s):
         issues.append({"code": "gpu_error_log", "severity": "warning", "pci": NO_PCI, "text": "Ollama signale une erreur GPU : %s" % errs[-1][:160], "fix": "restart-ollama"})
     if restricted and any(c["driver"] and not c["ollama"] for c in checks):
         issues.append({"code": "restricted", "severity": "info", "pci": NO_PCI,
-                       "text": "Visibilité des cartes limitée par un réglage (groupes de GPU ou CUDA_VISIBLE_DEVICES) : c'est voulu si vous l'avez configurée.", "fix": ""})
+                       "text": ("La carte est réservée à Strata (profil « Strata d'abord ») : Ollama tourne sur le processeur, c'est voulu." if reserved else
+                                "Visibilité des cartes limitée par un réglage (groupes de GPU ou CUDA_VISIBLE_DEVICES) : c'est voulu si vous l'avez configurée."), "fix": ""})
     return {"state": _worst(issues), "checks": checks, "issues": issues}
 
 

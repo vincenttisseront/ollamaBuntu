@@ -134,7 +134,9 @@ E = {e["id"]: e for e in D["engines"]}
 ok([e["id"] for e in D["engines"]] == ["ollama", "llamacpp", "strata"] and E["ollama"]["state"] == "En service" and E["ollama"]["kind"] == "ok" and E["ollama"]["stats"]["requests"] == 4, "trois moteurs, Ollama en service avec ses 4 requêtes")
 ok(E["llamacpp"]["state"] == "Non installé" and E["llamacpp"]["stats"]["tps"] == 15.0 and E["strata"]["state"] == "Non viable sur cette machine" and E["strata"]["kind"] == "warn", "llama.cpp non installé, Strata non viable")
 ok(E["ollama"]["todo"] == len([a for a in D["actions"] if a["engine"] == "ollama" and a["state"] == "todo"]) and all(a["engine"] == "strata" for a in E["strata"]["actions"]), "chaque moteur porte ses propres actions")
-ok(D["headline"] == {"model": "gemma4:12b", "engine": "ollama", "requests": 4, "measured": 52, "estimated": 50.0, "pct": 104, "best_engine": "ollama"}, "modèle le plus demandé : 52 jetons/s mesurés pour 50 estimés")
+ok(D["headline"] == {"model": "gemma4:12b", "engine": "ollama", "requests": 4, "measured": 52, "estimated": 50.0, "pct": 104, "stale": False, "best_engine": "ollama"}, "modèle le plus demandé : 52 jetons/s mesurés pour 50 estimés")
+H2 = O.headline([{"name": "granite4.2:8b", "tps": 1.7, "engine": "ollama"}], {"ollama": {"models": [{"name": "granite4.2:8b", "count": 3724, "tps": 50.9}]}})
+ok(H2["stale"] is True and H2["pct"] is None and H2["measured"] == 50.9, "débit mesuré 30 fois au-dessus de l'estimation (mesure d'avant un changement de moteur) : pas de pourcentage trompeur")
 ok(D["hardware"]["class"] == "gpu-m" and D["score"]["score"] == O.score(D["actions"])["score"] and D["t"] == int(NOW) and O.build({}, NOW)["headline"] is None, "document : matériel, score, horodatage ; vide sans erreur")
 E2 = {e["id"]: e for e in O.build(dict(C2, llama={"installed": True, "tag": "b6000"}), NOW)["engines"]}
 ok(E2["llamacpp"]["state"] == "1 moteur(s), 1 chargé(s)" and E2["llamacpp"]["loaded"][0]["size"] == 7 * GIB and E2["llamacpp"]["version"] == "b6000", "llama.cpp installé : un moteur chargé, mémoire résidente")

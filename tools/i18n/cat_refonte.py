@@ -94,6 +94,9 @@ E = {
 # --- tableau de bord
 "Modèle le plus demandé": "Most requested model",
 "Aucune estimation pour ce modèle.": "No estimate for this model.",
+"Débit mesuré avant un changement de configuration : sans comparaison avec l'estimation actuelle.": "Throughput measured before a configuration change: not compared with the current estimate.",
+"Carte réservée à Strata (profil « Strata d'abord »), Ollama sur le processeur.": "Card reserved for Strata (\"Strata first\" profile), Ollama on the processor.",
+"La carte est réservée à Strata (profil « Strata d'abord ») : Ollama tourne sur le processeur, c'est voulu.": "The card is reserved for Strata (\"Strata first\" profile): Ollama runs on the processor, as intended.",
 "Aucune requête sur les dernières 24 heures.": "No request in the last 24 hours.",
 # --- optimize.py : matériel
 "Carte graphique de moins de 10 Go": "Graphics card under 10 GB",
