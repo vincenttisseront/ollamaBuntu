@@ -33,6 +33,17 @@ for _ in range(6): a.append(pick("ob-tiny", fl)); b.append(pick("autre", fl))
 ok(tally(a) == {"local": 3, "s1": 3} and tally(b) == {"local": 3, "s1": 3}, "deux modèles qui alternent (A, B, A, B...) : chacun est réparti 3 et 3 (tour de rôle propre à chaque modèle)")
 reset(); fl = {"local": {"load": 0.0, "loaded": []}, "servers": [srv(1, ["ob-tiny:latest"], online=False)]}
 ok(tally([pick("ob-tiny", fl) for _ in range(4)]) == {"local": 4} and router._inflight.get("local", 0) == 0, "serveur hors ligne : tout reste en local, aucune réservation perdue")
+# --- moteur local (llama.cpp, Strata) : le modèle qu'il sert est un candidat local, comme un modèle d'Ollama
+conf("engines.json", {"engines": [{"id": "strata", "model": "qwen3.6:35b-a3b", "port": 11790, "source": "strata"}, {"id": "moe", "model": "moe:30b", "port": 11600}]})
+reset(); fl = {"local": {"load": 0.0, "loaded": ["qwen3.6:35b-a3b"]}, "servers": [srv(1, ["qwen3.6:35b-a3b"])]}
+t = tally([pick("qwen3.6:35b-a3b", fl) for _ in range(8)]); ok(t == {"local": 4, "s1": 4}, "modèle servi par Strata en local et par un serveur du parc : réparti 4 et 4 (avant : tout partait au serveur distant) : %s" % t)
+reset(); fl = {"local": {"load": 0.0, "loaded": []}, "servers": [srv(1, ["moe:30b"])]}
+ok(sorted(x[0] for x in H.candidates(router.norm("moe:30b"), fl)) == ["local", "remote"], "moteur llama.cpp arrêté : il reste candidat (il démarre à la première demande)")
+reset(); fl = {"local": {"load": 0.0, "loaded": []}, "servers": [srv(1, ["moe:30b"])]}
+ok([x[0] for x in H.candidates(router.norm("inconnu:1b"), fl)] == [], "un modèle que ni Ollama ni un moteur ne servent n'est pas candidat en local")
+conf("engines.json", {"engines": []})
+reset(); fl = {"local": {"load": 0.0, "loaded": []}, "servers": [srv(1, ["moe:30b"])]}
+ok([x[0] for x in H.candidates(router.norm("moe:30b"), fl)] == ["remote"], "moteur retiré : le serveur local n'est plus candidat pour ce modèle")
 reset(); fl = {"local": {"load": 0.0, "loaded": []}, "servers": [srv(1, ["ob-tiny:latest"])]}
 c = H.candidates(router.norm("autre"), fl); ok([x[0] for x in c] == ["local"] and not router._inflight, "modèle absent du serveur distant : local seul, aucune réservation")
 reset(); s1 = srv(1, ["granite:8b"]); s1["model_map"] = {"autre:latest": "granite:8b"}; fl = {"local": {"load": 0.0, "loaded": []}, "servers": [s1]}

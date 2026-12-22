@@ -818,6 +818,11 @@ def routes():
         return _routes["map"], _routes["pools"]
 
 
+def engine_models():
+    """Noms (normalisés) des modèles confiés à un moteur de ce serveur (llama.cpp, Strata) : ils comptent comme des modèles locaux pour la répartition."""
+    return {norm(m) for p in routes()[1] if p.get("engine") for m in p.get("models", [])}
+
+
 def engine_tags():
     """Modèles des moteurs déclarés (llama.cpp, Strata), au format de /api/tags (un moteur arrêté reste proposé : il démarre à la première demande)."""
     _, pools = routes()
@@ -953,7 +958,7 @@ class Router(http.server.BaseHTTPRequestHandler):
         mode = (mode or conf["substitute_mode"]) if flex else "strict"
         flex = mode != "strict"
         want = next((m for m in local_models()["tags"] if norm(m.get("name") or m.get("model")) == model), None)
-        if model in local_models()["names"]:
+        if model in local_models()["names"] or model in engine_models():   # un modèle servi par un moteur local (llama.cpp, Strata) est aussi un candidat
             out.append(("local", model in {norm(x) for x in loc.get("loaded", [])}, float(loc.get("load") or 0), None))
         elif flex and local_models()["tags"]:
             lsub = auto_substitute(local_models()["tags"], model, None, {norm(x) for x in loc.get("loaded", [])})
