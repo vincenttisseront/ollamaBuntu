@@ -322,8 +322,8 @@ function gpuSummary(g) {
   if (g.compute.length) return g.compute.map((c) => el('div', {}, pill(c.library, 'ok'), document.createTextNode(' ' + c.name + ' - ' + c.total)));
   const todo = g.devices.some((d) => d.actions.length);
   return [el('div', { class: 'big', text: 'Processeur' }),
-    el('div', { class: 'muted small', text: g.devices.filter((d) => d.kind === 'gpu').length ? 'GPU détecté mais non utilisé par Ollama.' : 'Aucun GPU de calcul détecté.' }),
-    todo ? el('p', {}, el('a', { href: '#gpu', text: 'Action possible dans l\'onglet GPU' })) : null];
+    el('div', { class: 'muted small', text: g.strata ? 'Carte réservée à Strata (profil « Strata d\'abord »), Ollama sur le processeur.' : g.devices.filter((d) => d.kind === 'gpu').length ? 'GPU détecté mais non utilisé par Ollama.' : 'Aucun GPU de calcul détecté.' }),
+    todo && !g.strata ? el('p', {}, el('a', { href: '#gpu', text: 'Action possible dans l\'onglet GPU' })) : null];
 }
 /* Charge GPU : historique côté navigateur (60 mesures = 5 min à 5 s) et courbe SVG. */
 const gpuHist = {};
@@ -4774,7 +4774,7 @@ function renderDashOpt(d) {
     el('div', { class: 'card dash-tile' }, el('h2', { text: 'Modèle le plus demandé' }),
       ...(hd ? [el('div', { class: 'mono no-i18n', text: hd.model }),
         el('div', { class: 'tile-v' }, el('strong', { class: 'num', text: TPS(hd.measured) }), hd.measured != null ? el('span', { class: 'muted small', text: ' jetons/s' }) : null),
-        el('p', { class: 'small muted', text: hd.pct != null ? hd.pct + ' % du débit estimé pour cette machine (' + TPS(hd.estimated) + ' jetons/s)' : 'Aucune estimation pour ce modèle.' }),
+        el('p', { class: 'small muted', text: hd.pct != null ? hd.pct + ' % du débit estimé pour cette machine (' + TPS(hd.estimated) + ' jetons/s)' : hd.stale ? 'Débit mesuré avant un changement de configuration : sans comparaison avec l\'estimation actuelle.' : 'Aucune estimation pour ce modèle.' }),
         el('p', { class: 'small muted', text: hd.requests + ' requête(s) en 24 h, servies par ' + (ENGINE_NAME[hd.engine] || hd.engine) })]
         : [el('p', { class: 'muted small', text: 'Aucune requête sur les dernières 24 heures.' })])),
     el('div', { class: 'card dash-tile' }, el('h2', { text: 'Moteurs' }),

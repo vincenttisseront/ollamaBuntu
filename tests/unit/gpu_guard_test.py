@@ -24,6 +24,8 @@ amd = {"slot": "0000:03:00.0", "name": "Radeon", "vendor": "AMD"}
 ok(hw.gpu_guard(dict(base, pci=[amd], driver=[], ollama=[]))["issues"][0]["fix"] == "reboot", "pilote AMD absent : redémarrage, pas de rechargement")
 r = hw.gpu_guard(dict(base, ollama=[]))
 ok(codes(r) == ["ollama_blind"] and r["issues"][0]["fix"] == "restart-ollama", "carte saine mais invisible pour Ollama")
+r = hw.gpu_guard(dict(base, ollama=[], strata=True))
+ok(codes(r) == ["restricted"] and r["issues"][0]["severity"] == "info" and "Strata" in r["issues"][0]["text"] and r["state"] != "critical", "profil « Strata d'abord » : la carte hors de portée d'Ollama est voulue, pas d'alerte critique")
 ok(hw.gpu_guard(dict(base, ollama=[], restricted=True))["issues"][0]["code"] == "restricted" and hw.gpu_guard(dict(base, ollama=[], restricted=True))["state"] == "info", "visibilité volontairement limitée : information, pas une panne")
 ok(hw.gpu_guard(dict(base, ollama=[], ollama_active=False))["issues"] == [], "Ollama arrêté : l'alerte « service » s'en charge, pas la garde GPU")
 cpu_only = [{"name": "gemma3:12b", "size": 9 << 30, "size_vram": 0}]

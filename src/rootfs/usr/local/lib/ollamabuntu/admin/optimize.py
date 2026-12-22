@@ -465,8 +465,10 @@ def headline(rts, stats):
     r = next((x for x in rts if x["name"] == top["name"] or x["name"].split(":")[0] == top["name"]), None)
     est = r.get("tps") if r else None
     got = top.get("tps")
+    pct = int(round(100.0 * got / est)) if est and got else None
+    stale = pct is not None and pct > 300   # débit mesuré bien au-dessus de l'estimation : la mesure date d'une autre configuration (carte réservée à un autre moteur depuis)
     return {"model": top["name"], "engine": top["engine"], "requests": top["count"], "measured": got, "estimated": est,
-            "pct": int(round(100.0 * got / est)) if est and got else None, "best_engine": r.get("engine") if r else None}
+            "pct": None if stale else pct, "stale": stale, "best_engine": r.get("engine") if r else None}
 
 
 def build(c, now, norm=lambda m: m):
