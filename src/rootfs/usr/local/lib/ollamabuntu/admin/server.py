@@ -3418,6 +3418,13 @@ def fleet_summary():
         tags = ollama_json("GET", "/api/tags", timeout=5)[1].get("models", [])
     except (OSError, ValueError):
         tags = []
+    have = {short_name(m.get("name") or m.get("model") or "") for m in tags}
+    for e in engines_load()[0]:   # modèles confiés à un moteur (llama.cpp, Strata) : le maître doit les voir pour répartir vers ce serveur
+        name = str(e.get("model") or "")
+        if name and short_name(name) not in have:
+            have.add(short_name(name))
+            tags.append({"name": name, "model": name, "size": 0, "digest": hashlib.sha256(name.encode()).hexdigest(),
+                         "modified_at": "1970-01-01T00:00:00Z", "details": {"format": "gguf", "family": "strata" if e.get("source") == "strata" else "llama.cpp"}})
     fw, au = firewall_status(), autoupdates_status()
     nics, have_eth = power_nics()
     return dict(s, firewall_active=fw["active"], autoupdates=au["enabled"], node=member_node(), nics=nics, power_allow=power_member_allow(), power_tools={"ethtool": have_eth},
