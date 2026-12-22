@@ -55,6 +55,8 @@ ok(S.plan(16368, 8192, {})["verdict"] == "bad", "16 Go de mémoire vidéo mais 8
 ok(S.profile_clean({"ctx": "65536", "parallel": "2", "headroom": "2,5"})["headroom"] == 2.5, "réglages : nombres saisis acceptés (virgule décimale)")
 for bad in ({"ctx": 12345}, {"parallel": 9}, {"vision": "gpu"}, {"model": "inconnu"}, {"name": "a b"}, {"headroom": 0.5}, {"ollama_cap": 20}):
     ok(refuses(S.profile_clean, bad), "réglage refusé : %r" % bad)
+ok(S.profile_clean({})["think"] == "off" and S.engine_entry({})["think"] == "off", "raisonnement désactivé par défaut : les remplaçants de modèles sans raisonnement restent courts")
+ok(S.engine_entry({"think": ""})["think"] == "" and refuses(S.profile_clean, {"think": "on"}), "raisonnement : « selon le modèle » accepté, autre valeur refusée")
 ok(S.served_name(S.profile_clean({"name": "qwen3:default"})) == "qwen3:default", "nom présenté aux applications personnalisable")
 
 # ------------------------------------------------------------------ arguments du service et fichiers écrits

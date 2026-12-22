@@ -2834,7 +2834,7 @@ function renderStrataPlan(p, forLabel) {
 }
 function strataForm() {
   const f = $('#strata-profile-form').elements;
-  return { model: f.model.value, ctx: Number(f.ctx.value), parallel: Number(f.parallel.value), vision: f.vision.value, mtp: f.mtp.checked,
+  return { model: f.model.value, ctx: Number(f.ctx.value), parallel: Number(f.parallel.value), vision: f.vision.value, think: f.think.value, mtp: f.mtp.checked,
     headroom: f.headroom.value, ollama_cap: f.ollama_cap.value, name: f.name.value.trim(), webui: f.webui.checked };
 }
 async function strataReplan() {
@@ -2868,6 +2868,7 @@ async function loadStrata() {
     if (prof.ctx) f.ctx.value = String(prof.ctx);
     if (prof.parallel) f.parallel.value = String(prof.parallel);
     if (prof.vision) f.vision.value = prof.vision;
+    f.think.value = prof.think === '' ? '' : 'off';
     f.mtp.checked = prof.mtp !== false; f.webui.checked = prof.webui !== false;
     f.headroom.value = prof.headroom ?? 3; f.ollama_cap.value = prof.ollama_cap ?? 2; f.name.value = prof.name || '';
     if (!hw.vram_mib && !$('#strata-for').value) $('#strata-for').value = 'rx7800xt-16';
