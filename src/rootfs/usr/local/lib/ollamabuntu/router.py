@@ -821,6 +821,72 @@ def routes():
         return _routes["map"], _routes["pools"]
 
 
+CHARS_PER_TOKEN = 3      # estimation prudente (texte français ou anglais)
+DEFAULT_OUTPUT = 1024    # place réservée à la réponse quand la requête ne la borne pas
+NEED_PATHS = ("/api/generate", "/api/chat", "/v1/chat/completions", "/v1/completions")
+
+
+def context_need(path, body):
+    """Taille de contexte (jetons, estimation) qu'une demande de texte réclame : texte envoyé plus réponse. 0 si on ne peut pas l'estimer."""
+    if path not in NEED_PATHS or not body:
+        return 0
+    try:
+        d = json.loads(body)
+    except ValueError:
+        return 0
+    if not isinstance(d, dict):
+        return 0
+
+    def chars(v):   # les images ne comptent pas
+        if isinstance(v, str):
+            return len(v)
+        if isinstance(v, list):
+            return sum(chars(x) for x in v)
+        if isinstance(v, dict):
+            return sum(chars(x) for k, x in v.items() if k not in ("images", "image_url", "role", "type"))
+        return 0
+
+    text = sum(chars(d.get(k)) for k in ("prompt", "system", "suffix", "messages", "tools"))
+    if not text:
+        return 0
+    opts = d.get("options") if isinstance(d.get("options"), dict) else {}
+    out = next((v for v in (opts.get("num_predict"), d.get("max_completion_tokens"), d.get("max_tokens")) if isinstance(v, int) and v > 0), DEFAULT_OUTPUT)
+    return text // CHARS_PER_TOKEN + out
+
+
+def local_context(model):
+    """Contexte connu de ce modèle sur ce serveur : celui du moteur qui le sert, sinon celui réglé dans la console ; None si inconnu."""
+    try:
+        with open(ENGINES_FILE, encoding="utf-8") as f:
+            for e in json.load(f).get("engines", []):
+                if norm(str(e.get("model") or "")) == model and int(e.get("ctx") or 0) > 0:
+                    return int(e["ctx"])
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    return model_context().get(model)
+
+
+def candidate_context(c, model):
+    """Contexte du modèle que ce candidat utiliserait ; None s'il ne l'a pas déclaré."""
+    use = (c[3] or {}).get("use_model") or model
+    if c[0] == "local":
+        return local_context(use)
+    for m in c[3].get("models", []):
+        if norm(m.get("name") or m.get("model")) == use:
+            v = (m.get("details") or {}).get("context_length")
+            return v if isinstance(v, int) and v > 0 else None
+    return None
+
+
+def fitting_context(out, model, need):
+    """Écarte les serveurs dont le contexte est trop petit pour la demande. Si aucun ne suffit, garde ceux qui ont le plus grand."""
+    if not need or not out:
+        return out
+    sizes = [candidate_context(c, model) for c in out]
+    fit = [c for c, n in zip(out, sizes) if n is None or n >= need]
+    return fit or [c for c, n in zip(out, sizes) if n == max(sizes)]
+
+
 def engine_models():
     """Noms (normalisés) des modèles confiés à un moteur de ce serveur (llama.cpp, Strata) : ils comptent comme des modèles locaux pour la répartition."""
     return {norm(m) for p in routes()[1] if p.get("engine") for m in p.get("models", [])}
@@ -950,7 +1016,7 @@ class Router(http.server.BaseHTTPRequestHandler):
             self.wfile.write(raw)
 
     @staticmethod
-    def candidates(model, fl, kid=None, session=None, flex=False, mode=None, ticket=None):
+    def candidates(model, fl, kid=None, session=None, flex=False, mode=None, ticket=None, need=0):
         """Serveurs capables de répondre, du meilleur au moins bon : celui qui finira la requête le plus tôt (durée mesurée de ce modèle sur ce
         serveur, requêtes déjà en cours, modèle à charger). Une conversation (session) retourne au serveur qui l'a déjà traitée tant qu'il n'est
         pas nettement plus occupé que les autres. mode : remplacement de modèle (strict, overflow : seulement si les serveurs qui ont le modèle
@@ -973,6 +1039,7 @@ class Router(http.server.BaseHTTPRequestHandler):
             use = remote_use(s, model, flex, want)
             if use:
                 out.append(("remote", use in {norm(x) for x in s.get("loaded", [])}, float(s.get("load") or 0), dict(s, use_model=use)))
+        out = fitting_context(out, model, need)
         t_now = time.time()
         sound = [c for c in out if c[0] == "local" or not _health.tripped(c[3]["id"], t_now)]
         out = sound or out   # un serveur qui vient d'échouer plusieurs fois est écarté un moment, sauf s'il n'y a pas d'autre choix
@@ -1824,7 +1891,7 @@ class Router(http.server.BaseHTTPRequestHandler):
                     while True:   # file centrale : si tous les serveurs à places limitées sont pleins, la requête attend ici, pas dans la file d'Ollama
                         cands = self.candidates(norm(model), fleet(), getattr(self, "_kid", None), skey,
                                                 flex=not uses_vision(body),   # un modèle choisi automatiquement n'est pas sûr de lire les images
-                                                mode=key_substitution(key), ticket=tk)
+                                                mode=key_substitution(key), ticket=tk, need=context_need(path, body))
                         if cands is not balancing.WAIT:
                             break
                         if time.time() - waited >= QUEUE_WAIT:
