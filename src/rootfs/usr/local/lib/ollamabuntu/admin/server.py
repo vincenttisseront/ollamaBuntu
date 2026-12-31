@@ -3425,6 +3425,12 @@ def fleet_summary():
             have.add(short_name(name))
             tags.append({"name": name, "model": name, "size": 0, "digest": hashlib.sha256(name.encode()).hexdigest(),
                          "modified_at": "1970-01-01T00:00:00Z", "details": {"format": "gguf", "family": "strata" if e.get("source") == "strata" else "llama.cpp"}})
+    known = {short_name(k): v for k, v in (load_json_file(CONTEXT_FILE, {}).get("models") or {}).items()}
+    known.update({short_name(str(e.get("model") or "")): e.get("ctx") for e in engines_load()[0]})   # le moteur fait foi pour son modèle
+    for i, m in enumerate(tags):   # contexte déclaré au maître : il n'envoie pas à ce serveur une demande trop longue
+        ctx = known.get(short_name(m.get("name") or m.get("model") or ""))
+        if isinstance(ctx, int) and ctx > 0:
+            tags[i] = dict(m, details=dict(m.get("details") or {}, context_length=ctx))
     fw, au = firewall_status(), autoupdates_status()
     nics, have_eth = power_nics()
     return dict(s, firewall_active=fw["active"], autoupdates=au["enabled"], node=member_node(), nics=nics, power_allow=power_member_allow(), power_tools={"ethtool": have_eth},

@@ -28,6 +28,9 @@ names = [m["name"] for m in mt]
 ok("qwen3.6:35b-a3b" in names and any("Qwen3-30B" in x for x in names), "les modèles des moteurs (Strata, llama.cpp) sont déclarés au maître")
 ok(names.count("granite4.2:8b") == 1, "un modèle déjà listé par Ollama n'est pas doublé")
 ok(next(m for m in mt if m["name"] == "qwen3.6:35b-a3b")["details"]["family"] == "strata", "famille Strata indiquée")
+engines[0]["ctx"] = 8192
+d = next(m for m in server.fleet_summary()["model_tags"] if m["name"] == "qwen3.6:35b-a3b")["details"]
+ok(d.get("context_length") == 8192, "le contexte du moteur est déclaré au maître")
 engines.clear()
 ok([m["name"] for m in server.fleet_summary()["model_tags"]] == ["granite4.2:8b"], "sans moteur : seulement les modèles d'Ollama")
 print("\n%d vérifications réussies" % n)
