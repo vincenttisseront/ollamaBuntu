@@ -177,6 +177,7 @@ ok(code == 200 and len(starts()) == 2 and status()["pid"] != pid, "la demande su
 
 # --- arrêt demandé / arrêt après inactivité
 pid = status()["pid"]
+v = json.loads(req("GET", "/engine/live")[2]); ok(v["live"] == [] and v["recent"] and v["recent"][0]["tokens"] >= 0 and "salut" not in json.dumps(v["recent"]), "vue en direct : demandes terminées, sans leur texte")
 code, _, raw = req("POST", "/engine/stop"); ok(code == 200 and json.loads(raw)["stopped"] is True and not alive(pid) and status()["state"] == "stopped", "arrêt demandé : processus terminé")
 ok(json.loads(req("POST", "/engine/stop")[2])["stopped"] is False, "arrêt d'un moteur déjà arrêté : sans effet")
 write_cfg(idle_min=1)   # 1 « minute » = 0,5 s dans l'essai

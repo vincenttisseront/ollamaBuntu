@@ -849,6 +849,35 @@ def engine_logs(eid):
     return {"text": run(["journalctl", "--no-pager", "-o", "short-iso", "-n", "200", "-u", engine_unit(eid)], timeout=15)}
 
 
+def engine_live():
+    """Vue en direct : les moteurs qui tournent (demandes en cours, débit, journal). Sans moteur actif, les modèles chargés par Ollama."""
+    def journal(unit):
+        return (run(["journalctl", "--no-pager", "-o", "cat", "-n", "40", "-u", unit], timeout=10) or "").splitlines()[-40:]
+    out = []
+    for e in engines_load()[0]:
+        try:
+            st, d = ollama_json("GET", "/engine/live", timeout=5, addr="127.0.0.1:%d" % int(e["port"]))
+        except (OSError, ValueError):
+            continue   # service arrêté : rien à montrer
+        if st != 200:
+            d = dict(engine_status(e), outdated=True)   # démon resté sur l'ancien code : il faut le redémarrer
+        if d.get("state") in ("stopped", None) and not d.get("live"):
+            continue
+        strata = e.get("source") == "strata"
+        out.append({"id": e.get("id"), "model": e.get("model"), "kind": "Strata" if strata else "llama.cpp", "ctx": e.get("ctx"),
+                    **{k: d.get(k) for k in ("state", "uptime", "requests", "failures", "error", "inflight", "outdated")},
+                    "live": d.get("live") or [], "recent": d.get("recent") or [], "slots": d.get("slots") or [],
+                    "log": journal("ollamabuntu-strata.service" if strata else engine_unit(e["id"]))})
+    ollama = None
+    if not out:
+        try:
+            models = ollama_json("GET", "/api/ps", timeout=5)[1].get("models", [])
+        except (OSError, ValueError):
+            models = []
+        ollama = {"models": [{"name": m.get("name"), "size_vram": m.get("size_vram")} for m in models], "log": journal("ollama.service")}
+    return {"engines": out, "ollama": ollama}
+
+
 def llama_view():
     engines, exclusive = engines_load()
     hw_ = fit_hw()
@@ -8849,7 +8878,7 @@ def librechat_status():
 
 # ---------------------------------------------------------------- serveur ---
 ADMIN_GET = {"/api/optimize", "/api/switch", "/api/agentguard", "/api/librechat", "/api/librechat/assistants", "/api/librechat/sso", "/api/accel", "/api/status", "/api/gpu", "/api/logs", "/api/logs/live", "/api/metrics", "/api/requests", "/api/requests/settings", "/api/fleet/balance", "/api/jobs", "/api/users", "/api/ollama-env",
-             "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/webui/terminal", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
+             "/api/updates", "/api/models/insights", "/api/webui", "/api/webui/sso", "/api/webui/terminal", "/api/update/online", "/api/hf/search", "/api/hf/files", "/api/alerts", "/api/tuning", "/api/limits", "/api/queue", "/api/redirects", "/api/fit", "/api/fit/hf", "/api/llama", "/api/llama/logs", "/api/engine-live", "/api/settings/schema", "/api/strata", "/api/webui/plugins", "/api/webui/plugins/valves", "/api/power", "/api/costs", "/api/costs/export", "/api/privacy", "/api/rag", "/api/sso/config", "/api/fleet/rules", "/api/update/backups", "/api/usage", "/api/requests/export", "/api/prom", "/api/gpu/guard", "/api/hw", "/api/perf", "/api/audit", "/api/audit/export", "/api/report", "/api/models/disk", "/api/lab", "/api/mu", "/api/mu/check"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -9073,6 +9102,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200, fit_hf((query.get("repo") or [""])[0]))
                 except ValueError as e:
                     return self.send_json(400, {"error": str(e)})
+            if path == "/api/engine-live":
+                return self.send_json(200, engine_live())
             if path == "/api/llama":
                 return self.send_json(200, llama_view())
             if path == "/api/strata":
