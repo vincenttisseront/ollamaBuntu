@@ -467,9 +467,9 @@ class Engine:
 
     @staticmethod
     def _live_view(rec, now):
-        gen = now - rec["first"] if rec["first"] else 0
+        gen = max(now - rec["first"], 0.5) if rec["first"] else None
         return {"n": rec["n"], "phase": rec["phase"], "started": int(rec["t0"]), "seconds": round(now - rec["t0"], 1), "bytes": rec["bytes"],
-                "tokens": rec["tokens"], "thinking": rec["thinking"], "tps": round(rec["tokens"] / gen, 1) if gen >= 0.5 else None}
+                "tokens": rec["tokens"], "thinking": rec["thinking"], "tps": round(rec["tokens"] / gen, 1) if gen else None}
 
     def slot_view(self):
         """Avancement vu par llama-server (/slots) : seul moyen de suivre une réponse demandée sans flux. Strata ne l'offre pas."""
