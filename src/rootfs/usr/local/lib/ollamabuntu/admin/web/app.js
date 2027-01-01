@@ -254,8 +254,8 @@ function route() {
   const tab = currentTab(v);
   clearInterval(logsLive.timer); logsLive.timer = null; $('#log-live').setAttribute('aria-pressed', 'false');
   $('#job-card').classList.toggle('hidden', !(['gpu', 'system', 'webui', 'strata', 'llamacpp'].includes(v) && jobs.current));
-  clearInterval(state.timer); state.timer = null;
-  if (v === 'dashboard') { loadDashboard(); loadPerf(); if (isAdmin()) loadOptimize(false, 60000); state.timer = setInterval(() => { loadDashboard(); loadPerf(); if (isAdmin()) loadOptimize(false, 60000); }, 10000); }
+  clearInterval(state.timer); state.timer = null; clearInterval(state.live); state.live = null;
+  if (v === 'dashboard') { if (isAdmin()) { if (tab === 'live') void loadLive(); state.live = setInterval(() => { if (currentTab('dashboard') === 'live' && !document.hidden) void loadLive(); }, 2000); } loadDashboard(); loadPerf(); if (isAdmin()) loadOptimize(false, 60000); state.timer = setInterval(() => { loadDashboard(); loadPerf(); if (isAdmin()) loadOptimize(false, 60000); }, 10000); }
   if (v === 'assistant') void loadWizard();
   if (v === 'optimize') { void loadOptimize(); if (tab === 'fit' || tab === 'calib') void loadFit(); }
   if (v === 'ollama') { void loadOptimize(); void loadContext(); void loadTuning(); void loadPerformance(); void loadAccel(); if (tab === 'placement') void loadPlacement(); if (tab === 'advanced') void loadEnv(); }
@@ -3390,7 +3390,38 @@ function renderMuHistory(d) {
     el('tbody', {}, ...d.history.map((h) => { const s = MU_STATUS[h.status] || [h.status, '']; return el('tr', {}, el('td', { class: 'small', text: fmtDate(h.t) }), el('td', { class: 'name', text: h.model }), el('td', {}, pill(s[0], s[1])),
       el('td', { class: 'small', text: h.detail + (h.tps_before && h.tps_after ? ' (débit ' + DEC(h.tps_before) + ' → ' + DEC(h.tps_after) + ' jetons/s)' : '') }), el('td', { class: 'small', text: h.who + ' (' + h.reason + ')' })); })))) : el('p', { class: 'muted small', text: 'Aucune mise à jour enregistrée.' }));
 }
-const TAB_ORDER = { dashboard: ['overview', 'charts', 'requests'], optimize: ['plan', 'routes', 'fit', 'calib'],
+/* Vue en direct du moteur qui tourne (compteurs et journal, jamais le texte des demandes). */
+const LIVE_PHASE = { queued: 'en attente d\'une place', loading: 'chargement du modèle', reading: 'lecture de la demande', thinking: 'réflexion', writing: 'rédaction de la réponse' };
+let liveBusy = false;
+async function loadLive() {
+  if (liveBusy) return;
+  liveBusy = true;
+  try {
+    const d = await api('/api/engine-live'), open = $$('#live-body details').map((x) => x.open);
+    const table = (heads, rows) => el('div', { class: 'table-wrap' }, el('table', { class: 'dense' }, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { text: h })))),
+      el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map((c) => el('td', { text: c })))))));
+    const req = (r, phase) => [phase, r.seconds + ' s', Math.round(r.bytes / 1024) + ' Ko', String(r.tokens || '-'), r.thinking ? String(r.thinking) : '-', r.tps ? String(r.tps) : '-'];
+    const heads = (first) => [first, 'Durée', 'Demande', 'Jetons écrits', 'dont réflexion', 't/s'];
+    const log = (lines) => el('details', {}, el('summary', { text: 'Journal du moteur' }), el('pre', { class: 'log', text: lines.join('\n') || 'vide' }));
+    const blocks = d.engines.map((e) => el('div', {},
+      el('h3', { text: e.kind + ' : ' + e.model }),
+      el('p', { class: 'muted small', text: 'État : ' + (e.state === 'ready' ? 'prêt' : e.state === 'starting' ? 'démarrage' : e.state) + ' · contexte ' + e.ctx + ' · ' + e.requests + ' demandes depuis le lancement du service' }),
+      e.error ? el('p', { class: 'error small', text: e.error }) : null,
+      e.outdated ? el('p', { class: 'error small', text: 'Redémarrez ce moteur pour activer la vue en direct (il tourne encore avec l\'ancien programme).' }) : null,
+      e.live.length ? table(heads('En cours'), e.live.map((r) => req(r, LIVE_PHASE[r.phase] || r.phase))) : el('p', { class: 'muted', text: 'Aucune demande en cours.' }),
+      e.slots.length ? el('p', { class: 'small', text: e.slots.map((s) => 'Place ' + s.id + ' : ' + (s.decoded ?? '?') + ' jetons produits').join(' · ') }) : null,
+      e.recent.length ? table(heads('Terminées'), e.recent.map((r) => req(r, new Date(r.started * 1000).toLocaleTimeString()))) : null,
+      log(e.log)));
+    if (d.ollama) blocks.push(el('div', {}, el('h3', { text: 'Ollama' }),
+      el('p', { text: d.ollama.models.length ? 'Modèles chargés : ' + d.ollama.models.map((m) => m.name).join(', ') : 'Aucun moteur ne tourne et aucun modèle n\'est chargé.' }), log(d.ollama.log)));
+    $('#live-body').replaceChildren(...blocks);
+    $$('#live-body details').forEach((x, i) => { x.open = !!open[i]; });
+  } catch (e) { $('#live-body').replaceChildren(el('p', { class: 'error', text: e.message })); }
+  finally { liveBusy = false; }
+}
+window.addEventListener('hashchange', () => { if (location.hash === '#dashboard/live') void loadLive(); });
+
+const TAB_ORDER = { dashboard: ['overview', 'live', 'charts', 'requests'], optimize: ['plan', 'routes', 'fit', 'calib'],
   webui: ['overview', 'plugins', 'terminal', 'engines', 'access'],
   ollama: ['overview', 'context', 'profiles', 'warmup', 'parallel', 'kv', 'predict', 'placement', 'advanced'], llamacpp: ['overview', 'engine', 'program', 'gguf'], strata: ['overview', 'profile', 'setup'],
   gpu: ['cards', 'availability', 'health'], perf: ['bench', 'autobench', 'guard', 'tune', 'cache', 'aclog'],

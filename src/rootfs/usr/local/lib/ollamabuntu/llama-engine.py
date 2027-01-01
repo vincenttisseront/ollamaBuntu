@@ -152,8 +152,12 @@ class External:
         return 0
 
 
+TOKEN_RE = re.compile(rb'"(reasoning_content|content|arguments)"\s*:\s*"[^"]')   # un fragment non vide du flux compatible OpenAI ≈ un jeton
+
+
 class Engine:
     def __init__(self, eid):
+        self.live, self.recent, self._live_seq = {}, collections.deque(maxlen=8), 0   # vue en direct : compteurs seulement, jamais le texte
         self.id = eid
         self.cond = threading.Condition()
         self.state = "stopped"      # stopped | starting | ready | stopping | error
@@ -441,6 +445,57 @@ class Engine:
                     "start_seconds": round(self.start_s, 1), "spec": {"drafted": self.spec_drafted, "accepted": self.spec_accepted}, "rss": L.rss_of(self.proc.pid) if running else None, "gguf": self.gguf, "binary": self.binary, "args": self.args[1:] if self.args else [], "warnings": self.warnings,
                     "caps": self.caps, "tail": list(self.tail)[-25:]}
 
+    def live_new(self, raw):
+        with self.cond:
+            self._live_seq += 1
+            self.live[self._live_seq] = {"n": self._live_seq, "t0": time.time(), "first": None, "phase": "queued", "bytes": len(raw), "tokens": 0, "thinking": 0}
+            return self.live[self._live_seq]
+
+    def live_feed(self, rec, chunk):
+        found = TOKEN_RE.findall(chunk)
+        if found:
+            with self.cond:
+                rec["first"] = rec["first"] or time.time()
+                rec["tokens"] += len(found)
+                rec["thinking"] += found.count(b"reasoning_content")
+                rec["phase"] = "thinking" if found[-1] == b"reasoning_content" else "writing"
+
+    def live_end(self, rec):
+        with self.cond:
+            if self.live.pop(rec["n"], None) is not None:
+                self.recent.appendleft(self._live_view(rec, time.time()))
+
+    @staticmethod
+    def _live_view(rec, now):
+        gen = max(now - rec["first"], 0.5) if rec["first"] else None
+        return {"n": rec["n"], "phase": rec["phase"], "started": int(rec["t0"]), "seconds": round(now - rec["t0"], 1), "bytes": rec["bytes"],
+                "tokens": rec["tokens"], "thinking": rec["thinking"], "tps": round(rec["tokens"] / gen, 1) if gen else None}
+
+    def slot_view(self):
+        """Avancement vu par llama-server (/slots) : seul moyen de suivre une réponse demandée sans flux. Strata ne l'offre pas."""
+        try:
+            cfg = self.cfg()
+            if self.state != "ready" or cfg.get("source") == "strata":
+                return []
+            st, d = http_json("127.0.0.1:%d" % cfg["backend_port"], "GET", "/slots", timeout=2)
+        except (EngineError, OSError):
+            return []
+        out = []
+        for s in d if st == 200 and isinstance(d, list) else []:
+            if not isinstance(s, dict) or not s.get("is_processing"):
+                continue
+            nt = s.get("next_token")
+            nt = nt[0] if isinstance(nt, list) and nt else nt
+            out.append({"id": s.get("id"), "decoded": (nt or {}).get("n_decoded", s.get("n_decoded")), "ctx": s.get("n_ctx")})
+        return out
+
+    def live_status(self):
+        now = time.time()
+        with self.cond:
+            live = [self._live_view(r, now) for r in self.live.values()]
+            recent = list(self.recent)
+        return dict(self.status(), live=live, recent=recent, slots=self.slot_view())
+
     def enter(self):
         with self.cond:
             self.inflight += 1
@@ -518,6 +573,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/engine/status":
             return self.reply(200, ENGINE.status())
+        if path == "/engine/live":
+            return self.reply(200, ENGINE.live_status())
         if path == "/api/version":
             return self.reply(200, {"version": "%s (moteur OllamaBuntu)" % family(ENGINE.cfg())})
         if path == "/api/ps":
@@ -601,7 +658,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def backend(self):
         return http.client.HTTPConnection("127.0.0.1", ENGINE.cfg()["backend_port"], timeout=3600)
 
-    def with_engine(self, fn):
+    def with_engine(self, fn, rec=None):
         """Prend une place, attend llama-server, exécute fn(load_seconds). Réponse 503 explicite si le moteur ne démarre pas."""
         try:
             par = ENGINE.cfg()["parallel"]
@@ -612,11 +669,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         got = sem.acquire(timeout=3600)
         try:
             try:
+                if rec:
+                    rec["phase"] = "loading"
                 load = ENGINE.ensure_ready()
+                if rec:
+                    rec["phase"] = "reading"
             except EngineError as e:
                 return self.reply(503, {"error": str(e)})
             return fn(load)
         finally:
+            if rec:
+                ENGINE.live_end(rec)
             if got:
                 sem.release()
             ENGINE.leave()
@@ -662,6 +725,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     line = r.readline()
                     if not line:
                         break
+                    ENGINE.live_feed(rec, line)
                     for out in tr.feed(line):
                         self.wfile.write(out)
                         self.wfile.flush()
@@ -683,7 +747,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     pass
             finally:
                 conn.close()
-        self.with_engine(go)
+        rec = ENGINE.live_new(raw)
+        self.with_engine(go, rec)
 
     def backend_error(self, r):
         raw = r.read()
@@ -728,6 +793,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     chunk = r.read1(65536) if hasattr(r, "read1") else r.read(65536)
                     if not chunk:
                         break
+                    if "event-stream" in (r.getheader("Content-Type") or ""):
+                        ENGINE.live_feed(rec, chunk)
                     self.wfile.write(chunk)
                     self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):
@@ -739,7 +806,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     pass
             finally:
                 conn.close()
-        self.with_engine(go)
+        rec = ENGINE.live_new(raw)
+        self.with_engine(go, rec)
 
 
 class Server(http.server.ThreadingHTTPServer):
