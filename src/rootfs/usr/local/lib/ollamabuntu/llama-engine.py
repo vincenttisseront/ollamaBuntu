@@ -460,6 +460,31 @@ class Engine:
                 rec["thinking"] += found.count(b"reasoning_content")
                 rec["phase"] = "thinking" if found[-1] == b"reasoning_content" else "writing"
 
+    def live_done(self, rec, resp):
+        """Réponse d'un seul bloc (sans flux) : jetons et débit lus dans son compte rendu (usage, et durées de llama-server)."""
+        if not isinstance(resp, dict):
+            return
+        u, t = resp.get("usage") or {}, resp.get("timings") or {}
+        n = u.get("completion_tokens") or t.get("predicted_n")
+        if not n:
+            return
+        with self.cond:
+            rec["tokens"] = int(n)
+            rec["thinking"] = int((u.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
+            spent = time.time() - rec.get("ready", rec["t0"])   # sans durée fournie par le moteur : lecture de la demande comprise
+            rec["rate"] = round(float(t.get("predicted_per_second") or n / max(spent, 0.001)), 1)
+
+    def live_slots(self, slots, now):
+        """Sans flux, l'avancement vient de /slots : attribuable seulement quand une demande et une place travaillent."""
+        busy = [r for r in self.live.values() if r["phase"] not in ("queued", "loading") and not r["first"]]
+        if len(busy) != 1 or len(slots) != 1 or not slots[0].get("decoded") or len(self.live) - sum(r["phase"] == "queued" for r in self.live.values()) != 1:
+            return
+        rec, n = busy[0], int(slots[0]["decoded"])
+        t0, n0 = rec.setdefault("seen", (now, n))
+        rec["tokens"], rec["phase"] = n, "writing"
+        if now - t0 >= 1:
+            rec["rate"] = round((n - n0) / (now - t0), 1)
+
     def live_end(self, rec):
         with self.cond:
             if self.live.pop(rec["n"], None) is not None:
@@ -469,7 +494,7 @@ class Engine:
     def _live_view(rec, now):
         gen = max(now - rec["first"], 0.5) if rec["first"] else None
         return {"n": rec["n"], "phase": rec["phase"], "started": int(rec["t0"]), "seconds": round(now - rec["t0"], 1), "bytes": rec["bytes"],
-                "tokens": rec["tokens"], "thinking": rec["thinking"], "tps": round(rec["tokens"] / gen, 1) if gen else None}
+                "tokens": rec["tokens"], "thinking": rec["thinking"], "tps": round(rec["tokens"] / gen, 1) if gen else rec.get("rate")}
 
     def slot_view(self):
         """Avancement vu par llama-server (/slots) : seul moyen de suivre une réponse demandée sans flux. Strata ne l'offre pas."""
@@ -490,11 +515,12 @@ class Engine:
         return out
 
     def live_status(self):
-        now = time.time()
+        now, slots = time.time(), self.slot_view()
         with self.cond:
+            self.live_slots(slots, now)
             live = [self._live_view(r, now) for r in self.live.values()]
             recent = list(self.recent)
-        return dict(self.status(), live=live, recent=recent, slots=self.slot_view())
+        return dict(self.status(), live=live, recent=recent, slots=slots)
 
     def enter(self):
         with self.cond:
@@ -673,7 +699,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     rec["phase"] = "loading"
                 load = ENGINE.ensure_ready()
                 if rec:
-                    rec["phase"] = "reading"
+                    rec["phase"], rec["ready"] = "reading", time.time()
             except EngineError as e:
                 return self.reply(503, {"error": str(e)})
             return fn(load)
@@ -716,6 +742,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not stream:
                     resp = json.loads(r.read() or b"{}")
                     ENGINE.note_spec(resp.get("timings") if isinstance(resp, dict) else None)
+                    ENGINE.live_done(rec, resp)
                     return self.reply(200, L.response_to_ollama(kind, model, resp, t0, time.time(), load))
                 self.send_response(200)
                 self.send_header("Content-Type", "application/x-ndjson")
@@ -789,14 +816,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_response(r.status)
                 self.send_header("Content-Type", r.getheader("Content-Type", "application/json"))
                 self.end_headers()
+                whole = bytearray()
                 while True:
                     chunk = r.read1(65536) if hasattr(r, "read1") else r.read(65536)
                     if not chunk:
                         break
                     if "event-stream" in (r.getheader("Content-Type") or ""):
                         ENGINE.live_feed(rec, chunk)
+                    elif len(whole) < 8 * 1024 * 1024:
+                        whole += chunk
                     self.wfile.write(chunk)
                     self.wfile.flush()
+                if whole:
+                    try:
+                        ENGINE.live_done(rec, json.loads(bytes(whole)))
+                    except ValueError:
+                        pass
             except (BrokenPipeError, ConnectionResetError):
                 pass
             except OSError as e:
